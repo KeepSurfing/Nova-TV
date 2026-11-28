@@ -62,3 +62,5 @@ adb -s emulator-5554 shell dumpsys gfxinfo dev.novatv.launcher framestats
 Review diagnostics locally before sharing them. Build from the desired NOVA source revision and install the local APK with the same signing key. The package installer verifies signature continuity. Firmware and streaming-app updates remain under their normal system controls. Use [Recovery](RECOVERY.md) for removal.
 
 Debug View rendering uses Robolectric as a test-only dependency and may download an Android framework JAR on first run. A writable user profile is required for its dependency lock. The application has no Robolectric runtime dependency.
+
+The additional debug scenario values are `episodes`, `season`, `nba_stale`, `nba_error`, `nba_empty` and `nba_extra`. Select the NBA page after activating a sports scenario. Switch to TV data to exercise the real network opt-in. Settings → Local diagnostics reports aggregate provider counts and the actual window metrics.

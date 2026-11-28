@@ -2,7 +2,7 @@
 
 The upstream 1.8 debug APK measured **1,861,075 bytes** at b911f064. The NOVA debug package includes three local WebP stills, testable fictional metadata and unminified upstream classes. Production uses R8 and resource shrinking. APK byte counts below are compressed files on disk, not installed sizes or memory measurements. See the milestone figures in the build record at the end of this document.
 
-Home draws at the Android UI surface resolution using native Views. The three cards share decoded artwork with the hero. A 20 MiB LRU, two decode workers, a bounded work queue, coalesced requests, a brief failure retry interval, a 6 MiB encoded limit and sampled decoding cap artwork cost. Obsolete provider queries are canceled. The screens do not request live blur or video decoding.
+Home draws at the Android UI surface resolution using native Views. The hero and thumbnails request independently sampled sizes. A heap-budgeted 6–48 MiB LRU, two decode workers, a bounded work queue, coalesced requests, a brief failure retry interval, a 6 MiB encoded limit and sampled decoding cap artwork cost. Obsolete provider queries are canceled. The screens do not request live blur or video decoding.
 
 ## Device procedure
 
@@ -22,7 +22,7 @@ The first command force-stops only NOVA to measure cold start. For warm return, 
 
 Physical engineering targets are 60 Hz navigation, visual response below 100 ms, warm return below 300 ms, cold start below 1.5 seconds, ordinary static PSS below 150 MB and APK below 10 MB. Frame timing, startup, PSS and physical energy use have no measurements yet. Host-render test duration is unsuitable for these comparisons.
 
-## Build record
+## First milestone build record
 
 Both NOVA variants were rebuilt from a clean Git archive of application commit `a4122a5`. Gradle executed all 76 tasks. The installed Build Tools verified the debug APK's v2 signature and application ID. Inspection of release DEX and resources found neither fixture identifier nor any bundled WebP files.
 
@@ -33,3 +33,20 @@ Both NOVA variants were rebuilt from a clean Git archive of application commit `
 | NOVA 0.1.0 release, unsigned | 63,535 | `179949dd921ac76a3eb710665117f97a06e2bbaa332acb317e176a0e5025f15d` |
 
 The development APK grew by 626,989 bytes against the unchanged debug baseline. The three compressed original artworks account for 563,932 bytes of source assets. A fresh build on another machine can use a different debug signing key.
+
+## Window and memory in 0.2
+
+The root draws in the measured app window. A 3840 × 2160 window doubles native text, vector and shape dimensions from the 1080p design. Hero decoding permits a genuine UHD source when the heap budget permits. The performance preset caps the decode at 1920 and suppresses focus/hero animations. Automatic also respects Android’s low-RAM classification. Quality allows a larger native source up to the same heap ceiling. Sources smaller than their destination retain their original detail. The debug diagnostics show the active output mode, supported modes, window bounds, root size, refresh, density and font scale. Panel hardware, HDMI negotiation and compositor buffer resolution still require device observation.
+
+NBA keeps a separate 4 MiB team mark LRU and up to 24 MiB / 128 disk entries. Score updates reuse card Views when identity and status are stable. The app holds a foreground HTTP connection only while the sports screen is active. For physical measurements, use the same source date and settings on both builds and record the results beside the display mode.
+
+## Delivered 0.2.0 packages
+
+Both artifacts were taken from a fresh build of application commit `dba2fe6`. They are available locally in the workspace’s ignored `artifacts/` directory. SHA256SUMS retains the hashes for both versions.
+
+| Artifact | Bytes | Change from 0.1.0 | SHA-256 |
+| --- | ---: | ---: | --- |
+| `NOVA-TV-0.2.0-debug.apk` | 2,574,675 | +86,611 | `580f56008ec2f359a4812f69f6972faa1a882194ceff6d6d75a100bdb6d6ffd9` |
+| `NOVA-TV-0.2.0-release-unsigned.apk` | 107,946 | +44,411 | `d21911182f42376d0fa0daa14bb9998b5108c74645b9824051ee0bc498d426f1` |
+
+The debug signing certificate SHA-256 fingerprint is `863a4e8bb9c2e81e58b3ea5d6a412bcedb7402519da211bac8fb863e00df5fb0` for the two delivered development versions. The production artifact requires a production signature for installation. The measured size changes are compressed APK byte counts. RED and TCL startup time, PSS, frame pacing, idle CPU and actual graphics resolution still require a device session.

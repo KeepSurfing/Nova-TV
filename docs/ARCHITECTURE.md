@@ -5,10 +5,12 @@ The exported entry point is `dev.plume.NovaHomeActivity` inside `dev.novatv.laun
 | Boundary | Runtime responsibility |
 | --- | --- |
 | NovaHomeActivity | Foreground lifecycle, package broadcasts, TV content observers, permissions, language, selection, dialogs and package-bound playback actions |
-| NovaDesign, NovaHomePage, NovaPanels | Window-relative layouts, focus graph, hero and cards, app grid, settings and NBA |
+| NovaDesign, NovaHomePage, NovaPanels | Window-relative layouts, focus graph, hero and cards, app grid and settings |
 | NovaProvider, NovaContent | Narrow TV Provider projections, eligible channels, nullable metadata, source-aware filtering, deterministic ranking and series deduplication |
-| NovaApps | Shared Plume activity discovery, installed labels/icons, safe reconstruction of ACTION_VIEW |
-| NovaArtwork | Two-worker decoder, 20 MiB bitmap LRU, in-flight request coalescing, bounded encoded images and selection checks |
+| NovaApps | Shared Plume activity discovery, installed labels, activity/application banners, logos, icons, safe reconstruction of ACTION_VIEW |
+| NovaArtwork | Two-worker decoder, heap-budgeted 6–48 MiB bitmap LRU with destination-specific keys, in-flight request coalescing, bounded encoded images and selection checks |
+| NovaNbaHub, NovaNbaController | Foreground calendar, date and focus retention, score presentation, local service/team choices and lifecycle cancellation |
+| NovaNbaData, NovaNbaCache | ESPN parsing, French event matching, package-bound viewing destinations and atomic, validated scoreboard/logo cache |
 | NovaDemo | Variant-specific implementation. Only debug compiles fixture records and images. |
 | SharedPreferences nova.v1 | Local appearance, language, dock order, consent and bounded hashed hidden IDs |
 

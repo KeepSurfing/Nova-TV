@@ -9,5 +9,7 @@ Hardware is pending delivery. Record the firmware, Android version, reported UI 
 - [ ] Navigate Home, cards, apps, settings and dialogs with the stock D-pad, rapid repeats, long OK, Back and Home. Observe standby, wake, reboot and post-update recovery.
 - [ ] Verify HDMI switching, CEC, eARC, HDR, Dolby Vision, Wi-Fi, Bluetooth, DRM playback, Google Play and OTA remain functional through the TV's own interfaces.
 - [ ] Measure cold start, warm return, frame times, idle CPU and PSS with static wallpaper. Repeat under several display scaling modes.
-
-No model-specific package names, firmware API calls or panel mode overrides were introduced.
+- [ ] Open the debug display diagnostics on the 65C89L. Record output mode, window and root dimensions independently, including the observed PSS at each graphics preset.
+- [ ] Complete a test episode across a season boundary and record which publisher supplies NEXT or NEW. Verify both Score options and focus during a live-to-final transition.
+- [ ] Inspect app-banner edges, translucent team marks, French hero text and backdrop detail at viewing distance. Check live refresh, disabled networking, stale-cache labels, sports-section fallback, official event launch and the stock system settings.
+- [ ] Compare the RED results against this television using the same APK and game. Record whether a verified event URI lands on an event, channel, login or application home.

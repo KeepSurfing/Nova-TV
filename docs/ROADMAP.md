@@ -1,5 +1,7 @@
 # Milestone record
 
+## First milestone · 0.1.0 historical baseline
+
 | Phase | Implemented or observed | Open work |
 | --- | --- | --- |
 | 0 · Baseline | Clean fork identified at b911f064, upstream documentation and code audited, APK built and 311 JVM tests run | Device baseline for startup, frames, idle CPU and memory |
@@ -11,4 +13,8 @@
 | 6 · Hardening | Regression tests, host render inspection, restricted manifest, bounded image decoder, package-only installation and recovery | Longer device navigation, process and network stress, profile isolation constraints, on-device performance |
 | 7 · TCL | Hardware checklist prepared | All physical testing pending delivery |
 
-**Next milestone:** boot a supported accelerated API 34 TV AVD, run the supplied device suite, capture and inspect framebuffer output and measure the upstream and NOVA builds with the same display configuration. Then validate the real publishers on the TCL. Host renders already caught image overflow, an ellipsized dock action and clipped focus strokes. See the [test record](TESTING.md) and [hardware checklist](TCL_COMPATIBILITY.md).
+## Premium application and NBA milestone · 0.2.0
+
+The app library, Watch Next episode transitions, optional live ESPN scoreboard, French event mapping, cached team art, local sports preferences and resolution-aware native Views now ship together. See [test evidence](TESTING.md), [source coverage](NBA_DATA_PROVIDERS.md) and [display measurements](PERFORMANCE.md).
+
+The next device checks are the RED Connect TV V3 update, real publisher next episodes, real broadcaster app landing and persistent focus. Repeat on the TCL after delivery and record output mode separately from the UI window. Broader automated French listings depend on an authorized event-level feed.
