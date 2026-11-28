@@ -85,7 +85,7 @@ internal object CueSports {
     const val PREF_TEAMS = "isl_teams"
     const val PREF_GAMES = "isl_games"
 
-    private const val BASE = "https://site.api.espn.com/apis/site/v2/sports"
+    internal const val BASE = "https://site.api.espn.com/apis/site/v2/sports"
     private const val PANEL = "scorepanel"
     private const val PEEK_MS = 5_000L
 
