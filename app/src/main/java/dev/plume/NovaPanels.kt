@@ -31,7 +31,6 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
         u.place(u,scroller,64,276,1792,735)
         when(a.page) {
             "apps" -> library()
-            "nba" -> sports()
             else -> settings()
         }
         u.linkRows(listOf(tabs)+rows)
@@ -50,22 +49,50 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
         content.addView(box,LinearLayout.LayoutParams(u.px(1220),u.px(72)).apply { bottomMargin=u.px(13) }); rows+=listOf(box)
     }
     private fun library() {
-        if (a.apps.isEmpty()) line(t(R.string.n_no_apps))
-        for(group in a.apps.chunked(5)) {
+        val filters=listOf("all" to a.words("Installées","Installed"),"favorites" to t(R.string.n_favorites),
+            "recent" to a.words("Récentes","Recent"),"video" to a.words("Vidéo","Video"),"games" to a.words("Jeux","Games"),
+            "hidden" to a.words("Masquées","Hidden"),"search" to a.words("Rechercher","Search"))
+        val filterRow=LinearLayout(a)
+        val chips=filters.map { (key,label) ->
+            u.button(label,"library:"+key,primary=a.libraryFilter==key,lift=false) {
+                if(key=="search") {
+                    val input=EditText(a).apply { setSingleLine(); setText(a.libraryQuery); selectAll() }
+                    android.app.AlertDialog.Builder(a).setTitle(label).setView(input).setPositiveButton("OK") { _,_ ->
+                        a.libraryQuery=input.text.toString().trim(); a.libraryFilter=key; a.draw()
+                    }.setNegativeButton(android.R.string.cancel,null).show()
+                } else { a.libraryFilter=key; a.draw() }
+            }.also { filterRow.addView(it,LinearLayout.LayoutParams(u.px(if(key=="favorites") 282 else 192),u.px(55)).apply { rightMargin=u.px(16) }) }
+        }
+        content.addView(filterRow,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=u.px(32) }); rows+=chips
+        val hidden=prefs.getStringSet("apps_hidden",emptySet()).orEmpty()
+        val visible=a.orderedApps().filter { it.pkg !in hidden }
+        val list=when(a.libraryFilter) {
+            "hidden"->a.apps.filter { it.pkg in hidden }
+            "favorites"->a.favoriteApps()
+            "recent"->prefs.getString("recent_apps","").orEmpty().split('|').mapNotNull { id -> visible.find { it.pkg==id } }
+            "search"->visible.filter { it.label.contains(a.libraryQuery,true) }
+            "video"->visible.filter { it.category==android.content.pm.ApplicationInfo.CATEGORY_VIDEO || it.pkg in preferredPackages || it.pkg=="com.google.android.youtube.tv" }
+            "games"->visible.filter { it.category==android.content.pm.ApplicationInfo.CATEGORY_GAME }
+            else->visible
+        }
+        if(list.isEmpty()) line(t(R.string.n_no_apps))
+        val cols=when(prefs.getString("layout","cinema")) { "compact"->6; "balanced"->5; else->4 }
+        val width=(1768-(cols-1)*28)/cols
+        val height=width*9/16
+        val labels=prefs.getString("tile_labels","focus")
+        for(group in list.chunked(cols)) {
             val strip=LinearLayout(a).apply { clipToPadding=false; clipChildren=false }
             val tiles=group.map { app ->
-                appTile(a,app,326,128,false).also { strip.addView(it,LinearLayout.LayoutParams(u.px(326),u.px(128)).apply { rightMargin=u.px(27) }) }
+                val wrap=u.frame()
+                val card=appTile(a,app,width,height,false); u.place(wrap,card,0,0,width,height)
+                val label=u.label(app.label,22,NovaDesign.muted).apply { gravity=Gravity.CENTER; visibility=if(labels=="always") View.VISIBLE else View.INVISIBLE }
+                u.place(wrap,label,0,height+7,width,34)
+                val original=card.onFocusChangeListener
+                card.setOnFocusChangeListener { view,f -> original?.onFocusChange(view,f); label.visibility=if(f || labels=="always") View.VISIBLE else View.INVISIBLE }
+                strip.addView(wrap,LinearLayout.LayoutParams(u.px(width),u.px(height+44)).apply { rightMargin=u.px(28) }); card
             }
-            content.addView(strip,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=u.px(24) }); rows+=tiles
+            content.addView(strip,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=u.px(15) }); rows+=tiles
         }
-    }
-    private fun sports() {
-        line(t(if (a.demo) R.string.n_nba_demo else R.string.n_nba_local))
-        if (a.demo) {
-            val fmt=DateTimeFormatter.ofPattern("EEE d MMM  ·  HH:mm",a.resources.configuration.locales[0]).withZone(ZoneId.systemDefault())
-            for ((teams,utc) in NovaDemo.games()) line(teams+"     "+fmt.format(Instant.parse(utc)))
-        }
-        row("canal",t(R.string.n_canal)) { a.launchApp(preferredPackages[2]) }
     }
     private fun settings() {
         fun toggle(key: String, label: Int, default: Boolean=false, after: () -> Unit={a.draw()}) {
@@ -85,6 +112,36 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
             if (prefs.getBoolean("publisher_art",false)) { prefs.edit().putBoolean("publisher_art",false).apply(); a.privacyChanged() }
             else a.menu(t(R.string.n_network_art),t(R.string.n_art_notice),listOf(t(R.string.n_enable) to { prefs.edit().putBoolean("publisher_art",true).apply(); a.privacyChanged() },t(R.string.n_close) to {}))
         }
+        fun choices(key: String,name: String,options: List<Pair<String,String>>) {
+            val value=prefs.getString(key,options.first().first)
+            row(key,name,options.firstOrNull { it.first==value }?.second.orEmpty()) {
+                a.menu(name,"",options.map { (id,label) -> label to { prefs.edit().putString(key,id).apply(); a.art.clear(); a.draw() } })
+            }
+        }
+        choices("layout",a.words("Densité de présentation","Layout density"),listOf("cinema" to a.words("Cinéma","Cinema"),"balanced" to a.words("Équilibrée","Balanced"),"compact" to "Compact"))
+        choices("quality",a.words("Qualité graphique","Graphics quality"),listOf("auto" to "Auto","performance" to "Performance","quality" to a.words("Qualité","Quality")))
+        choices("tile_labels",a.words("Noms des applications","Application labels"),listOf("focus" to a.words("Au focus","On focus"),"always" to a.words("Sous les vignettes","Below tiles")))
+        if(NovaDemo.available) row("diagnostics",a.words("Diagnostic local","Local diagnostics")) {
+            val display=a.windowManager.defaultDisplay
+            val m=display.mode
+            val device=a.resources.displayMetrics
+            val bounds=if(android.os.Build.VERSION.SDK_INT>=30) a.windowManager.currentWindowMetrics.bounds.toShortString() else "${a.window.decorView.width} × ${a.window.decorView.height}"
+            val modes=display.supportedModes.map { "${it.physicalWidth}×${it.physicalHeight}" }.distinct().joinToString(", ")
+            val displayInfo="Android ${android.os.Build.VERSION.RELEASE} · API ${android.os.Build.VERSION.SDK_INT}\n"+
+                a.words("Sortie active","Active output")+" · ${m.physicalWidth}×${m.physicalHeight} · ${m.refreshRate} Hz\n"+
+                "Modes · $modes\n"+a.words("Fenêtre","Window")+" · $bounds\n"+
+                a.words("Écran logique","Logical display")+" · ${device.widthPixels}×${device.heightPixels}\n"+
+                "NOVA · ${u.width}×${u.height} · ${device.densityDpi} dpi · font ×${a.resources.configuration.fontScale} · ${prefs.getString("quality","auto")}"
+            a.menu(a.words("Affichage","Display"),displayInfo,listOf("TV Provider" to {
+                val feed=a.feed
+                a.menu("TV Provider",feed.status.name+" / "+feed.access.name+"\n"+feed.counts.entries.joinToString("  ·  ") { "${it.key} ${it.value}" },listOf(t(R.string.n_close) to {}))
+            },"ESPN" to {
+                val board=a.nba.board
+                a.menu("ESPN",a.words("Accès réseau","Network access")+" · ${a.nba.consent}\n"+
+                    a.words("Dernière réception","Last update")+" · "+(board.saved.takeIf { it>0 }?.let { Instant.ofEpochMilli(it).toString() } ?: "—")+
+                    "\nFR · ${board.games.count { a.nba.broadcasts(it).isNotEmpty() }}/${board.games.size}",listOf(t(R.string.n_close) to {}))
+            }))
+        }
         row("restore",t(R.string.n_restore)) { prefs.edit().remove(if(a.demo) "demo_hidden" else "hidden").apply(); a.read(); a.message(R.string.n_restored) }
         row("threshold",t(R.string.n_threshold),prefs.getInt("threshold",98).toString()+" %") {
             a.menu(t(R.string.n_threshold),"",listOf(95,98,100).map { n -> "$n %" to { prefs.edit().putInt("threshold",n).apply(); a.draw(); a.read() } })
@@ -94,7 +151,7 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
             row("permission",t(R.string.n_permission)) { a.requestPermissions(arrayOf("android.permission.READ_TV_LISTINGS"),1) }
         if (NovaDemo.available) row("demo",t(R.string.n_demo_mode),t(if(a.demo) R.string.nova_enabled else R.string.nova_disabled)) {
             val names=listOf(R.string.n_cinema,R.string.n_empty_case,R.string.n_missing,R.string.n_denied_case,R.string.n_offline,R.string.n_slow,R.string.n_long,R.string.n_invalid)
-            val actions=NovaDemo.scenarios.zip(names).map { (mode,id) -> t(id) to { a.toggleDemo(mode) } }
+            val actions=NovaDemo.scenarios.mapIndexed { i,mode -> (names.getOrNull(i)?.let(::t) ?: NovaDemo.scenarioLabel(mode,a.resources.configuration.locales[0].language=="fr")) to { a.toggleDemo(mode) } }
             a.menu(t(R.string.n_demo_mode),"",listOf(t(R.string.n_real) to { a.toggleDemo("real") })+actions)
         }
         row("stock",t(R.string.n_stock)) {

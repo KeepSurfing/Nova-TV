@@ -14,6 +14,12 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.2.0
+
+- Open official applications from their TV banners.
+- Browse NBA games by date and choose which scores to show.
+- Continue a series when its publisher identifies the next episode.
+
 ## 0.1.0
 
 - NOVA TV adds a cinematic home with three publication-backed playback cards.

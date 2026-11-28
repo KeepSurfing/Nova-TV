@@ -36,6 +36,16 @@ internal class NovaStage(c: Context, val unit: Float, val motion: Boolean) : Fra
     val glass = c.getSharedPreferences("nova.v1", Context.MODE_PRIVATE).getBoolean("glass", false)
     fun px(n: Int) = (n * unit).roundToInt()
     fun frame() = FrameLayout(context).apply { clipChildren = false; clipToPadding = false }
+    fun roundedFrame(radius: Int) = object : FrameLayout(context) {
+        private val path=Path()
+        override fun onSizeChanged(w: Int,h: Int,ow: Int,oh: Int) {
+            super.onSizeChanged(w,h,ow,oh); path.reset()
+            val r=px(radius).toFloat(); path.addRoundRect(0f,0f,w.toFloat(),h.toFloat(),r,r,Path.Direction.CW)
+        }
+        override fun dispatchDraw(canvas: Canvas) {
+            val save=canvas.save(); canvas.clipPath(path); super.dispatchDraw(canvas); canvas.restoreToCount(save)
+        }
+    }
     fun place(parent: FrameLayout, v: View, x: Int, y: Int, w: Int, h: Int) {
         parent.addView(v, LayoutParams(px(w), px(h)).apply { leftMargin = px(x); topMargin = px(y) })
     }
@@ -74,7 +84,7 @@ internal class NovaStage(c: Context, val unit: Float, val motion: Boolean) : Fra
         v.setOnClickListener { click() }
         v.setOnFocusChangeListener { view, focused ->
             view.foreground = if (focused) shape(Color.TRANSPARENT,radius,NovaDesign.pearl,3) else null
-            val scale = if (focused && lift) 1.035f else 1f
+            val scale = if (focused && lift) { if (key.startsWith("dock:") || key.startsWith("app:")) 1.045f else 1.035f } else 1f
             view.translationZ = if (focused) px(5).toFloat() else 0f
             view.animate().cancel()
             if (motion && ValueAnimator.areAnimatorsEnabled()) view.animate().scaleX(scale).scaleY(scale)

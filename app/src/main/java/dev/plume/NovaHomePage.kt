@@ -48,7 +48,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
             val gap=28; val width=(1920-2*left-2*gap)/3
             for ((i,p) in a.feed.items.withIndex()) {
                 val card=card(p,width)
-                u.place(u,card,left+i*(width+gap),579,width,width*9/16)
+                u.place(u,card,left+i*(width+gap),560,width,width*9/16)
                 cards += card
             }
             bind(a.selected!!,false)
@@ -64,17 +64,17 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
             })
             play.text=t(R.string.n_apps); play.setCompoundDrawables(null,null,null,null)
         }
-        val top = if (cards.isEmpty()) 552 else 926
+        val top = if (cards.isEmpty()) 552 else 893
         u.place(u,u.label(t(R.string.n_favorites),28,NovaDesign.pearl,"sans-serif-medium"),left,top,1100,39)
         var x=left
         val favorites=a.favoriteApps()
-        val appWidth=minOf(214,(1920-2*left-270-19*favorites.size)/favorites.size.coerceAtLeast(1))
+        val appWidth=minOf(190,(1920-2*left-270-19*favorites.size)/favorites.size.coerceAtLeast(1))
         for (app in favorites) {
-            val tile = appTile(a,app,appWidth,66,true)
-            u.place(u,tile,x,top+51,appWidth,66); dock += tile; x+=appWidth+19
+            val tile = appTile(a,app,appWidth,appWidth*9/16,true)
+            u.place(u,tile,x,top+51,appWidth,appWidth*9/16); dock += tile; x+=appWidth+19
         }
         val all = u.button(t(R.string.n_all),"all",icon=R.drawable.ic_apps) { a.go("apps") }
-        u.place(u,all,x,top+51,270,66); dock+=all
+        u.place(u,all,x,top+61,270,70); dock+=all
         u.linkRows(listOf(nav,actions,cards,dock))
         // Down from any card remembers its column. Up from the corresponding dock tile returns to that card.
         more.nextFocusDownId=cards.firstOrNull { it.tag == "card:"+a.selected?.stableKey }?.id ?: dock.first().id
@@ -89,14 +89,23 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         title.text=p.title
         metadata.text=listOfNotNull(p.year,a.meta(p).takeIf(String::isNotBlank)).joinToString("   ·   ")
         summary.text=p.description.orEmpty()
-        play.text=t(if (p.source != NovaProgram.Source.DEMO && safeResume(p.pkg,p.resume)==null) R.string.n_open_source else R.string.n_resume)
+        val exact = p.source == NovaProgram.Source.DEMO || a.canResume(p)
+        play.text = when {
+            !exact -> t(R.string.n_open_source)
+            p.isEpisodeOffer -> a.words("Regarder l’épisode suivant","Watch next episode")
+            else -> t(R.string.n_resume)
+        }
+        val playWidth = if (p.isEpisodeOffer && exact) 410 else if (!exact) 310 else 222
+        play.layoutParams = (play.layoutParams as FrameLayout.LayoutParams).apply { width = u.px(playWidth) }
+        more.layoutParams = (more.layoutParams as FrameLayout.LayoutParams).apply { leftMargin = u.px(left+playWidth+21) }
         val version=++heroVersion
-        a.art.load(p.artwork,p.pkg,a.online) { bm ->
+        a.art.load(p.artwork,p.pkg,a.online,u.px(1920)) { bm ->
             if (a.ui !== u || version != heroVersion) return@load
+            hero.tag=p.stableKey
             val next=bm?.let { BitmapDrawable(a.resources,it) } ?: a.getDrawable(R.drawable.nova_wall)!!
             // Always crossfade from a single layer; rapid repeats never chain transitions.
             val prev=hero.drawable.let { if (it is TransitionDrawable) it.getDrawable(it.numberOfLayers-1) else it }
-            if (animate && u.motion && ValueAnimator.areAnimatorsEnabled() && prev != null)
+            if (animate && (bm?.byteCount ?: 0) < 16*1024*1024 && u.motion && ValueAnimator.areAnimatorsEnabled() && prev != null)
                 hero.setImageDrawable(TransitionDrawable(arrayOf(prev,next)).apply { isCrossFadeEnabled=true; startTransition(NovaDesign.heroMs) })
             else hero.setImageDrawable(next)
         }
@@ -106,7 +115,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         val box=u.frame().apply { background=u.shape(NovaDesign.slate,NovaDesign.cardRadius); clipToOutline=true }
         val img=u.art(NovaDesign.cardRadius).apply { tag="art:"+p.stableKey; setImageResource(R.drawable.nova_wall) }
         u.place(box,img,0,0,w,h)
-        a.art.load(p.artwork,p.pkg,a.online) { if (it!=null && a.ui===u) img.setImageBitmap(it) }
+        a.art.load(p.artwork,p.pkg,a.online,u.px(w)) { if (it!=null && a.ui===u) img.setImageBitmap(it) }
         u.place(box,View(a).apply { background=u.fade(0x00080B11,0x4A080B11,0xF7080B11.toInt()) },0,h/3,w,h-h/3)
         val provider=u.label(a.platform(p),20,NovaDesign.pearl,"sans-serif-medium").apply {
             gravity=Gravity.CENTER; background=u.shape(0xB6080B11.toInt(),8)
@@ -154,36 +163,4 @@ internal fun novaHeader(a: NovaHomeActivity): List<View> {
         u.place(u,clock,1690,41,154,52)
     }
     return nav
-}
-
-internal fun appTile(a: NovaHomeActivity,app: NovaApp,w: Int,h: Int,dock: Boolean): FrameLayout {
-    val u=a.ui
-    val color=when(app.pkg) {
-        preferredPackages[0] -> Color.rgb(50,28,34)
-        preferredPackages[1] -> Color.rgb(26,48,66)
-        preferredPackages[2] -> Color.rgb(39,40,45)
-        else -> NovaDesign.slate
-    }
-    val box=u.frame().apply {
-        background=if (u.glass) u.shape(android.graphics.Color.rgb((Color.red(color)+70)/2,(Color.green(color)+88)/2,(Color.blue(color)+105)/2),12,0x77899DAB)
-            else u.shape(color,12)
-        contentDescription=app.label
-    }
-    val icon=app.icon
-    if (icon!=null) u.place(box,ImageView(a).apply { setImageDrawable(icon); scaleType=ImageView.ScaleType.FIT_CENTER },14,(h-40)/2,40,40)
-    val label=u.label(app.label,if(dock) 25 else 28,NovaDesign.pearl,"sans-serif-medium").apply { gravity=Gravity.CENTER }
-    val offset=if(icon==null) 10 else 60
-    u.place(box,label,offset,0,w-offset-10,h)
-    u.interactive(box,(if(dock) "dock:" else "app:")+app.pkg,12,lift=dock) { a.launchApp(app.pkg) }
-    box.setOnLongClickListener {
-        val pins=a.favoriteApps().map { it.pkg }
-        val actions=mutableListOf<Pair<String,()->Unit>>()
-        if(app.pkg in pins) {
-            actions+=a.getString(R.string.n_unpin) to { a.setPins(pins-app.pkg) }
-            if(pins.first()!=app.pkg) actions+=a.getString(R.string.n_first) to { a.setPins(listOf(app.pkg)+(pins-app.pkg)) }
-        } else if(pins.size<7) actions+=a.getString(R.string.n_pin) to { a.setPins(pins+app.pkg) }
-        actions+=a.getString(R.string.n_close) to {}
-        a.menu(app.label,"",actions); true
-    }
-    return box
 }

@@ -1,12 +1,72 @@
 package dev.plume
 
 import android.content.Context
+import android.graphics.*
+import android.graphics.drawable.*
+import java.time.*
 
 internal object NovaDemo {
     const val available = true
-    val scenarios = listOf("cinema","empty","missing","denied","offline","slow","long","invalid")
-    fun apps() = preferredPackages.zip(listOf("Netflix","Prime Video","CANAL+")).map { NovaApp(it.first,it.second) }
-    fun games() = listOf("Boston Celtics  ·  New York Knicks" to "2026-12-05T00:30:00Z", "Los Angeles Lakers  ·  Denver Nuggets" to "2026-12-06T03:00:00Z")
+    val scenarios = listOf("cinema","empty","missing","denied","offline","slow","long","invalid","episodes","season","nba_stale","nba_error","nba_empty","nba_extra")
+    fun scenarioLabel(mode: String,fr: Boolean) = when(mode) {
+        "episodes" -> if(fr) "Épisodes suivants et nouveaux" else "Next and new episodes"
+        "season" -> if(fr) "Changement de saison" else "Season boundary"
+        "nba_stale" -> if(fr) "NBA · cache ancien" else "NBA · stale cache"
+        "nba_error" -> if(fr) "NBA · indisponible" else "NBA · unavailable"
+        "nba_extra" -> if(fr) "NBA · prolongations et incidents" else "NBA · overtime and exceptions"
+        else -> if(fr) "NBA · calendrier vide" else "NBA · empty calendar"
+    }
+    fun apps(): List<NovaApp> {
+        fun studio(name: String, banner: Boolean): Drawable {
+            val bmp=Bitmap.createBitmap(if(banner) 576 else 144,if(banner) 324 else 144,Bitmap.Config.ARGB_8888)
+            val canvas=Canvas(bmp); val pen=Paint(Paint.ANTI_ALIAS_FLAG)
+            if(banner) {
+                pen.shader=LinearGradient(0f,0f,576f,324f,0xff295759.toInt(),0xff14282f.toInt(),Shader.TileMode.CLAMP)
+                canvas.drawRect(0f,0f,576f,324f,pen); pen.shader=null
+                pen.style=Paint.Style.STROKE; pen.strokeWidth=2f; pen.color=0x5879b6aa
+                for(i in 0..5) canvas.drawCircle(515f,285f,45f+i*31,pen)
+                pen.style=Paint.Style.FILL; pen.color=Color.WHITE; pen.textSize=62f; pen.typeface=Typeface.create("serif",Typeface.NORMAL)
+                pen.textAlign=Paint.Align.CENTER; canvas.drawText(name,288f,185f,pen)
+            } else {
+                pen.color=0xffe2b47a.toInt(); canvas.drawCircle(72f,72f,48f,pen); pen.color=0xff584b66.toInt(); canvas.drawCircle(91f,53f,32f,pen)
+            }
+            return BitmapDrawable(android.content.res.Resources.getSystem(),bmp)
+        }
+        return preferredPackages.zip(listOf("Netflix","Prime Video","CANAL+")).map { NovaApp(it.first,it.second) }+listOf(
+            NovaApp("demo.atelier","Atelier",studio("Atelier",true),kind=AppArt.BANNER),
+            NovaApp("demo.lune","Lune",studio("",false),kind=AppArt.LOGO),
+            NovaApp("demo.orbite","Orbite",AdaptiveIconDrawable(ColorDrawable(0xff2c4357.toInt()),studio("",false)),kind=AppArt.ICON),
+            NovaApp("demo.pixel","Pixel",BitmapDrawable(android.content.res.Resources.getSystem(),Bitmap.createBitmap(24,24,Bitmap.Config.ARGB_8888).apply { eraseColor(Color.TRANSPARENT); val p=Paint(); p.color=0xff91bcb5.toInt()
+                val c=Canvas(this); c.drawRect(2f,10f,18f,14f,p); c.drawRect(6f,6f,22f,10f,p); c.drawRect(6f,14f,22f,18f,p)
+                p.color=0xffe2b47a.toInt(); c.drawRect(2f,2f,6f,6f,p); c.drawRect(2f,18f,6f,22f,p) }),kind=AppArt.ICON),
+            NovaApp("demo.studio","Studio des images indépendantes"))
+    }
+    fun board(day: LocalDate,zone: ZoneId,night: Boolean,mode: String): NbaBoard {
+        if(mode=="nba_error") return NbaBoard(failed=true)
+        val base=day.atTime(if(night) 20 else 12,0).atZone(zone).toInstant()
+        val epoch=base.toEpochMilli()
+        if(mode=="nba_empty") return NbaBoard(saved=epoch)
+        val bos=NbaTeam("2","Boston Celtics","BOS",color="277a63")
+        val ny=NbaTeam("18","New York Knicks","NYK",color="c17a3c")
+        val lal=NbaTeam("13","Los Angeles Lakers","LAL",color="654888")
+        val den=NbaTeam("7","Denver Nuggets","DEN",color="426482")
+        val teams=listOf(bos to ny,lal to den,den to bos,ny to lal,bos to lal,ny to den,den to lal,lal to ny,ny to bos,bos to den)
+        val statuses=listOf(GameState.LIVE,GameState.UPCOMING,GameState.FINAL,GameState.POSTPONED,GameState.LIVE,GameState.CANCELLED,
+            GameState.LIVE,GameState.SUSPENDED,GameState.LIVE,GameState.DELAYED)
+        return NbaBoard(teams.mapIndexed { i,(away,home) ->
+            val st=statuses[i]
+            val start=if(i==1 && night) day.plusDays(1).atTime(1,30).atZone(zone).toInstant() else base.plusSeconds(i*900L)
+            NbaGame("fixture-${day}-$i",start,away,home,st,
+                if(i==8 || st==GameState.UPCOMING) null else listOf(27,0,110,0,96,0,115,0,0,0)[i],
+                if(i==8 || st==GameState.UPCOMING) null else listOf(24,0,113,0,92,0,114,0,0,0)[i],
+                when(i) { 0->1; 4->4; 6,2->5; else->null },when(i) { 0->"02:18"; 4->"03:41"; 6->"01:09"; else->null },"Demo Arena")
+        }.filterIndexed { i,_ -> mode=="nba_extra" || i in listOf(0,1,2,4,9) }.map { if(mode!="nba_extra" && it.state==GameState.DELAYED) it.copy(state=GameState.UPCOMING) else it },if(mode=="nba_stale") epoch-86400000 else epoch,stale=mode=="nba_stale")
+    }
+    fun broadcasts(g: NbaGame): List<Broadcast> {
+        val canal=Broadcast(NbaService.BEIN,"beIN SPORTS 1","demo")
+        val prime=Broadcast(NbaService.PRIME,null,"demo")
+        return when(g.id.substringAfterLast('-')) { "0"->listOf(canal,prime); "1","4"->listOf(canal); "6"->listOf(prime); else->emptyList() }
+    }
     fun feed(c: Context, mode: String, hidden: Set<String>): NovaFeed {
         val a = NovaProgram(preferredPackages[0], "1", c.getString(R.string.demo_meridian), NovaProgram.Source.DEMO,
             contentId="meridian", description=c.getString(R.string.demo_meridian_desc), artwork="resource:" + R.drawable.nova_meridian,
@@ -18,13 +78,19 @@ internal object NovaDemo {
             season="2", episode="1", description=c.getString(R.string.demo_glass_desc), artwork="resource:" + R.drawable.nova_glasshouse,
             duration=2760000, position=660000, engaged=1759999800000L, genre=c.getString(R.string.demo_drama), year="2025")
         val entries = when(mode) {
+            "episodes","season" -> {
+                val next=b.copy(contentId="sounding-next",season=if(mode=="season") "2" else "1",episode=if(mode=="season") "1" else "5",continueType=1,position=null)
+                listOf(a,b.copy(position=b.duration),next,next.copy(rowId="duplicate"),d.copy(continueType=2,position=null),
+                    a.copy(contentId="ended",position=a.duration),d.copy(contentId="ended-series",seriesId="ended-series",position=d.duration),
+                    a.copy(contentId="unknown",continueType=1),b.copy(seriesId=null,contentId="watchlist",continueType=3))
+            }
             "empty" -> return NovaFeed(emptyList(), ListingStatus.EMPTY)
             "denied" -> return NovaFeed(emptyList(), ListingStatus.RESTRICTED)
             "missing" -> listOf(a.copy(artwork=null,duration=null),b,d)
             "offline" -> return NovaFeed(listOf(a,b,d).filter { it.hiddenKey !in hidden }, ListingStatus.OFFLINE)
             "long" -> listOf(a.copy(title=c.getString(R.string.demo_long)),b,d)
             "invalid" -> listOf(a.copy(resume="file:///invalid"),b,d)
-            else -> listOf(a,b,d,b.copy(rowId="duplicate"),a.copy(rowId="finished",contentId="finished",position=a.duration))
+            else -> listOf(a,b,d.copy(continueType=1,position=null),b.copy(contentId="conflict",episode="5",continueType=1,position=null),b.copy(rowId="duplicate"),a.copy(rowId="finished",contentId="finished",position=a.duration))
         }
         return NovaFeed(rankedPrograms(entries, hidden, 1760000001000L))
     }

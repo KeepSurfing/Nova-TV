@@ -8,7 +8,7 @@
     <string name="n_details">Plus d’informations</string>
     <string name="n_favorites">Applications favorites</string>
     <string name="n_all">Toutes les apps</string>
-    <string name="n_continue">Reprendre la lecture</string>
+    <string name="n_continue">Continuer à regarder</string>
     <string name="n_episode">S%1$s · E%2$s</string>
     <string name="n_minutes">%1$d min restantes</string>
     <string name="n_empty_title">Votre cinéma</string>

@@ -70,6 +70,10 @@ class NovaViewTest {
     @Config(qualifiers="en-w1920dp-h1080dp-land-television-xhdpi")
     fun english4k() = checkEnglishDisplay(3840,2160)
 
+    @Test
+    @Config(qualifiers="en-w2560dp-h1440dp-land-television-mdpi")
+    fun english1440p() = checkEnglishDisplay(2560,1440)
+
     private fun checkEnglishDisplay(width: Int,height: Int) {
         val app=RuntimeEnvironment.getApplication()
         app.getSharedPreferences("nova.v1",Context.MODE_PRIVATE).edit().clear()
@@ -90,6 +94,16 @@ class NovaViewTest {
             assertEquals(3,activity.feed.items.size)
             val all=stage.findViewWithTag<View>("all")
             assertTrue(all.right<=width-stage.px(NovaDesign.edge) && all.bottom<height)
+            val out=File("build/reports/nova-views").apply { mkdirs() }
+            val endArt=System.nanoTime()+TimeUnit.SECONDS.toNanos(10)
+            while((stage.getChildAt(0).tag!=activity.selected?.stableKey || activity.feed.items.any { stage.findViewWithTag<ImageView>("art:"+it.stableKey)?.drawable !is BitmapDrawable }) && System.nanoTime()<endArt) {
+                shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(15)
+            }
+            assertEquals(activity.selected?.stableKey,stage.getChildAt(0).tag)
+            val bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
+            stage.draw(Canvas(bitmap))
+            File(out,"home-${width}x${height}.png").outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }
+            bitmap.recycle()
         } finally { controller.pause().stop().destroy() }
     }
 
@@ -125,7 +139,7 @@ class NovaViewTest {
             layout(a.ui,1920,1080); write(a.ui,name)
         }
         fun waitHero() {
-            settle { (a.ui.getChildAt(0) as? ImageView)?.drawable is BitmapDrawable }
+            settle { val hero=a.ui.getChildAt(0) as? ImageView; hero?.drawable is BitmapDrawable && hero.tag==a.selected?.stableKey }
         }
         try {
             layout(a.window.decorView,1920,1080)
@@ -147,7 +161,47 @@ class NovaViewTest {
             val panel=modal.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
             layout(panel,680,420); write(panel,"context-menu"); modal.dismiss()
             a.read(); settle { !a.isFinishing }; assertEquals(last.tag,requireNotNull(a.ui.findFocus()).tag)
-            for (page in listOf("apps","settings","nba")) { a.go(page); snap(page) }
+            for((i,pkg) in preferredPackages.withIndex()) {
+                assertTrue(a.ui.findViewWithTag<View>("dock:"+pkg).requestFocus()); snap("dock-"+i)
+            }
+            a.go("apps"); snap("apps")
+            val missing=a.ui.findViewWithTag<View>("app:demo.studio"); missing.requestFocus(); snap("apps-fallback")
+            missing.performLongClick(); val appMenu=ShadowDialog.getLatestDialog()
+            assertTrue(appMenu.isShowing)
+            val hide=appMenu.window!!.decorView.findViewWithTag<View>("menu:1")
+            hide.performClick(); assertNull(a.ui.findViewWithTag<View>("app:demo.studio"))
+            a.ui.findViewWithTag<View>("library:hidden").performClick()
+            assertNotNull(a.ui.findViewWithTag<View>("app:demo.studio"))
+            a.ui.findViewWithTag<View>("library:all").performClick()
+            for (page in listOf("settings","nba")) { a.go(page); snap(page) }
+            a.nba.select(java.time.LocalDate.of(2026,11,28)); snap("nba")
+            val live=a.nba.board.games.first { it.state==GameState.LIVE }
+            val game=a.ui.findViewWithTag<View>("game:"+live.id)
+            assertTrue(game.requestFocus()); snap("nba-live")
+            val recorded=a.nba.board
+            a.nba.emit(recorded.copy(games=recorded.games.map { if(it.id==live.id) it.copy(awayScore=29) else it }))
+            assertSame(game,a.ui.findFocus()); assertTrue(game.contentDescription.contains("29 – 24"))
+            a.nba.emit(recorded.copy(games=recorded.games.map { if(it.id==live.id) it.copy(state=GameState.FINAL) else it }))
+            assertEquals("game:"+live.id,a.ui.findFocus().tag)
+            a.nba.emit(recorded)
+            val liveCard=a.ui.findViewWithTag<View>("game:"+live.id)
+            fun sheet(name: String) {
+                val dialog=ShadowDialog.getLatestDialog(); assertTrue(dialog.isShowing)
+                val view=dialog.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
+                val width=a.ui.px(680)
+                view.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(a.ui.px(800),View.MeasureSpec.AT_MOST))
+                view.layout(0,0,width,view.measuredHeight); write(view,name); dialog.dismiss()
+            }
+            liveCard.performClick(); sheet("nba-broadcasters")
+            a.ui.findViewWithTag<View>("nba:filter:upcoming").performClick(); snap("nba-upcoming")
+            a.ui.findViewWithTag<View>("game:"+a.nba.board.games.first { it.state==GameState.UPCOMING }.id).performClick(); sheet("nba-details")
+            a.nba.filter="all"; a.prefs.edit().putBoolean("nba_protect",true).apply(); a.draw(); snap("nba-protected")
+            assertFalse(a.ui.findViewWithTag<View>("game:"+live.id).contentDescription.contains("27 – 24"))
+            a.toggleDemo("nba_stale"); settle { a.loaded }; a.go("nba"); snap("nba-stale")
+            a.toggleDemo("nba_empty"); settle { a.loaded }; a.go("nba"); snap("nba-empty")
+            a.toggleDemo("episodes"); settle { a.loaded }; snap("mixed")
+            val next=a.feed.items.first { it.isEpisodeOffer }
+            a.ui.findViewWithTag<View>("card:"+next.stableKey).requestFocus(); waitHero(); snap("next-episode")
             for (mode in listOf("empty","denied","missing","offline","long","slow","invalid")) {
                 a.toggleDemo(mode); settle { a.loaded }
                 if (mode!="missing" && a.selected!=null) waitHero()
@@ -155,6 +209,33 @@ class NovaViewTest {
             }
             a.prefs.edit().putBoolean("glass",true).commit()
             a.toggleDemo("cinema"); settle { a.loaded }; waitHero(); snap("glass")
+            val capture=File("../.gradle/nba-qa")
+            if(capture.isDirectory) {
+                // Optional render of a recorded provider response. Air-gapped CI still exercises the fixture suite.
+                val cache=SportsCache(File(a.cacheDir,"nba-v2"))
+                fun seed(url: String): SportsFile {
+                    val hash=java.security.MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
+                    val file=File(capture,"$hash.raw")
+                    return SportsFile(file.readBytes(),file.lastModified()).also { cache.save(url,it) }
+                }
+                listOf("20261127","20261128").forEach { date ->
+                    val data=seed(CueSports.BASE+"/basketball/nba/scoreboard?dates="+date)
+                    parseNba(data.bytes.toString(Charsets.UTF_8)).flatMap { listOfNotNull(it.away.logo,it.home.logo) }.distinct().forEach(::seed)
+                }
+                a.prefs.edit().putBoolean("nba_protect",false).putBoolean("nba_network",false).apply()
+                a.toggleDemo("real"); settle { a.loaded }
+                a.nba.filter="upcoming"; a.nba.day=java.time.LocalDate.of(2026,11,28); a.go("nba")
+                settle { a.nba.board.games.any { it.id=="401910046" } }
+                val real=a.ui.findViewWithTag<View>("game:401910046")
+                assertTrue(real.requestFocus())
+                fun loadedImages(v: View): Int = when(v) {
+                    is ImageView -> if(v.drawable is BitmapDrawable) 1 else 0
+                    is android.view.ViewGroup -> (0 until v.childCount).sumOf { loadedImages(v.getChildAt(it)) }
+                    else -> 0
+                }
+                settle { loadedImages(real)>=2 }
+                snap("nba-published")
+            }
             val foreign=Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://example.com")).setPackage("other.app").toUri(Intent.URI_INTENT_SCHEME)
             assertNull(safeResume("app.one",foreign))
             val unsafe=Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://example.com")).putExtra("tracking","opaque")

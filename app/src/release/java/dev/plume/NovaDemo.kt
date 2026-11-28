@@ -7,6 +7,8 @@ internal object NovaDemo {
     const val available = false
     val scenarios = emptyList<String>()
     fun apps() = emptyList<NovaApp>()
-    fun games() = emptyList<Pair<String, String>>()
+    fun scenarioLabel(mode: String,fr: Boolean) = ""
+    fun board(day: java.time.LocalDate,zone: java.time.ZoneId,night: Boolean,mode: String)=NbaBoard()
+    fun broadcasts(g: NbaGame)=emptyList<Broadcast>()
     fun feed(c: Context, mode: String, hidden: Set<String>): NovaFeed = NovaFeed(emptyList(), ListingStatus.EMPTY)
 }

@@ -9,16 +9,34 @@ import android.graphics.drawable.Drawable
 import android.net.Uri
 import java.util.Locale
 
-internal data class NovaApp(val pkg: String, val label: String, val icon: Drawable? = null, val component: ComponentName? = null)
+internal data class NovaApp(val pkg: String, val label: String, val icon: Drawable? = null, val component: ComponentName? = null,
+    val kind: AppArt = AppArt.NAME, val updated: Long = 0, val category: Int = -1)
+
+internal enum class AppArt { BANNER, LOGO, ICON, NAME }
 
 internal fun plumeLaunchers(pm: PackageManager, mobile: Boolean): List<Pair<ActivityInfo, String>> {
     fun query(cat: String) = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(cat), 0).map { it.activityInfo to cat }
     return preferTvApps(query(Intent.CATEGORY_LEANBACK_LAUNCHER), if (mobile) query(Intent.CATEGORY_LAUNCHER) else emptyList()) { it.first.packageName }
 }
 
-internal fun installedTvApps(c: Context): List<NovaApp> = plumeLaunchers(c.packageManager, false)
+internal fun resolveAppArt(a: ActivityInfo,asset: (Int)->Drawable?): Pair<Drawable,AppArt>? {
+    val info=a.applicationInfo
+    return sequenceOf(a.banner to AppArt.BANNER,info.banner to AppArt.BANNER,a.logo to AppArt.LOGO,
+        info.logo to AppArt.LOGO,a.icon to AppArt.ICON,info.icon to AppArt.ICON).filter { it.first!=0 }.mapNotNull { (id,kind) ->
+        asset(id)?.let { it to kind }
+    }.firstOrNull()
+}
+
+internal fun installedTvApps(c: Context): List<NovaApp> = plumeLaunchers(c.packageManager, true)
     .filter { it.first.packageName != c.packageName && it.first.exported && it.first.enabled }
-    .map { (a, _) -> NovaApp(a.packageName, a.loadLabel(c.packageManager).toString(), a.loadIcon(c.packageManager), ComponentName(a.packageName, a.name)) }
+    .map { (a, _) ->
+        val pm = c.packageManager
+        val info = a.applicationInfo
+        fun asset(id: Int) = if (id == 0) null else runCatching { pm.getDrawable(a.packageName,id,info) }.getOrNull()
+        val art = resolveAppArt(a,::asset)
+        NovaApp(a.packageName, a.loadLabel(pm).toString(), art?.first, ComponentName(a.packageName,a.name), art?.second ?: AppArt.NAME,
+            runCatching { pm.getPackageInfo(a.packageName,0).lastUpdateTime }.getOrDefault(0L), info.category)
+    }
     .sortedBy { it.label.lowercase(Locale.ROOT) }
 
 internal val preferredPackages = listOf("com.netflix.ninja", "com.amazon.amazonvideo.livingroom", "com.canal.android.canal")
