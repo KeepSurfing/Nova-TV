@@ -1,4 +1,10 @@
-# Contributing to Plume
+# Contributing to NOVA TV
+
+Use [AGENTS.md](AGENTS.md) for NOVA constraints, [development](docs/DEVELOPMENT.md) for builds, and [testing](docs/TESTING.md) for required checks. Work on the local development branch. Keep release credentials external. The NOVA package-only installer is `tools/nova-install.py`.
+
+## Original Plume contribution guide
+
+The remainder records the upstream maintainer's conventions and original feature scope at the fork point. Its installer, release and issue instructions describe Plume.
 
 Thanks for wanting to help. Plume is a small project with one maintainer, so this page explains what fits, what doesn't, and how to send a change that can be merged quickly.
 

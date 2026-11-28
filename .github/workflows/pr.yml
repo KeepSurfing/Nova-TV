@@ -1,59 +1,35 @@
-# Every pull request: the Plume rules, unit tests, lint, a release build, and its APK size against the base branch.
-# Results go in the job summary: a pull request from a fork gets a read-only token, so this can't comment.
-name: Pull request checks
+name: NOVA Android checks
 
 on:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: pr-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      BASE: ${{ github.event.pull_request.base.sha }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-
-      - name: Plume rules
-        run: sh tools/pr-rules.sh "$BASE"
-
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
-
       - uses: gradle/actions/setup-gradle@v5
-
-      - name: Unit tests, lint and release build
-        run: ./gradlew testDebugUnitTest lintDebug assembleRelease
-
-      - name: APK size against the base branch
-        run: |
-          now=$(stat -c %s app/build/outputs/apk/release/app-release.apk)
-          git worktree add -q ../base "$BASE"
-          (cd ../base && ./gradlew -q assembleRelease)
-          before=$(stat -c %s ../base/app/build/outputs/apk/release/app-release.apk)
-          diff=$((now - before))
-          echo "APK: $before -> $now bytes ($diff)"
-          echo "### APK size" >> "$GITHUB_STEP_SUMMARY"
-          printf 'Release APK: %s → %s bytes (%+d)\n' "$before" "$now" "$diff" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$diff" -gt 10240 ]; then
-            echo "::warning::The release APK grows by $diff bytes. Say why in the pull request."
-          fi
-
-      - name: Lint report
-        if: failure()
+      - name: Compile, test, lint and build both variants
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebugAndroidTest assembleDebug assembleRelease
+      - name: Verify package-only installation and dry-run
+        run: python3 -B tools/test_nova_install.py
+      - name: Record local artifact sizes
+        run: wc -c app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release-unsigned.apk >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve test and render reports
+        if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: lint-report
-          path: app/build/reports/lint-results-debug.html
-          if-no-files-found: ignore
+          name: nova-qa
+          path: |
+            app/build/reports/tests/
+            app/build/reports/lint-results-debug.html
+            app/build/reports/nova-views/

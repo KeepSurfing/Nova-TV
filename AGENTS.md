@@ -1,0 +1,13 @@
+# NOVA TV
+
+NOVA is a local-first Android TV launcher derived from GPLv3 Plume. Read the milestone record in docs/ROADMAP.md and the active entry points in docs/ARCHITECTURE.md before changing behavior.
+
+- Build with the checked-in wrapper. Keep framework Views, the upstream minimum API 26 and a small runtime dependency footprint.
+- Design for a D-pad at living-room distance. Keep focus visible, preserve the selected content ID through refresh and keep the three cards synchronized with the hero.
+- French is the initial language. Supply English strings with every user-facing change. Keep fictional titles, sample history and artwork in the debug source set.
+- Rank only evidence of unfinished playback. Leave missing values absent. Keep notifications, advertisements, scores and recommendations out of the home feed.
+- Use foreground asynchronous queries and bounded artwork. Reconstruct launch intents, pin their package and fall back visibly to the publisher app.
+- Require explicit consent for external artwork. Never add credentials, analytics, IP geolocation, automatic upstream updates or background polling.
+- Keep the stock launcher, OTA, DRM, HDMI, standby and system services accessible. Do not grant secure settings, disable packages, install services, publish remotely or sign with a private key on the user's behalf.
+- For every visual change run the debug View suite, inspect its renders, and run device instrumentation when an AVD is available. Record exact build, test and device status separately.
+- Keep third-party notices and the full corresponding source when distributing a build. The manifest's application ID and the Kotlin namespace differ intentionally.

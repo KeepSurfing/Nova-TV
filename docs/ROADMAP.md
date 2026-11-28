@@ -1,0 +1,14 @@
+# Milestone record
+
+| Phase | Implemented or observed | Open work |
+| --- | --- | --- |
+| 0 · Baseline | Clean fork identified at b911f064, upstream documentation and code audited, APK built and 311 JVM tests run | Device baseline for startup, frames, idle CPU and memory |
+| 1 · Foundation | Distinct application ID, GPL continuity, manual updates, local default art, release isolation and first-use French UI | Broader upstream personalization migration |
+| 2 · Cinematic home | Native hero, three synchronized 16:9 cards, local actions, favorites, empty/denied states, reduced motion, glass and obsidian, original debug artwork, host render suite | Device screenshots and remote feel on an accelerated television AVD |
+| 3 · Continue watching | Watch Next and continue channels, nullable progress, source-aware ranking, package-bound playback, lifecycle refresh, hide/restore | Publisher-specific validation, optional next-episode grouping, deeper provider diagnostics |
+| 4 · Navigation and settings | Focus links and restoration, app grid, pin/unpin/move to first, clock, language, accessibility-friendly TV focus | Categories, search, richer order editing, custom art, portable versioned backup, local folders/video, safe remote remapping and optional accessibility |
+| 5 · NBA | Score-free local demo fixtures, device-zone times and CANAL+ shortcut | User-consented schedule source, freshness/backoff, favorite teams and verified broadcaster details |
+| 6 · Hardening | Regression tests, host render inspection, restricted manifest, bounded image decoder, package-only installation and recovery | Longer device navigation, process and network stress, profile isolation constraints, on-device performance |
+| 7 · TCL | Hardware checklist prepared | All physical testing pending delivery |
+
+**Next milestone:** boot a supported accelerated API 34 TV AVD, run the supplied device suite, capture and inspect framebuffer output and measure the upstream and NOVA builds with the same display configuration. Then validate the real publishers on the TCL. Host renders already caught image overflow, an ellipsized dock action and clipped focus strokes. See the [test record](TESTING.md) and [hardware checklist](TCL_COMPATIBILITY.md).

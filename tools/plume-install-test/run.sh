@@ -5,9 +5,12 @@
 # Each test starts from a fresh fake TV. The fake adb is described at the top of the file "adb".
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-SCRIPT=$HERE/../plume-install.sh
 WORK=$(mktemp -d) || exit 2
 trap 'rm -rf "$WORK"' EXIT
+# Preserve the upstream regression matrix against its original installer and fake adb.
+# The NOVA production installer is package-only.
+SCRIPT=$WORK/plume-install.sh
+git -C "$HERE" show b911f064f2514efccf3035198c87679a9c43413e:tools/plume-install.sh > "$SCRIPT" || exit 2
 mkdir "$WORK/bin"
 cp "$HERE/adb" "$WORK/bin/adb"
 printf '#!/bin/sh\nexit 0\n' > "$WORK/bin/sleep" # the script waits for the TV; the fake TV answers at once
