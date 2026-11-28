@@ -50,3 +50,5 @@ Both artifacts were taken from a fresh build of application commit `dba2fe6`. Th
 | `NOVA-TV-0.2.0-release-unsigned.apk` | 107,946 | +44,411 | `d21911182f42376d0fa0daa14bb9998b5108c74645b9824051ee0bc498d426f1` |
 
 The debug signing certificate SHA-256 fingerprint is `863a4e8bb9c2e81e58b3ea5d6a412bcedb7402519da211bac8fb863e00df5fb0` for the two delivered development versions. The production artifact requires a production signature for installation. The measured size changes are compressed APK byte counts. RED and TCL startup time, PSS, frame pacing, idle CPU and actual graphics resolution still require a device session.
+
+A second build in the normal working directory produced the identical unsigned release SHA-256. The two debug APKs have the same signing certificate and all 198 uncompressed archive entries compare byte-for-byte equal. Their complete signed file hashes differ. Use the checksum above for the named delivery under `artifacts/`.
