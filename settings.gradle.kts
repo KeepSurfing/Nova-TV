@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "plume-launcher"
+rootProject.name = "nova-tv"
 include(":app")

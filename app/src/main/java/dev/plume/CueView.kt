@@ -240,7 +240,7 @@ internal class CueView(private val a: MainActivity) {
     fun MainActivity.systemItems(now: Long): List<CueItem> = listOfNotNull(
         if (on("isl_update") && updateDone >= 0f)
             CueItem("update", CueKind.UPDATE, getString(R.string.isl_update_title),
-                if (updateDone >= 1f) getString(R.string.isl_update_installing) else getString(R.string.isl_update_progress, availableUpdate() ?: "", (updateDone * 100).toInt()),
+                if (updateDone >= 1f) getString(R.string.isl_update_installing) else getString(R.string.isl_update_progress, "", (updateDone * 100).toInt()),
                 R.drawable.ms_system_update, progress = updateDone, since = now) else null,
     )
 

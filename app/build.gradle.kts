@@ -10,12 +10,12 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.plume"
+        applicationId = "dev.novatv.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.8"
-        testInstrumentationRunner = "dev.plume.ActivityTest"
+        versionCode = 1
+        versionName = "0.1.0"
+        testInstrumentationRunner = "dev.plume.NovaHomeTest"
         // What's new: only this version's section of CHANGELOG.md ships, one entry per line, ** marks kept for bold.
         // A ### heading ships as a line that starts with #. A fix release (1.7.1) ships its x.y section after its own,
         // so people who update from 1.6 still see what 1.7 brought.
@@ -33,6 +33,8 @@ android {
         resValues = true
     }
 
+    testOptions.unitTests.isIncludeAndroidResources = true
+
     // CI fails on new lint errors only; the ones already here are listed in lint-baseline.xml
     // (./gradlew updateLintBaseline rewrites it). Translations have their own check, so lag there isn't an error.
     lint {
@@ -41,7 +43,7 @@ android {
     }
 
     // Release key lives outside the repo; keystore.properties (git-ignored) points at it. Without that file
-    // (a fresh clone) release builds fall back to the debug key, so anyone can still build and sideload.
+    // release builds remain unsigned until a production key is configured.
     val keys = rootProject.file("keystore.properties").takeIf { it.exists() }
         ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
     signingConfigs {
@@ -71,11 +73,12 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 }
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    testDebugImplementation("org.robolectric:robolectric:4.16.1")
 }

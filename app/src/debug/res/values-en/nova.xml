@@ -1,0 +1,12 @@
+<resources>
+    <string name="demo_meridian">Meridian</string>
+    <string name="demo_sounding">The Sounding</string>
+    <string name="demo_glass">The Glass Hours</string>
+    <string name="demo_scifi">Science fiction</string>
+    <string name="demo_thriller">Mystery</string>
+    <string name="demo_drama">Drama</string>
+    <string name="demo_meridian_desc">Deep in the desert, a radio astronomer receives a signal from a station that fell silent thirty years ago.</string>
+    <string name="demo_sounding_desc">In the waters of an Arctic fjord, a small crew picks up the trail of a missing expedition.</string>
+    <string name="demo_glass_desc">In a forgotten glasshouse, a botanist uncovers the secrets of three generations.</string>
+    <string name="demo_long">Meridian — The Last Signal from the Observatories of the Southern Range</string>
+</resources>

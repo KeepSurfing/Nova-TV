@@ -1,0 +1,247 @@
+package dev.plume
+
+import android.app.Activity
+import android.app.Dialog
+import android.content.*
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.database.ContentObserver
+import android.graphics.Color
+import android.media.tv.TvContract
+import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.os.*
+import android.provider.Settings
+import android.view.*
+import android.widget.*
+import java.util.Locale
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
+
+class NovaHomeActivity : Activity() {
+    internal val prefs by lazy { getSharedPreferences("nova.v1", MODE_PRIVATE) }
+    private val main = Handler(Looper.getMainLooper())
+    private val io = Executors.newSingleThreadExecutor()
+    internal val art by lazy { NovaArtwork(applicationContext) }
+    private lateinit var host: FrameLayout
+    internal lateinit var ui: NovaStage
+    internal var page = "home"
+    internal var selected: NovaProgram? = null
+    internal var apps = emptyList<NovaApp>()
+    internal var feed = NovaFeed(emptyList(), ListingStatus.EMPTY)
+    internal var loaded = false
+    internal val demo get() = NovaDemo.available && prefs.getBoolean("demo",true)
+    internal val online get() = prefs.getBoolean("publisher_art",false) && !demo
+    internal var offline = false
+        private set
+    private val connectivity by lazy { applicationContext.getSystemService(ConnectivityManager::class.java) }
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onLost(network: Network) = connectivityChanged()
+        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = connectivityChanged()
+    }
+    private fun connectivityChanged() {
+        main.post {
+            if (active) {
+                val lost = connectivity.getNetworkCapabilities(connectivity.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != true
+                if (lost != offline) { offline = lost; if (!demo) draw() }
+            }
+        }
+    }
+    internal var focusKey: String? = null
+    private var homeKey: String? = null
+    private var selectedKey: String? = null
+    private var task: Future<*>? = null
+    private var signal: CancellationSignal? = null
+    private var active = false
+    private var interruptedArtwork = false
+    private var ticket = 0
+    private var dialog: Dialog? = null
+    private var dialogReturn: String? = null
+    private fun focusedKey() = if (::ui.isInitialized) ui.findFocus()?.tag as? String else null
+    private val refresh = Runnable { read() }
+    private val observer = object : ContentObserver(main) { override fun onChange(selfChange: Boolean) = schedule() }
+    private val packages = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = schedule() }
+
+    override fun attachBaseContext(base: Context) {
+        val lang = base.getSharedPreferences("nova.v1", MODE_PRIVATE).getString("language","fr") ?: "fr"
+        super.attachBaseContext(base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocale(Locale.forLanguageTag(lang)) }))
+    }
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        page = state?.getString("page") ?: if (intent.action == Intent.ACTION_ALL_APPS) "apps" else "home"
+        selectedKey = state?.getString("selected"); focusKey = state?.getString("focus"); homeKey = state?.getString("home")
+        scenarioFrom(intent)
+        host = FrameLayout(this).apply { setBackgroundColor(NovaDesign.obsidian) }
+        setContentView(host)
+        host.addOnLayoutChangeListener { _,l,t,r,b,ol,ot,orr,ob ->
+            if (r-l != orr-ol || b-t != ob-ot) host.post { if (!isDestroyed) draw() }
+        }
+    }
+    private fun scenarioFrom(source: Intent): Boolean {
+        if (!NovaDemo.available) return false
+        val mode = source.getStringExtra("nova_scenario") ?: return false
+        source.removeExtra("nova_scenario")
+        if (mode !in NovaDemo.scenarios && mode != "real") return false
+        prefs.edit().putBoolean("demo",mode != "real").putString("scenario",mode).apply()
+        return true
+    }
+    override fun onNewIntent(value: Intent) {
+        super.onNewIntent(value); setIntent(value)
+        if (scenarioFrom(value)) resetSource()
+        dialog?.dismiss()
+        go(if (value.action == Intent.ACTION_ALL_APPS) "apps" else "home")
+        if (active) read()
+    }
+    override fun onResume() {
+        super.onResume(); active = true
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED); addDataScheme("package")
+        }
+        registerReceiver(packages,filter)
+        connectivity.registerDefaultNetworkCallback(networkCallback)
+        connectivityChanged()
+        observe()
+        if (interruptedArtwork) { interruptedArtwork=false; draw() }
+        read()
+    }
+    private fun observe() {
+        contentResolver.unregisterContentObserver(observer)
+        if (!demo && !prefs.getBoolean("private",false)) for (uri in listOf(TvContract.WatchNextPrograms.CONTENT_URI,TvContract.Channels.CONTENT_URI,TvContract.PreviewPrograms.CONTENT_URI))
+            try { contentResolver.registerContentObserver(uri,true,observer) } catch (_: RuntimeException) {}
+    }
+    private fun schedule() { if (active) { main.removeCallbacks(refresh); main.postDelayed(refresh,180) } }
+    internal fun read() {
+        if (!active) return
+        val token = ++ticket
+        signal?.cancel(); task?.cancel(true)
+        val cancel = CancellationSignal().also { signal = it }
+        val simulated = demo; val private = prefs.getBoolean("private",false)
+        val hidden = prefs.getStringSet(if (simulated) "demo_hidden" else "hidden",emptySet()).orEmpty().toSet()
+        val mode = prefs.getString("scenario","cinema") ?: "cinema"
+        task = io.submit {
+            try {
+                val installed = try { installedTvApps(this) } catch (_: RuntimeException) { emptyList() }
+                val available = if (simulated) (NovaDemo.apps().map { mock -> installed.firstOrNull { it.pkg == mock.pkg } ?: mock } + installed).distinctBy { it.pkg } else installed
+                val result = when {
+                    private -> NovaFeed(emptyList(),ListingStatus.PRIVATE)
+                    simulated -> {
+                        if (mode == "slow") Thread.sleep(1200)
+                        NovaDemo.feed(this,mode,hidden)
+                    }
+                    else -> NovaProvider(this).read(hidden,cancel,prefs.getInt("threshold",98))
+                }
+                main.post {
+                    if (token == ticket && active) {
+                        val old = selected?.stableKey ?: selectedKey
+                        selected = result.items.firstOrNull { it.stableKey == old } ?: result.items.firstOrNull()
+                        selectedKey = selected?.stableKey
+                        val wasLoaded = loaded
+                        val changed = !wasLoaded || feed != result || apps.map { it.pkg to it.label } != available.map { it.pkg to it.label }
+                        feed = result; apps = available; loaded = true
+                        if (changed) draw(remember = wasLoaded)
+                    }
+                }
+            } catch (_: OperationCanceledException) {} catch (_: InterruptedException) {}
+        }
+    }
+    override fun onPause() {
+        active = false; ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
+        interruptedArtwork=art.cancelPending()
+        contentResolver.unregisterContentObserver(observer); unregisterReceiver(packages)
+        connectivity.unregisterNetworkCallback(networkCallback)
+        super.onPause()
+    }
+    override fun onDestroy() { dialog?.dismiss(); main.removeCallbacksAndMessages(null); art.close(); io.shutdownNow(); super.onDestroy() }
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out); out.putString("page",page); out.putString("selected",selected?.stableKey ?: selectedKey)
+        out.putString("focus",focusedKey() ?: focusKey); out.putString("home",homeKey)
+    }
+    internal fun go(next: String) {
+        if (page == "home") homeKey = focusedKey() ?: homeKey
+        page = next; focusKey = if (next == "home") homeKey else null
+        draw(false)
+    }
+    internal fun draw(remember: Boolean = true) {
+        if (host.width <= 0 || host.height <= 0 || isDestroyed) return
+        if (remember && dialog == null) focusKey = focusedKey() ?: focusKey
+        val unit = minOf(host.width/1920f,host.height/1080f)
+        ui = NovaStage(this,unit,!prefs.getBoolean("reduced",false))
+        host.removeAllViews()
+        host.addView(ui,FrameLayout.LayoutParams(ui.px(1920),ui.px(1080),Gravity.CENTER))
+        if (page == "home") NovaHomePage(this).show() else NovaPanels(this).show()
+    }
+    internal fun favoriteApps(): List<NovaApp> {
+        val order = prefs.getString("pins",null)?.split('|') ?: preferredPackages
+        return order.mapNotNull { id -> apps.find { it.pkg == id } }.take(7)
+    }
+    internal fun setPins(ids: List<String>) { prefs.edit().putString("pins",ids.distinct().take(7).joinToString("|")).apply(); draw() }
+    internal fun platform(p: NovaProgram) = apps.find { it.pkg == p.pkg }?.label ?: p.pkg
+    internal fun meta(p: NovaProgram): String = listOfNotNull(
+        if (p.season != null && p.episode != null) getString(R.string.n_episode,p.season,p.episode) else null,
+        p.minutesLeft?.let { getString(R.string.n_minutes,it) }).joinToString("  ·  ")
+    internal fun launchApp(pkg: String) {
+        val i = packageManager.getLeanbackLaunchIntentForPackage(pkg) ?: packageManager.getLaunchIntentForPackage(pkg)
+        if (i == null || !launch(i)) message(if (demo && apps.find { it.pkg == pkg }?.component == null) R.string.n_demo_app else R.string.n_unavailable)
+    }
+    internal fun launch(i: Intent): Boolean = try { startActivity(i); true } catch (_: ActivityNotFoundException) { false } catch (_: SecurityException) { false }
+    internal fun resume(p: NovaProgram) {
+        if (p.source == NovaProgram.Source.DEMO) { details(p); return }
+        if (apps.none { it.pkg == p.pkg && it.component != null }) { message(R.string.n_fallback); launchApp(p.pkg); return }
+        val intent = safeResume(p.pkg,p.resume)
+        if (intent != null && launch(intent)) return
+        message(R.string.n_fallback); launchApp(p.pkg)
+    }
+    internal fun message(res: Int) { Toast.makeText(this,res,Toast.LENGTH_LONG).show() }
+    internal fun details(p: NovaProgram) = menu(p.title,listOfNotNull(if (demo) getString(R.string.n_demo_detail) else null,
+        platform(p),meta(p).ifEmpty { null },p.description).joinToString("\n"),listOf(getString(R.string.n_close) to {}))
+    internal fun itemMenu(p: NovaProgram) = menu(p.title,platform(p),listOf(
+        getString(R.string.n_details) to { details(p) }, getString(R.string.n_open_source) to { launchApp(p.pkg) },
+        getString(R.string.n_hide) to {
+            val k = if (demo) "demo_hidden" else "hidden"
+            prefs.edit().putStringSet(k,(prefs.getStringSet(k,emptySet()).orEmpty().toList().takeLast(255) + p.hiddenKey).toSet()).apply(); read()
+        }))
+    internal fun menu(title: String, body: String, actions: List<Pair<String,() -> Unit>>) {
+        dialog?.dismiss(); dialogReturn = focusedKey()
+        val d = Dialog(this)
+        val col = LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL; setPadding(ui.px(38),ui.px(30),ui.px(38),ui.px(30))
+            background=ui.shape(NovaDesign.slate,20); isFocusableInTouchMode=true
+        }
+        col.addView(ui.label(title,34,NovaDesign.pearl,"sans-serif-medium",2))
+        if (body.isNotBlank()) col.addView(ui.label(body,23,NovaDesign.muted,lines=6).apply { setPadding(0,ui.px(12),0,ui.px(20)) })
+        val buttons = actions.mapIndexed { i,(label,action) ->
+            ui.button(label,"menu:$i",lift=false) { d.dismiss(); action() }.also {
+                col.addView(it,LinearLayout.LayoutParams(-1,ui.px(61)).apply { topMargin=ui.px(8) })
+            }
+        }
+        ui.linkRows(buttons.map { listOf(it) })
+        d.setContentView(col); d.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        d.setOnDismissListener { if (dialog === d) { dialog=null; dialogReturn?.let { ui.findViewWithTag<View>(it)?.requestFocus() } } }
+        dialog=d; d.show(); d.window?.setLayout(ui.px(680),WindowManager.LayoutParams.WRAP_CONTENT); buttons.firstOrNull()?.requestFocus()
+    }
+    internal fun toggleDemo(mode: String) {
+        prefs.edit().putBoolean("demo",mode != "real").putString("scenario",mode).apply()
+        resetSource(); go("home"); read()
+    }
+    private fun resetSource() {
+        art.clear()
+        if (active) observe()
+        loaded=false; selected=null; selectedKey=null; apps=emptyList(); feed=NovaFeed(emptyList())
+    }
+    internal fun privacyChanged() {
+        art.clear(); observe(); loaded=false; selected=null; selectedKey=null; feed=NovaFeed(emptyList()); draw(); read()
+    }
+    override fun onRequestPermissionsResult(code: Int,permissions: Array<out String>,results: IntArray) {
+        super.onRequestPermissionsResult(code,permissions,results); read()
+    }
+    @Deprecated("Remote Back")
+    override fun onBackPressed() {
+        if (page != "home") go("home") else if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+            ui.findViewWithTag<View>("hero")?.requestFocus() ?: ui.findViewWithTag<View>("all")?.requestFocus()
+        } else super.onBackPressed()
+    }
+}

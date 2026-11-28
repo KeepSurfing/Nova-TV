@@ -17,7 +17,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.database.ContentObserver
-import android.content.pm.PackageInstaller
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -293,25 +292,6 @@ internal fun iconStyleOf(stored: String?, oldColour: Boolean) =
     stored?.takeIf { it in ICON_STYLE_KEYS } ?: if (oldColour) "colour" else "mono"
 
 /** Allowed to start an activity from the background because the Home button service is bound. */
-class Updated : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) {
-        File(c.cacheDir, ApkProvider.NAME).delete() // the downloaded update (see installUpdate)
-        c.startActivity(Intent(c, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        dropSessions(c)
-    }
-}
-
-/** Sessions the TV's own installer left waiting for the confirm box (see MainActivity.openApk). */
-internal fun dropSessions(c: Context) {
-    val installer = c.packageManager.packageInstaller
-    installer.mySessions.forEach {
-        try {
-            installer.abandonSession(it.sessionId)
-        } catch (_: Exception) { // already gone
-        }
-    }
-}
-
 internal fun <T> preferTvApps(tv: List<T>, other: List<T>, pkg: (T) -> String) = (tv + other).distinctBy(pkg)
 
 class MainActivity : Activity() {
@@ -619,7 +599,6 @@ class MainActivity : Activity() {
         updateFeatured()
         // Gallery chosen but its paintings missing (updated from a version that bundled them): fetch them.
         if (galleryOn() && photoScreensaver() == null && !aerialScreensaverOn() && !paintingsReady(this)) downloadPaintings {}
-        checkUpdate(force = false)
         Bing.onChanged = bingChanged
         Bing.refresh(applicationContext, prefs)
         ui.post { updateBadge() } // after layout, so the icon has its size
@@ -650,7 +629,6 @@ class MainActivity : Activity() {
 
     @Deprecated("Only used for the default-home role request and the TV's own installer")
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
-        if (code == INSTALL_REQUEST) installerClosed()
         if (code == ROLE_REQUEST && settingsScrim.visibility == View.VISIBLE) renderSettings(R.string.default_launcher)
         if (code == ROLE_REQUEST && setupStep == 1) {
             setupStep = 0
@@ -1091,7 +1069,6 @@ class MainActivity : Activity() {
         if (!ready) return
         // Home pressed in Android's settings means home, not settings; the screensaver's end comes in as Home too.
         if (intent.hasCategory(Intent.CATEGORY_HOME) && !prefs.getBoolean("return_dream", false)) prefs.edit().remove("return_settings").apply()
-        if (intent.action == UPDATE_STATUS) return installStatus(intent)
         if (allAppsIntent(intent) || intent.getBooleanExtra(Remap.OPEN_RECENT_APPS, false)) return // onResume handles new and existing activities
         if (fakeSetup(intent)) return
         if (homeTest != 0 && intent.hasCategory(Intent.CATEGORY_HOME)) { // the Home press reached us: setup works
@@ -3424,9 +3401,6 @@ class MainActivity : Activity() {
             },
             R.string.default_launcher to Triple(getString(R.string.default_launcher), if (isDefaultHome()) "Plume" else getString(R.string.press_to_set)) { makeDefaultHome() },
             R.string.updates to Triple(getString(R.string.updates), when {
-                updating -> getString(R.string.updating)
-                checking -> getString(R.string.checking)
-                availableUpdate() != null -> getString(R.string.update_available_row, availableUpdate())
                 notesUnseen() -> getString(R.string.whats_new_title, myVersion())
                 else -> getString(R.string.up_to_date_row, myVersion())
             }) { showUpdates() },
@@ -4718,9 +4692,7 @@ class MainActivity : Activity() {
 
     private fun loadApps(): List<App> {
         val pm = packageManager
-        fun query(category: String) = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(category), 0)
-            .map { it.activityInfo to category }
-        return preferTvApps(query(Intent.CATEGORY_LEANBACK_LAUNCHER), query(Intent.CATEGORY_LAUNCHER)) { it.first.packageName }
+        return plumeLaunchers(pm, true)
             .filter { (a, _) -> a.packageName != packageName && a.packageName != TV_SETTINGS }
             .map { (a, category) ->
                 App(
@@ -6740,45 +6712,7 @@ class MainActivity : Activity() {
 
     // ---------- updates (GitHub releases) ----------
     // Checked once a day from the home screen; a new version is announced once, then waits in settings.
-    // The APK goes to a file in the cache, then into an install session. TVs without the confirm box open that file in
-    // their own installer (see ApkProvider). The file is deleted when an update fails or is cancelled, and by the new
-    // version when it starts (see Updated).
-
-    @Volatile private var checking = false
-    @Volatile private var updating = false
-
     private fun myVersion() = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
-
-    /** The newer version a check found, if any (null again once it's installed). */
-    internal fun availableUpdate() = prefs.getString("upd_ver", null)?.takeIf { newerVersion(it, myVersion()) }
-
-    private fun checkUpdate(force: Boolean) {
-        if (checking || !force && System.currentTimeMillis() - prefs.getLong("upd_time", 0) < 24 * 3600_000L) return
-        checking = true
-        if (force) renderSettings(R.string.updates)
-        io.execute {
-            val latest = try {
-                getJson("https://api.github.com/repos/$REPO/releases/latest").getString("tag_name").removePrefix("v")
-            } catch (e: Exception) {
-                android.util.Log.w("Plume", "update check failed ($e)")
-                null
-            }
-            if (latest != null) prefs.edit().putString("upd_ver", latest).putLong("upd_time", System.currentTimeMillis()).apply()
-            ui.post {
-                if (isDestroyed) return@post
-                checking = false
-                val ver = availableUpdate()
-                if (ver != null && (force || prefs.getString("upd_told", null) != ver)) {
-                    prefs.edit().putString("upd_told", ver).apply()
-                    if (!force) toast(getString(R.string.update_available_toast, ver), long = true)
-                } else if (force) {
-                    toast(if (latest == null) getString(R.string.update_check_failed) else getString(R.string.up_to_date_toast))
-                }
-                updateBadge()
-                if (settingsScrim.visibility == View.VISIBLE) renderSettings(R.string.updates)
-            }
-        }
-    }
 
     private var transferringSettings = false
 
@@ -6847,11 +6781,7 @@ class MainActivity : Activity() {
     private fun showUpdates() {
         prefs.edit().putString("seen_notes", myVersion()).apply()
         updateBadge()
-        val ver = availableUpdate()
-        showPage(getString(R.string.whats_new_title, myVersion()), listOf(
-            if (ver != null) page(getString(R.string.install_update, ver)) { installUpdate(ver) }
-            else page(getString(R.string.check_updates)) { checkUpdate(force = true) },
-        ), back = { renderSettings(R.string.updates) })
+        showPage(getString(R.string.whats_new_title, myVersion()), emptyList(), back = { renderSettings(R.string.updates) })
         // Focusable, lit on focus, so Down walks through notes longer than the panel and it scrolls along.
         getString(R.string.whats_new).split('\n').forEach {
             if (it.startsWith("#")) {
@@ -6900,136 +6830,10 @@ class MainActivity : Activity() {
     private fun updateBadge() {
         val icon = findViewById<ImageView>(R.id.launcherSettings)
         icon.overlay.clear()
-        if (availableUpdate() == null && !notesUnseen()) return
+        if (!notesUnseen()) return
         val size = dp(9)
         badge.setBounds(icon.width - size - dp(3), dp(3), icon.width - dp(3), dp(3) + size)
         icon.overlay.add(badge)
-    }
-
-    private fun installUpdate(ver: String) {
-        if (updating) return
-        if (!packageManager.canRequestPackageInstalls()) {
-            toast(getString(R.string.allow_installs), long = true, system = true)
-            return openSettings(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
-        }
-        updating = true
-        renderSettings(R.string.updates)
-        val installer = packageManager.packageInstaller
-        val apk = File(cacheDir, ApkProvider.NAME)
-        io.execute {
-            val ok = try {
-                apk.delete()
-                // Copied by hand, not copyTo, so Cue can show how far the download is.
-                val conn = URL("https://github.com/$REPO/releases/download/v$ver/Plume.apk").openConnection() as HttpURLConnection
-                conn.connectTimeout = 5000
-                conn.readTimeout = 5000
-                val total = conn.contentLengthLong
-                ui.post { isl.updateDone = 0f; isl.show() }
-                conn.inputStream.use { input ->
-                    apk.outputStream().use { out ->
-                        val buf = ByteArray(64 * 1024)
-                        var got = 0L
-                        var shown = 0
-                        while (true) {
-                            val n = input.read(buf)
-                            if (n < 0) break
-                            out.write(buf, 0, n)
-                            got += n
-                            val pc = if (total > 0) (got * 100 / total).toInt() else 0
-                            if (pc != shown) { shown = pc; ui.post { isl.updateDone = pc / 100f; isl.show() } }
-                        }
-                    }
-                }
-                ui.post { isl.updateDone = 1f; isl.show() }
-                val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-                params.setAppPackageName(packageName)
-                // Android 12+ can skip the confirm box when we're the app's installer; otherwise Android asks.
-                if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
-                val id = installer.createSession(params)
-                installer.openSession(id).use { session ->
-                    try {
-                        apk.inputStream().use { input ->
-                            session.openWrite("Plume.apk", 0, apk.length()).use { out ->
-                                input.copyTo(out)
-                                session.fsync(out)
-                            }
-                        }
-                    } catch (e: Exception) {
-                        session.abandon()
-                        throw e
-                    }
-                    val done = PendingIntent.getActivity(this, 0,
-                        Intent(this, MainActivity::class.java).setAction(UPDATE_STATUS),
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
-                    session.commit(done.intentSender)
-                }
-                true
-            } catch (e: Exception) {
-                android.util.Log.w("Plume", "update download failed ($e)")
-                apk.delete()
-                false
-            }
-            ui.post {
-                if (isDestroyed) return@post
-                if (!ok) {
-                    isl.updateDone = -1f
-                    isl.show()
-                    updating = false
-                    toast(getString(R.string.update_download_failed), long = true)
-                }
-                if (settingsScrim.visibility == View.VISIBLE) renderSettings(R.string.updates)
-            }
-        }
-    }
-
-    /** The install session reports back here: show Android's confirm box (or the TV's own installer), or say why it failed. */
-    private fun installStatus(intent: Intent) {
-        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            try {
-                @Suppress("DEPRECATION")
-                intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)?.let { startActivity(it) }
-                return
-            } catch (_: ActivityNotFoundException) {
-                // Some TVs (Xiaomi HyperOS) have no confirm box: their own installer takes the file instead.
-                return openApk()
-            }
-        }
-        updating = false
-        isl.updateDone = -1f
-        isl.show()
-        if (status != PackageInstaller.STATUS_SUCCESS) {
-            File(cacheDir, ApkProvider.NAME).delete()
-            val why = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-            android.util.Log.w("Plume", "update install failed: $status $why")
-            if (status != PackageInstaller.STATUS_FAILURE_ABORTED) {
-                toast(getString(R.string.update_install_failed), long = true)
-            }
-        }
-        if (settingsScrim.visibility == View.VISIBLE) renderSettings(R.string.updates)
-    }
-
-    /** Opens the file in the TV's own installer, for a TV without the confirm box. */
-    private fun openApk() {
-        updating = false
-        try {
-            startActivityForResult(Intent(Intent.ACTION_VIEW)
-                .setDataAndType(ApkProvider.uri(this), "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), INSTALL_REQUEST)
-        } catch (_: Exception) {
-            installerClosed()
-            toast(getString(R.string.update_install_failed), long = true)
-        }
-        if (settingsScrim.visibility == View.VISIBLE) renderSettings(R.string.updates)
-    }
-
-    /**
-     * Only now drops the waiting session: dropping it sends its result back to this activity, which would bring Plume
-     * back over the installer. After a successful update Plume restarts instead, and Updated drops it.
-     */
-    private fun installerClosed() {
-        dropSessions(this)
-        File(cacheDir, ApkProvider.NAME).delete()
     }
 
     // ---------- weather (under the date) ----------
@@ -7310,18 +7114,7 @@ class MainActivity : Activity() {
 
     /** Every other app's home-screen channel as (id, package, name); empty where Android won't let us read them. */
     private fun appChannels(): List<Triple<Long, String, String>> = try {
-        val out = ArrayList<Triple<Long, String, String>>()
-        contentResolver.query(TvContract.Channels.CONTENT_URI, null, null, null, null)?.use { c ->
-            val name = c.getColumnIndex("display_name")
-            val pkg = c.getColumnIndex("package_name")
-            val id = c.getColumnIndex("_id")
-            while (c.moveToNext()) {
-                val p = c.getString(pkg) ?: continue
-                val n = c.getString(name) ?: continue
-                if (p != packageName) out += Triple(c.getLong(id), p, n)
-            }
-        }
-        out
+        plumeChannels(contentResolver, packageName)
     } catch (e: Exception) {
         emptyList()
     }
@@ -7377,14 +7170,7 @@ class MainActivity : Activity() {
      * watch_next_programs, so the whole query failed and Continue Watching stayed empty.
      * weight exists only for preview programs; watch_next_type and the engagement time only for Watch Next.
      */
-    private fun programColumns(uri: Uri): Array<String> {
-        val common = arrayOf("browsable", "title", "package_name", "season_display_number", "episode_display_number",
-            "duration_millis", "last_playback_position_millis", "thumbnail_uri", "poster_art_uri", "poster_art_aspect_ratio",
-            "type", "intent_uri")
-        return if (uri.pathSegments.firstOrNull() == TvContract.WatchNextPrograms.CONTENT_URI.pathSegments.first())
-            common + arrayOf("watch_next_type", "last_engagement_time_utc_millis")
-        else common + "weight"
-    }
+    private fun programColumns(uri: Uri) = plumeProgramColumns(uri)
 
     /** Pairs of (sort key, item), see [watchSortKey]; a [group] is a channel, its rows sorted by [channelSortKey] and [byWeight]. */
     private fun readPrograms(uri: Uri, hidden: Set<String>, group: String? = null): List<Pair<Long, Prog>> {
@@ -8074,7 +7860,6 @@ class MainActivity : Activity() {
         const val TV_LISTINGS = "android.permission.READ_TV_LISTINGS"
         const val WRITE_SECURE = "android.permission.WRITE_SECURE_SETTINGS"
         const val ROLE_REQUEST = 2
-        const val INSTALL_REQUEST = 4
         val ROW_ALIGN = linkedMapOf( // setting -> its name, and the row's gravity in the scroller
             "left" to (R.string.align_left to Gravity.START),
             "centre" to (R.string.align_centre to Gravity.CENTER_HORIZONTAL),
@@ -8202,7 +7987,6 @@ class MainActivity : Activity() {
         )
         const val CHOSEN = "✓"
         const val REPO = "aradhyas8/Plume_Launcher"
-        const val UPDATE_STATUS = "dev.plume.UPDATE_STATUS"
         const val WRITE_EPG ="com.android.providers.tv.permission.WRITE_EPG_DATA"
         const val TV_SETTINGS = "com.android.tv.settings"
         const val HDMI = "hdmi:" // App.pkg prefix for HDMI device tiles; the rest is the TV input id

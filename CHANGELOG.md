@@ -14,6 +14,12 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.1.0
+
+- NOVA TV adds a cinematic home with three publication-backed playback cards.
+- Debug builds include a labeled offline demo.
+- Install NOVA updates manually.
+
 ## 1.8
 
 ### New

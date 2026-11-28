@@ -1,0 +1,12 @@
+<resources>
+    <string name="demo_meridian">Méridien</string>
+    <string name="demo_sounding">Les Profondeurs</string>
+    <string name="demo_glass">Les Heures de verre</string>
+    <string name="demo_scifi">Science-fiction</string>
+    <string name="demo_thriller">Polar</string>
+    <string name="demo_drama">Drame</string>
+    <string name="demo_meridian_desc">Au cœur du désert, une radioastronome capte un signal venu d’une station silencieuse depuis trente ans.</string>
+    <string name="demo_sounding_desc">Dans les eaux d’un fjord arctique, un équipage retrouve la trace d’une expédition disparue.</string>
+    <string name="demo_glass_desc">Dans une serre oubliée, une botaniste découvre les secrets de trois générations.</string>
+    <string name="demo_long">Méridien — Le dernier signal des observatoires de la cordillère australe</string>
+</resources>

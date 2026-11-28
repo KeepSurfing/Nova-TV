@@ -74,7 +74,22 @@ internal class UploadServer(private val temp: File, private val imagesOnly: Bool
         val method = request.substringBefore(' ')
         val path = request.substringAfter(' ').substringBefore(' ')
         when {
-            path != "/$code" -> reply(out, 404, "text/plain", "Not found. Scan the code on the TV again.")
+            path != "/$code" -> {
+                reply(out, 404, "text/plain", "Not found. Scan the code on the TV again.")
+                // Closing a Windows socket with an unread POST body resets it before the client sees the 404.
+                s.shutdownOutput()
+                val size = headers["content-length"]?.toIntOrNull() ?: 0
+                if (size in 1..8192) {
+                    s.soTimeout = 200
+                    var remaining = size
+                    val discard = ByteArray(size)
+                    while (remaining > 0) {
+                        val read = input.read(discard, 0, remaining)
+                        if (read < 0) break
+                        remaining -= read
+                    }
+                }
+            }
             method == "GET" -> reply(out, 200, "text/html; charset=utf-8", page(imagesOnly))
             method == "POST" -> {
                 val length = headers["content-length"]?.toLongOrNull() ?: -1
