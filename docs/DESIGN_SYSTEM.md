@@ -18,6 +18,10 @@ Built-in ImageGen generated the following three stills for this project. All liv
 
 ## Phase 2 surfaces
 
-The compact dock uses centered 16:9 application artwork. The library shares its banner, padded logo, icon and typographic fallback treatments. Long OK opens application actions. Focus scales the artwork by 1.045 over 160 ms. Library captions can follow focus or remain visible underneath. Cinema, Balanced and Compact show four, five or six library columns. All three preserve the home media composition.
+The compact dock uses centered 16:9 application artwork. The library shares its banner, padded logo, icon and typographic fallback treatments. Long OK opens application actions. Focus scales the artwork by 1.045 over 160 ms. Library captions can follow focus or remain visible underneath. Cinema, Balanced and Compact show four, five or six library columns. For the home row, automatic density shows 3, 4 or 5 cards respectively.
 
 The NBA page uses an original half-court line drawing, a date strip and two-column match sections. Team names flank a stable score or tipoff. The bottom line holds French viewing options. Abbreviations occupy the team artwork position until a supplied image is available. Amber marks selection, while a static red direct indicator marks current live data. The debug gallery uses synthetic scoreboards and neutral name tiles for absent streaming packages.
+
+## Adaptive home
+
+An explicit setting overrides density with 3–6 equal 16:9 cards. During horizontal browsing the selected title, actions and hero follow the same content ID. Portrait hero art fits against the neutral wall at the right edge. A failed card image keeps the title, source and available progress over the neutral landscape. At reference size the clock uses 38, 53 or 65 units and the date uses 25. Native TextClock follows the device language, timezone and hour cycle even when the interface language differs. Its own date View can be disabled.

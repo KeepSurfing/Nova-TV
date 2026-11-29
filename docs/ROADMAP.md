@@ -10,7 +10,7 @@
 | 3 · Continue watching | Watch Next and continue channels, nullable progress, source-aware ranking, package-bound playback, lifecycle refresh, hide/restore | Publisher-specific validation, optional next-episode grouping, deeper provider diagnostics |
 | 4 · Navigation and settings | Focus links and restoration, app grid, pin/unpin/move to first, clock, language, accessibility-friendly TV focus | Categories, search, richer order editing, custom art, portable versioned backup, local folders/video, safe remote remapping and optional accessibility |
 | 5 · NBA | Score-free local demo fixtures, device-zone times and CANAL+ shortcut | User-consented schedule source, freshness/backoff, favorite teams and verified broadcaster details |
-| 6 · Hardening | Regression tests, host render inspection, restricted manifest, bounded image decoder, package-only installation and recovery | Longer device navigation, process and network stress, profile isolation constraints, on-device performance |
+| 6 · Hardening | Regression tests, host render inspection, restricted manifest, bounded image decoder, package-only installation and recovery | Longer device navigation, process and network stress, on-device performance |
 | 7 · TCL | Hardware checklist prepared | All physical testing pending delivery |
 
 ## Premium application and NBA milestone · 0.2.0
@@ -18,3 +18,7 @@
 The app library, Watch Next episode transitions, optional live ESPN scoreboard, French event mapping, cached team art, local sports preferences and resolution-aware native Views now ship together. See [test evidence](TESTING.md), [source coverage](NBA_DATA_PROVIDERS.md) and [display measurements](PERFORMANCE.md).
 
 The next device checks are the RED Connect TV V3 update, real publisher next episodes, real broadcaster app landing and persistent focus. Repeat on the TCL after delivery and record output mode separately from the UI window. Broader automated French listings depend on an authorized event-level feed.
+
+## Real-world integration · 0.3.0
+
+Shipped the adaptive media row, clock/date, provider-compatible projections, publisher image retries, foreground French calendar, automatic event matching and five remote-accessible diagnostic views. The single local configuration accepts entries from every visible streaming profile. The official app handles profile choice. Future devices or publishers can be evaluated with the same diagnostics. The outstanding hardware checks are the Netflix raw counts, Prime Video images and official playback destinations on RED, followed by the TCL display and performance measurements. [Provider investigation](CONTINUE_WATCHING.md) · [French coverage](BROADCASTER_INTEGRATION.md)

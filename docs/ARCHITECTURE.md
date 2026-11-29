@@ -6,7 +6,7 @@ The exported entry point is `dev.plume.NovaHomeActivity` inside `dev.novatv.laun
 | --- | --- |
 | NovaHomeActivity | Foreground lifecycle, package broadcasts, TV content observers, permissions, language, selection, dialogs and package-bound playback actions |
 | NovaDesign, NovaHomePage, NovaPanels | Window-relative layouts, focus graph, hero and cards, app grid and settings |
-| NovaProvider, NovaContent | Narrow TV Provider projections, eligible channels, nullable metadata, source-aware filtering, deterministic ranking and series deduplication |
+| NovaProvider, NovaContent | Narrow TV Provider projections, eligible channels, nullable metadata, source-aware filtering, deterministic ranking, content deduplication and episode-offer suppression |
 | NovaApps | Shared Plume activity discovery, installed labels, activity/application banners, logos, icons, safe reconstruction of ACTION_VIEW |
 | NovaArtwork | Two-worker decoder, heap-budgeted 6–48 MiB bitmap LRU with destination-specific keys, in-flight request coalescing, bounded encoded images and selection checks |
 | NovaNbaHub, NovaNbaController | Foreground calendar, date and focus retention, score presentation, local service/team choices and lifecycle cancellation |
@@ -19,3 +19,9 @@ The upstream home activity couples its panels to update downloads, Cue, startup 
 The TV Provider is queried off the UI thread. A new refresh cancels the previous signal and future. A generation check prevents obsolete results from updating a new screen. Changes debounce for 180 ms. Stable content keys restore focus and selection. Missing history is never replaced by demo records in live mode.
 
 For published Watch Next categories see [Android's publisher guide](https://developer.android.com/training/tv/discovery/watch-next-add-programs). The publishing API does not guarantee another launcher permission to read the same data.
+
+## Version 0.3 read paths
+
+NovaProvider negotiates optional columns only after a schema error. A successful empty read clears the row. A temporary failure can retain eligible entries in memory. A denied read clears inaccessible history. The debug diagnostic screen distinguishes raw, normalized, eligible and displayed totals. NovaHomePage requests card images only around the visible window and cancels obsolete hero work. NovaArtwork enforces consent before cache lookup, checks redirects and connected destinations, and emits sanitized image outcomes. Android.resource images use ContentResolver. All these paths run under the launcher UID.
+
+NovaFrenchGuide uses the same bounded, atomic sports cache through a separate opt-in, worker, freshness budget and retry timer. It joins the two teams in either published order and compares UTC instants with a 15-minute tolerance. Only the foreground NBA screen can schedule further requests. Package changes, provider observers and explicit refresh converge on the same foreground reader. Read-only diagnostics and local copy are reached through Settings. [Source and evidence](BROADCASTER_INTEGRATION.md)

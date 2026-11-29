@@ -8,7 +8,7 @@ Version 0.2 adds a date-based NBA scoreboard, official app banners and publisher
 
 The signed debug build includes a clearly marked offline cinema demo with three original fictional titles. Use **Réglages → Démonstration → Utiliser les données du téléviseur** to switch the debug build to published TV data. Release always uses real sources. An empty or restricted TV Provider displays an explanation.
 
-The local 0.2.0 delivery is `artifacts/NOVA-TV-0.2.0-debug.apk`. The [test record and before/after gallery](docs/TESTING.md) document the clean build, test matrix and physical checks still pending.
+The local 0.3.0 update is `artifacts/NOVA-TV-0.3.0-debug.apk`. The [test record and before/after gallery](docs/TESTING.md) document the clean build, test matrix and physical checks still pending.
 
 ## Build and run
 
@@ -32,6 +32,8 @@ The installer checks the APK identity and target device. It leaves the stock TV 
 - [Privacy](docs/PRIVACY.md), [upstream audit](docs/UPSTREAM_AUDIT.md) and [performance](docs/PERFORMANCE.md)
 - [Milestones](docs/ROADMAP.md) and [physical TCL checklist](docs/TCL_COMPATIBILITY.md)
 
-NOVA uses native Android framework Views and has no third-party runtime library, telemetry, advertisements or mandatory account. The TV and third-party apps decide what playback metadata they expose. Physical TCL and official streaming-app behavior are pending validation.
+NOVA uses native Android framework Views. JUnit and Robolectric are test dependencies. The launcher works without an account and includes no advertising or telemetry. The TV and third-party apps decide what playback metadata they expose. Physical TCL and official streaming-app behavior are pending validation.
 
 Licensed under [GPLv3](LICENSE). Original Plume authorship, Git history and notices are retained. [Upstream Plume Launcher](https://github.com/aradhyas8/Plume_Launcher)
+
+NOVA 0.3 supports 3–6 visible cards, horizontal navigation, a larger clock with the full date, and separate choices for publisher artwork, ESPN and the French TV guide. For a physical update, use the [five-minute RED check](docs/RED_CONNECT_TV_COMPATIBILITY.md).

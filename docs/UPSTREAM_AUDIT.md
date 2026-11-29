@@ -18,6 +18,8 @@ Read README, GPLv3 LICENSE, CONTRIBUTING, CHANGELOG, manifest, app and wrapper c
 
 ## External traffic inventoried
 
-Bing image archive, public-IP lookup at ipwho.is, Open-Meteo weather and geocoding, optional TMDB lookup/images, ESPN sports, GitHub release/check/remote wallpaper and gallery packs, external scene media, publisher artwork and local HTTP upload endpoints were present upstream. Only user-enabled publisher HTTPS artwork has a NOVA runtime path. Production does not start a LAN listener, copy sensitive metadata to logs, collect credentials or inspect streaming windows.
+Bing image archive, public-IP lookup at ipwho.is, Open-Meteo weather and geocoding, optional TMDB lookup/images, ESPN sports, GitHub release/check/remote wallpaper and gallery packs, external scene media, publisher artwork and local HTTP upload endpoints were present upstream. In the initial NOVA milestone only user-enabled publisher HTTPS artwork was reachable. The current NBA screen also offers foreground ESPN schedules/logos and the TV Sports iCalendar under separate settings. Production does not start a LAN listener, copy sensitive metadata to logs, collect credentials or inspect streaming windows.
 
 Original source and copyright notices remain in the repository. Archived Plume web pages and their media are historical upstream assets. They are not NOVA screenshots. [Upstream source](https://github.com/aradhyas8/Plume_Launcher/tree/b911f064f2514efccf3035198c87679a9c43413e)
+
+The corresponding source archive includes GPLv3 LICENSE, the wrapper, build files, both application variants and the upstream attribution comments. The AerialViews source credits the original GPLv3 Aerial Views scene list. Plume's HDMI icon references identify Simple Icons (CC0) and Material Symbols (Apache 2.0). The test tools and SDK are identified in the build guide. [Build environment](DEVELOPMENT.md)

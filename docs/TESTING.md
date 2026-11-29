@@ -1,5 +1,39 @@
 # Validation and screenshots
 
+## 0.3.0 · essais et galerie
+
+**Compilation.** Le wrapper du dépôt a exécuté les 123 tâches sur une extraction propre du commit applicatif `d0964aa`. Les variantes debug, tests sur appareil et production non signée ont été générées. Le contrôle Android confirme le paquet `dev.novatv.launcher`, le code version 3, l’API minimale 26 et la cible 36. Le certificat de l’APK debug est identique à celui de la 0.2. Le manifeste de chaque variante contient quatre permissions et une seule activité exportée. La production ne contient aucun WebP et les marqueurs de démonstration contrôlés sont absents de son DEX. [Tailles et empreintes](PERFORMANCE.md)
+
+**Tests.** 333 tests JVM/Android réussis dans 40 suites, zéro échec, erreur ou test ignoré. Les quatre tests de l’outil d’installation ont également réussi. La suite a produit 46 rendus natifs hors écran, dont 19 figurent dans la galerie 0.3. Elle couvre notamment une projection OEM incomplète, le diagnostic avant et après filtrage, la conservation temporaire des lignes, une miniature rejetée suivie d’une affiche valide, le refus HTTP 403, les deux consentements image/sport indépendants, l’annulation d’une image obsolète, la navigation au-delà de la rangée visible et le retour depuis le dock.
+
+**Appareils.** ADB a renvoyé une liste vide. Le contrôle de l’émulateur a renvoyé le code 6 pour le pilote d’accélération indisponible. L’APK d’instrumentation a été compilé. Les essais physiques RED et TCL et les mesures de fluidité restent à effectuer. [Protocole RED](RED_CONNECT_TV_COMPATIBILITY.md) · [Protocole TCL](TCL_COMPATIBILITY.md)
+
+**Audit Lint.** La compilation propre compte 144 avertissements contre 148 en 0.2, zéro nouvelle erreur. La référence historique filtre toujours 7 erreurs et 18 avertissements. Le contrôle vital de production signale zéro problème. Aucune règle n’a été désactivée pour cette livraison.
+
+| Catégorie | Interprétation des 144 avertissements |
+| --- | --- |
+| Ressources et compatibilité | 107 ressources détectées comme inutilisées, deux usages Exif historiques, un attribut de compatibilité, un avertissement vectoriel, un dossier de densité et une API déconseillée. Le code et les ressources en amont restent disponibles dans les sources. |
+| Cycle de vie et mémoire | Neuf références statiques signalées dans CueOverlay, CueSports, CueTimers et CueWeather. L’accueil NOVA ne démarre pas ces composants historiques. Toute réactivation demanderait un nouveau contrôle de leur cycle de vie. |
+| Langue et interface | Huit formes de pluriel, trois compositions de texte, deux candidats au pluriel, une faute typographique, une configuration de locales et un alignement historique. La nouvelle horloge et les valeurs des réglages utilisent l’alignement logique. |
+| Performance et outils | Une allocation pendant le dessin, un poids de mise en page et une superposition dans les vues historiques, un appel relatif à l’espace de stockage et un constructeur de composant créé en code que l’outil de prévisualisation ne sait pas instancier. |
+| Confidentialité | Un avertissement propose une configuration de sauvegarde supplémentaire pour API 26–30. Le manifeste désactive déjà la sauvegarde. Les règles Android 12+ excluent explicitement les préférences du cloud et du transfert entre appareils. |
+
+Le retour du propriétaire de la RED décrit la version précédente. Les images ci-dessous sont des rendus de véritables vues Android API 34 sur le poste de développement. L’heure et la date des écrans de démonstration proviennent de l’horloge de test. Le test dédié fait passer cette horloge de dimanche 23 août à lundi 24 août, dans le fuseau Europe/Paris.
+
+| Parcours vérifié | Rendus |
+| --- | --- |
+| Accueil approuvé, nouvelle horloge et jour complet | [Référence 0.2](visual-qa/home.webp) · [0.3 cinéma](visual-qa/0.3/home.webp) · [Horloge XL](visual-qa/0.3/clock-xl.webp) |
+| Rangée avec douze entrées fictives | [3 cartes](visual-qa/0.3/cards-3.webp) · [4 cartes](visual-qa/0.3/cards-4.webp) · [5 cartes](visual-qa/0.3/cards-5.webp) · [6 cartes](visual-qa/0.3/cards-6.webp) |
+| Affiche d’éditeur et repli | [Champ poster via ContentResolver](visual-qa/0.3/publisher-fixture.webp) · [Visuel absent](visual-qa/0.3/missing.webp) |
+| Bibliothèque et favoris | [Application supplémentaire au focus](visual-qa/0.3/apps-new.webp) |
+| NBA | [Appariement TV Sports–ESPN](visual-qa/0.3/nba-automatic.webp) · [Chaîne confirmée](visual-qa/0.3/nba-automatic-details.webp) · [Match sans chaîne](visual-qa/0.3/nba-unknown.webp) · [Direct simulé](visual-qa/0.3/nba-live.webp) |
+| Diagnostics à la télécommande | [Continuer à regarder](visual-qa/0.3/diag-watch.webp) · [Illustrations](visual-qa/0.3/diag-art.webp) · [NBA sur les données collectées](visual-qa/0.3/diag-nba.webp) |
+| Fenêtres natives, anglais | [1280 × 720](visual-qa/0.3/home-1280x720.webp) · [2560 × 1440](visual-qa/0.3/home-2560x1440.webp) · [3840 × 2160](visual-qa/0.3/home-3840x2160.webp) |
+
+Le scénario d’illustration attribue à une ligne de test étiquetée Prime Video une miniature illisible et une affiche lisible via ContentResolver. Il montre le décodage, la carte et le fond à partir d’un visuel fictif. Un essai HTTPS indépendant a utilisé le transport de production sur le poste pour télécharger une image publique de 82 070 octets, décodée en 500 × 500. La cause des illustrations absentes sur la RED reste à relever dans son diagnostic. L’application Studio TV et le score en direct sont également des scénarios contrôlés. Le match Clippers–Warriors et sa chaîne proviennent des réponses publiques datées rechargées dans le cache local. [Résultats sur neuf dates ESPN](BROADCASTER_INTEGRATION.md)
+
+La vérification visuelle a entraîné deux corrections de la rangée dense. Les cartes suivantes sont découpées aux limites de la rangée et la touche Haut depuis le dock ramène à la carte récemment sélectionnée, y compris après défilement.
+
 ## 0.2.0 verification · 29 November 2026
 
 The clean source archive of `dba2fe6` built debug, debug instrumentation and unsigned release variants. Gradle executed all 123 tasks. Across 39 suites, **328 Android/JVM tests passed** with zero failures, errors or skips. The four Python installer tests passed. Debug lint reported 0 new errors and 148 warnings. Its existing baseline also filtered 7 errors and 18 warnings. Release vital lint reported zero findings.

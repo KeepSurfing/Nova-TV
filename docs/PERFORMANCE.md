@@ -52,3 +52,14 @@ Both artifacts were taken from a fresh build of application commit `dba2fe6`. Th
 The debug signing certificate SHA-256 fingerprint is `863a4e8bb9c2e81e58b3ea5d6a412bcedb7402519da211bac8fb863e00df5fb0` for the two delivered development versions. The production artifact requires a production signature for installation. The measured size changes are compressed APK byte counts. RED and TCL startup time, PSS, frame pacing, idle CPU and actual graphics resolution still require a device session.
 
 A second build in the normal working directory produced the identical unsigned release SHA-256. The two debug APKs have the same signing certificate and all 198 uncompressed archive entries compare byte-for-byte equal. Their complete signed file hashes differ. Use the checksum above for the named delivery under `artifacts/`.
+
+## Livraison 0.3.0
+
+| Fichier issu du commit applicatif d0964aa | Octets | Évolution depuis la 0.2 | SHA-256 |
+| --- | ---: | ---: | --- |
+| `NOVA-TV-0.3.0-debug.apk` | 2 613 921 | +39 246 | `309179e674f834124a63fb9010da48217b3ac15e408867a9631868eb0d6bcd42` |
+| `NOVA-TV-0.3.0-release-unsigned.apk` | 129 054 | +21 108 | `744f2ed6442d91cd1ce71b76ad8e70c90e5ec71926bb7f28532026e600a88e2c` |
+
+Le vérificateur Android confirme la signature v2 du debug et le même certificat que la 0.2, empreinte SHA-256 `863a4e8bb9c2e81e58b3ea5d6a412bcedb7402519da211bac8fb863e00df5fb0`. La distribution locale comprend aussi les sources correspondantes et leur licence. La variante de production nécessite une signature pour l’installation.
+
+La limite de 6, 12 ou 24 s’applique aux fiches conservées. Le décodeur charge les cartes visibles et au plus une voisine de chaque côté. La sélection dispose de sa propre demande de fond. Le cache est borné en octets et les échecs transitoires expirent au bout de 30 secondes. Le calendrier français est revalidé toutes les six heures au premier plan et son actualisation manuelle est limitée en fréquence. Les mesures PSS, consommation au repos et cadence d’affichage en usage réel restent à effectuer sur appareil.

@@ -20,3 +20,7 @@ The endpoint is an undocumented website service. Schema, access, usage terms, ri
 An active live game requests a shared scoreboard after about 25 seconds. A near-tipoff game uses one minute, the current ordinary schedule ten minutes and other days six hours. Each overlapping ESPN day has its own cached timestamp. Navigation, opening another app or pausing the activity cancels requests. The HTTP client bounds response sizes and timeouts, uses available ETag and Last-Modified validators and honors 429/503 backoff. The two initial ESPN probes supplied no ETag.
 
 Cache writes validate the response before replacing the last good entry. The view shows the oldest contributing update time, marks stale scores and retains local data after a failure. Score and clock changes update existing Views. Structural changes restore the focused game by ID. The feed never sends favorite teams, subscriptions or viewing history.
+
+## French listings in 0.3
+
+TV Sports publishes a direct-only NBA iCalendar for use by calendar clients. Its independent guide consent, six-hour freshness window and two-team matcher run only in the foreground NBA hub. The [integration report](BROADCASTER_INTEGRATION.md) records the dated real matches, unknowns and observed coverage gaps.
