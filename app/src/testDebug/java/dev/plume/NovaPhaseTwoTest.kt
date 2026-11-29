@@ -109,3 +109,14 @@ class NovaPhaseTwoTest {
         } finally { controller.close(); act.pause().stop().destroy(); a.prefs.edit().clear().commit() }
     }
 }
+
+private val publishedFrenchSlots by lazy {
+    val source="https://www.aboutamazon.fr/actualites/divertissement/comment-regarder-la-nba-en-france-sur-prime-video-calendrier-2025-26"
+    val listing="https://www.primevideo.com/-/fr/detail/0GG0LD2NZ2UGRTQNG4L1H2TJTA?tr=fr"
+    listOf(BroadcastSlot("401809816","15","18",Instant.parse("2025-11-29T00:30:00Z"),Broadcast(NbaService.PRIME,null,source)),
+        BroadcastSlot("401809820","6","13",Instant.parse("2025-11-29T03:00:00Z"),Broadcast(NbaService.PRIME,null,source)),
+        BroadcastSlot("401910046","19","27",Instant.parse("2026-11-28T22:00:00Z"),Broadcast(NbaService.BEIN,"beIN SPORTS 1",
+            "https://tv-programme.com/basket-ball-nba-sport/washington-wizards-orlando-magic-e1178474",section="https://www.canalplus.com/sport/")),
+        BroadcastSlot("401910046","19","27",Instant.parse("2026-11-28T22:00:00Z"),Broadcast(NbaService.PASS,null,listing,
+            event="https://www.primevideo.com/-/fr/detail/0NDXETFQPGO0JCTQGZBZ9DOJ2S")))
+}

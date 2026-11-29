@@ -54,26 +54,30 @@ internal class NovaNbaController(private val a: NovaHomeActivity,
     private var failures=0
     private var retryUntil=0L
     private val refresh=Runnable { load() }
+    val guideEnabled get()=a.prefs.getBoolean("nba_guide",false)
+    val guide=FrenchGuide(source) { a.nbaView?.update() }
+    private fun syncGuide() { if(!a.demo && guideEnabled) guide.start(connected()) else guide.stop() }
     private var slotsJson=""
     private var localSlots=emptyList<BroadcastSlot>()
     fun broadcasts(game: NbaGame): List<Broadcast> {
         if(a.demo) return NovaDemo.broadcasts(game)
         val json=a.prefs.getString("nba_mappings","").orEmpty()
         if(json!=slotsJson) { slotsJson=json; localSlots=runCatching { broadcastSlots(json) }.getOrDefault(emptyList()) }
-        return (localSlots+publishedFrenchSlots).filter { it.matches(game) }.map { it.broadcast }.distinct()
+        val automatic=if(guideEnabled) guide.state.offers(game,System.currentTimeMillis()) else emptyList()
+        return (localSlots.filter { it.matches(game) }.map { it.broadcast }+automatic).distinctBy { it.service to it.channel }
             .sortedByDescending { it.service.name in services }
     }
-    fun enter() { if(!active) { active=true; load() } }
+    fun enter() { if(!active) { active=true; syncGuide(); load() } }
     fun stop() {
-        active=false; generation++; main.removeCallbacks(refresh)
+        active=false; guide.stop(); generation++; main.removeCallbacks(refresh)
         cancel?.cancel(); cancel=null; request?.cancel(true); request=null
         imageSignals.forEach { it.cancel() }; imageSignals.clear(); imageWaiters.clear(); images.queue.clear()
     }
-    fun close() { stop(); worker.shutdownNow(); images.shutdownNow(); bitmaps.evictAll() }
+    fun close() { stop(); guide.close(); worker.shutdownNow(); images.shutdownNow(); bitmaps.evictAll() }
     fun select(value: LocalDate) {
         stop(); day=value; board=NbaBoard(); enter(); a.draw()
     }
-    fun manual() { if(active && request==null) load(true) }
+    fun manual() { if(active) { syncGuide(); if(request==null) load(true) } }
     fun changed() { select(day) }
     internal fun emit(value: NbaBoard) { board=value; a.nbaView?.update() }
     private fun load(force: Boolean=false) {

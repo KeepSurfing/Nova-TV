@@ -209,6 +209,35 @@ class NovaViewTest {
             }
             a.prefs.edit().putBoolean("glass",true).commit()
             a.toggleDemo("cinema"); settle { a.loaded }; waitHero(); snap("glass")
+            val originals=a.feed.items
+            val many=(0 until 12).map { i->originals[i%3].copy(contentId="gallery-$i",rowId=i.toString()) }
+            a.feed=NovaFeed(many); a.selected=many.first()
+            for(n in 3..6) {
+                a.prefs.edit().putString("visible_cards",n.toString()).apply(); a.focusKey=null; a.selected=many.first(); a.draw(false)
+                settle { many.take(n).all { a.ui.findViewWithTag<ImageView>("art:"+it.stableKey)?.drawable is BitmapDrawable } }
+                layout(a.ui,1920,1080); write(a.ui,"cards-$n")
+                assertTrue(a.ui.findViewWithTag<View>("card:"+many[n].stableKey).requestFocus()); waitHero()
+                assertEquals(many[n].stableKey,a.selected?.stableKey)
+            }
+            a.prefs.edit().putString("clock_size","xl").apply(); a.draw(); layout(a.ui,1920,1080); write(a.ui,"clock-xl")
+            val prime=originals.first().copy(pkg=preferredPackages[1],source=NovaProgram.Source.WATCH_NEXT,artwork=null,
+                thumbnail="content://unavailable.publisher/item",poster="content://android.media.tv/nova-art-fixture")
+            val bytes=a.resources.openRawResource(R.drawable.nova_meridian).use { it.readBytes() }
+            shadowOf(a.contentResolver).registerInputStreamSupplier(android.net.Uri.parse(prime.poster)) { bytes.inputStream() }
+            a.feed=NovaFeed(listOf(prime)+originals.drop(1),counts=mapOf("watch" to 3,"normalized" to 3,"eligible" to 3,
+                "watch:"+prime.pkg to 1,"eligible:"+prime.pkg to 1,"retained:"+prime.pkg to 1,"type:0" to 3))
+            a.selected=prime
+            a.prefs.edit().remove("visible_cards").remove("clock_size").apply()
+            a.focusKey=null; a.draw(false); waitHero()
+            settle { a.ui.findViewWithTag<ImageView>("art:"+prime.stableKey)?.drawable is BitmapDrawable }
+            snap("publisher-fixture")
+            a.prefs.edit().remove("visible_cards").remove("clock_size").apply()
+            for(section in listOf("watch","art","nba")) { a.go("diag:"+section); layout(a.ui,1920,1080); write(a.ui,"diag-"+section) }
+            val originalApps=a.apps
+            a.apps=originalApps+NovaApp("tv.fixture.stream","Studio TV", component=android.content.ComponentName("tv.fixture.stream","tv.fixture.stream.Main"))
+            a.go("apps"); a.ui.findViewWithTag<View>("app:tv.fixture.stream").requestFocus(); snap("apps-new")
+            a.apps=originalApps
+            a.go("home")
             val capture=File("../.gradle/nba-qa")
             if(capture.isDirectory) {
                 // Optional render of a recorded provider response. Air-gapped CI still exercises the fixture suite.
@@ -235,6 +264,40 @@ class NovaViewTest {
                 }
                 settle { loadedImages(real)>=2 }
                 snap("nba-published")
+            }
+            val probe=File("../.gradle/nova3-probe")
+            if(File(probe,"guide.ics").isFile) {
+                val cache=SportsCache(File(a.cacheDir,"nba-v2"))
+                val now=System.currentTimeMillis()
+                val calendar=File(probe,"guide.ics").readBytes()
+                cache.save(FRENCH_CALENDAR,SportsFile(calendar,now))
+                val guide=GuideSnapshot(parseGuide(calendar.toString(Charsets.UTF_8)),now)
+                val games=probe.listFiles().orEmpty().filter { it.extension=="json" }.flatMap { file->
+                    val bytes=file.readBytes()
+                    cache.save(CueSports.BASE+"/basketball/nba/scoreboard?dates="+file.nameWithoutExtension,SportsFile(bytes,now))
+                    parseNba(bytes.toString(Charsets.UTF_8))
+                }.distinctBy { it.id }.sortedBy { it.start }
+                val matched=games.filter { guide.offers(it,now).isNotEmpty() }
+                val paris=java.time.ZoneId.of("Europe/Paris")
+                File(out.parentFile,"nova3-guide.txt").printWriter().use { report->
+                    report.println("Listings="+guide.data.total+" identified="+guide.data.entries.size)
+                    games.groupBy { it.start.atZone(paris).toLocalDate() }.forEach { (date,rows)->
+                        report.println("$date "+rows.size+" games, "+rows.count { it in matched }+" matched")
+                    }
+                    for(g in matched) report.println(g.start.atZone(paris).toString()+" "+g.away.abbr+" @ "+g.home.abbr+" "+guide.offers(g,now).joinToString { it.channel.orEmpty() })
+                    for(e in guide.data.entries.filter { entry->games.none { entry.matches(it) } }) report.println("Unmatched listing "+e.time+" "+e.teams)
+                }
+                assertTrue(matched.isNotEmpty())
+                if(a.demo) { a.toggleDemo("real"); settle { a.loaded } }
+                a.go("home"); a.prefs.edit().putBoolean("nba_guide",true).putBoolean("nba_network",false).apply()
+                val g=matched.first()
+                a.nba.filter="all"; a.nba.day=nbaDay(g.start,a.nba.zone,false); a.go("nba")
+                settle { a.nba.board.games.any { it.id==g.id } && a.nba.broadcasts(g).isNotEmpty() }
+                val tile=a.ui.findViewWithTag<View>("game:"+g.id)
+                tile.requestFocus(); snap("nba-automatic"); tile.performClick(); sheet("nba-automatic-details")
+                val unknown=a.nba.board.games.first { a.nba.broadcasts(it).isEmpty() }
+                a.ui.findViewWithTag<View>("game:"+unknown.id).performClick(); sheet("nba-unknown")
+                a.go("diag:nba"); layout(a.ui,1920,1080); write(a.ui,"diag-nba")
             }
             val foreign=Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://example.com")).setPackage("other.app").toUri(Intent.URI_INTENT_SCHEME)
             assertNull(safeResume("app.one",foreign))

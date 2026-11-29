@@ -41,7 +41,7 @@
     <string name="n_motion">Reduce motion</string>
     <string name="n_clock">Show clock</string>
     <string name="n_privacy">Hide viewing history</string>
-    <string name="n_network_art">Online publisher artwork</string>
+    <string name="n_network_art">Privacy · Movie and series artwork</string>
     <string name="n_art_notice">Allow HTTPS images published by apps. The image host receives your IP address and the image request associated with the program.</string>
     <string name="n_enable">Allow</string>
     <string name="n_restore">Restore hidden programs</string>

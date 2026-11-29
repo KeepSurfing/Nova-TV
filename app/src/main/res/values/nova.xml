@@ -41,7 +41,7 @@
     <string name="n_motion">Réduire les animations</string>
     <string name="n_clock">Afficher l’heure</string>
     <string name="n_privacy">Masquer l’historique de lecture</string>
-    <string name="n_network_art">Illustrations en ligne</string>
+    <string name="n_network_art">Confidentialité · Illustrations des films et séries</string>
     <string name="n_art_notice">Autoriser les images HTTPS publiées par les applications. L’hébergeur reçoit votre adresse IP et la demande d’image liée au programme.</string>
     <string name="n_enable">Autoriser</string>
     <string name="n_restore">Restaurer les programmes masqués</string>

@@ -29,68 +29,83 @@ internal fun plumeChannels(resolver: ContentResolver, self: String, signal: Canc
 }
 
 internal class NovaProvider(private val context: Context) {
-    fun read(hidden: Set<String>, signal: CancellationSignal, threshold: Int): NovaFeed {
+    private val supported=mutableMapOf<Boolean, Array<String>>()
+    fun read(hidden: Set<String>, signal: CancellationSignal, retained: Int): NovaFeed {
         var status = ListingStatus.EMPTY
+        var watch = ListingStatus.EMPTY
         val items = mutableListOf<NovaProgram>()
-        fun trySource(block: () -> Unit) {
-            try { block() }
+        val counts = mutableMapOf<String,Int>()
+        fun source(block: () -> Unit): ListingStatus = try { block(); ListingStatus.READY }
             catch (e: OperationCanceledException) { throw e }
-            catch (_: SecurityException) { status = ListingStatus.RESTRICTED }
-            catch (_: RuntimeException) { if (status != ListingStatus.RESTRICTED) status = ListingStatus.UNAVAILABLE }
-        }
-        trySource { readRows(TvContract.WatchNextPrograms.CONTENT_URI, null, signal, items) }
-        trySource {
-            for ((id, pkg, name) in plumeChannels(context.contentResolver, context.packageName, signal)) {
-                if (channelOn(name, "", emptySet()) || name.equals("Reprendre la lecture", true))
-                    trySource { readRows(TvContract.buildPreviewProgramsUriForChannel(id), pkg, signal, items) }
-            }
-        }
-        val ranked = rankedPrograms(items, hidden, System.currentTimeMillis(), threshold)
-        if (ranked.isEmpty() && status == ListingStatus.EMPTY && items.isEmpty() &&
-            context.checkSelfPermission("android.permission.READ_TV_LISTINGS") != android.content.pm.PackageManager.PERMISSION_GRANTED &&
-            context.checkSelfPermission("com.android.providers.tv.permission.READ_EPG_DATA") != android.content.pm.PackageManager.PERMISSION_GRANTED)
-            status = ListingStatus.RESTRICTED
-        val counts = buildMap {
-            items.groupingBy { it.pkg }.eachCount().forEach { (pkg,n) -> put(pkg,n) }
-            items.groupingBy { it.state.name }.eachCount().forEach { (state,n) -> put(state,n) }
-            listOf("CONTINUE","NEXT","NEW","WATCHLIST").forEachIndexed { i,name ->
-                put("Watch Next · "+name,items.count { it.source==NovaProgram.Source.WATCH_NEXT && it.continueType==i })
-            }
-            put("− duration",items.count { it.duration == null }); put("− position",items.count { it.position == null })
-            put("− episode",items.count { it.mediaType == 3 && it.episode == null })
-            put("VIEW",items.count { safeResume(it.pkg,it.resume) != null })
-            put("≡ series",items.mapNotNull { p -> p.seriesId?.let { p.pkg to it } }.groupingBy { it }.eachCount().values.sumOf { it-1 })
-            put("→",ranked.size)
-        }
-        return NovaFeed(ranked, if (ranked.isEmpty()) status else ListingStatus.READY, counts, if(items.isNotEmpty() && status==ListingStatus.EMPTY) ListingStatus.READY else status)
-    }
-
-    private fun readRows(uri: Uri, channelPackage: String?, signal: CancellationSignal, out: MutableList<NovaProgram>) {
-        val resolver = context.contentResolver
-        val base = plumeProgramColumns(uri)
-        fun query(cols: Array<String>): Cursor = resolver.query(uri, cols, null, null, null, signal) ?: throw IllegalStateException("TV provider unavailable")
-        val cursor = try { query(base + arrayOf("_id","content_id","internal_provider_id","series_id","short_description","episode_title","live")) }
-            catch (e: RuntimeException) {
-                if (e is SecurityException || e is OperationCanceledException) throw e
-                // Some older provider schemas lack series_id. Keep live/type filtering in the fallback.
-                try { query(base + arrayOf("_id","content_id","internal_provider_id","short_description","episode_title","live")) }
-                catch (second: RuntimeException) {
-                    if (second is SecurityException || second is OperationCanceledException) throw second
-                    query(base + arrayOf("_id","live"))
+            catch (_: SecurityException) { ListingStatus.RESTRICTED }
+            catch (_: RuntimeException) { ListingStatus.UNAVAILABLE }
+        watch=source { readRows(TvContract.WatchNextPrograms.CONTENT_URI,null,signal,items,counts) }
+        val channels=source {
+            val channels=plumeChannels(context.contentResolver,context.packageName,signal)
+            counts["channels"]=channels.size
+            for((id,pkg,name) in channels) {
+                if(name.trim().lowercase(java.util.Locale.ROOT) in setOf("continue watching","watch next","reprendre la lecture","continuer à regarder","reprendre le visionnage")) {
+                    counts["resume_channels"]=(counts["resume_channels"] ?: 0)+1
+                    val result=source { readRows(TvContract.buildPreviewProgramsUriForChannel(id),pkg,signal,items,counts) }
+                    if(result!=ListingStatus.READY) status=result
                 }
             }
+        }
+        val states=listOf(watch,channels,status)
+        val error=listOf(ListingStatus.RESTRICTED,ListingStatus.UNAVAILABLE).firstOrNull { it in states }
+        counts["normalized"]=items.size
+        val list=rankedPrograms(items,hidden,System.currentTimeMillis(),retained,counts)
+        val access=error ?: ListingStatus.READY
+        return NovaFeed(list,if(list.isNotEmpty()) ListingStatus.READY else error ?: ListingStatus.EMPTY,
+            counts,access,watch,System.currentTimeMillis())
+    }
+
+    private fun readRows(uri: Uri, channelPackage: String?, signal: CancellationSignal, out: MutableList<NovaProgram>, counts: MutableMap<String,Int>) {
+        val watch=channelPackage==null
+        val base=arrayOf("package_name","title")
+        val extras=(plumeProgramColumns(uri).toList()+listOf("_id","content_id","internal_provider_id","series_id","short_description",
+            "episode_title","live","logo_uri","thumbnail_aspect_ratio","backdrop_uri")).distinct().filterNot { it in base }
+        fun query(cols: Array<String>) = context.contentResolver.query(uri,cols,null,null,null,signal) ?: throw IllegalStateException("TV provider unavailable")
+        fun schemaFailure(e: RuntimeException) = e is IllegalArgumentException || e is android.database.sqlite.SQLiteException
+        val requested=supported[watch] ?: (base+extras)
+        val cursor=try { query(requested) } catch(e: RuntimeException) {
+            if(!schemaFailure(e)) throw e
+            // Some providers reject a single optional column. Probe explicit subsets only on schema errors.
+            query(base).close()
+            val valid=base.toMutableList()
+            fun probe(columns: List<String>) {
+                if(columns.isEmpty()) return
+                try { query((base+columns).distinct().toTypedArray()).close(); valid.addAll(columns) }
+                catch(err: RuntimeException) {
+                    if(!schemaFailure(err)) throw err
+                    if(columns.size>1) { val mid=columns.size/2; probe(columns.take(mid)); probe(columns.drop(mid)) }
+                }
+            }
+            probe(extras); query(valid.toTypedArray()).also { supported[watch]=valid.toTypedArray() }
+        }
+        fun count(key: String) { counts[key]=(counts[key] ?: 0)+1 }
         cursor.use { c ->
             fun str(key: String) = c.getColumnIndex(key).let { if (it < 0 || c.isNull(it)) null else c.getString(it)?.trim()?.takeIf(String::isNotEmpty) }
             while (c.moveToNext()) {
                 signal.throwIfCanceled()
-                if (str("browsable") == "0") continue
-                val pkg = str("package_name") ?: continue
-                if (channelPackage != null && channelPackage != pkg) continue
-                val p = NovaProgram(pkg, str("_id").orEmpty(), str("title") ?: continue,
+                val pkg=str("package_name")
+                val title=str("title")
+                val source=if(watch) "watch" else "preview"
+                count(source); if(pkg!=null) count("$source:$pkg")
+                if(watch) count("type:"+(str("watch_next_type") ?: "?"))
+                val reason=when {
+                    pkg==null || title==null -> "missing_identity"
+                    channelPackage!=null && channelPackage!=pkg -> "owner"
+                    str("browsable")=="0" -> "dismissed"
+                    else -> null
+                }
+                if(reason!=null) { count("reject:"+reason); if(pkg!=null) count("why:"+pkg+":"+reason); continue }
+                val p = NovaProgram(requireNotNull(pkg), str("_id").orEmpty(), requireNotNull(title),
                     if (channelPackage == null) NovaProgram.Source.WATCH_NEXT else NovaProgram.Source.CHANNEL,
                     contentId = str("content_id") ?: str("internal_provider_id"), seriesId = str("series_id"),
                     season = displayNumber(str("season_display_number")), episode = displayNumber(str("episode_display_number")),
-                    episodeTitle = str("episode_title"), description = str("short_description"), artwork = str("thumbnail_uri") ?: str("poster_art_uri"), resume = str("intent_uri"),
+                    episodeTitle = str("episode_title"), description = str("short_description"), thumbnail=str("thumbnail_uri"), poster=str("poster_art_uri"), backdrop=str("backdrop_uri"), logo=str("logo_uri"),
+                    thumbAspect=str("thumbnail_aspect_ratio")?.toIntOrNull(), posterAspect=str("poster_art_aspect_ratio")?.toIntOrNull(), resume = str("intent_uri"),
                     duration = str("duration_millis")?.toLongOrNull(), position = str("last_playback_position_millis")?.toLongOrNull(),
                     engaged = str("last_engagement_time_utc_millis")?.toLongOrNull(), continueType = str("watch_next_type")?.toIntOrNull(),
                     mediaType = str("type")?.toIntOrNull(), live = str("live") == "1")

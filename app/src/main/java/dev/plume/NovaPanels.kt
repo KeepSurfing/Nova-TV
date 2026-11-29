@@ -43,7 +43,7 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
     private fun row(key: String, name: String, value: String="", action: () -> Unit) {
         val box=u.frame().apply { background=u.shape(if(prefs.getBoolean("glass",false)) 0x8A415366.toInt() else NovaDesign.slate,14) }
         u.place(box,u.label(name,27),25,0,790,72)
-        u.place(box,u.label(value,24,NovaDesign.muted).apply { gravity=Gravity.RIGHT or Gravity.CENTER_VERTICAL },820,0,375,72)
+        u.place(box,u.label(value,24,NovaDesign.muted).apply { gravity=Gravity.END or Gravity.CENTER_VERTICAL },820,0,375,72)
         u.interactive(box,key,14,lift=false,click=action)
         box.contentDescription=listOf(name,value).filter(String::isNotBlank).joinToString(", ")
         content.addView(box,LinearLayout.LayoutParams(u.px(1220),u.px(72)).apply { bottomMargin=u.px(13) }); rows+=listOf(box)
@@ -99,6 +99,7 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
             val v=prefs.getBoolean(key,default)
             row(key,t(label),t(if(v) R.string.nova_enabled else R.string.nova_disabled)) { prefs.edit().putBoolean(key,!v).apply(); after() }
         }
+        row("diagnostics","Diagnostics") { a.go("diag:watch") }
         row("language",t(R.string.n_language),if(prefs.getString("language","fr")=="en") "English" else "Français") {
             a.menu(t(R.string.n_language),"",listOf("Français" to { prefs.edit().putString("language","fr").apply(); a.recreate() },
                 "English" to { prefs.edit().putString("language","en").apply(); a.recreate() }))
@@ -108,44 +109,51 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
         }
         toggle("reduced",R.string.n_motion); toggle("clock",R.string.n_clock,true)
         toggle("private",R.string.n_privacy,after={a.privacyChanged()})
-        row("publisher_art",t(R.string.n_network_art),t(if(a.online) R.string.nova_enabled else R.string.nova_disabled)) {
-            if (prefs.getBoolean("publisher_art",false)) { prefs.edit().putBoolean("publisher_art",false).apply(); a.privacyChanged() }
-            else a.menu(t(R.string.n_network_art),t(R.string.n_art_notice),listOf(t(R.string.n_enable) to { prefs.edit().putBoolean("publisher_art",true).apply(); a.privacyChanged() },t(R.string.n_close) to {}))
+        val privacy=a.words("Confidentialité","Privacy")
+        val artwork=a.words("Illustrations des films et séries","Movie and series artwork")
+        row("publisher_art",privacy,artwork) {
+            a.menu(privacy,"",listOf(artwork to {
+                if(prefs.getBoolean("publisher_art",false)) a.menu(artwork,t(R.string.n_art_notice),listOf(
+                    a.words("Désactiver","Disable") to { prefs.edit().putBoolean("publisher_art",false).apply(); a.privacyChanged() },
+                    t(R.string.n_close) to {}))
+                else a.artConsent()
+            }))
         }
         fun choices(key: String,name: String,options: List<Pair<String,String>>) {
             val value=prefs.getString(key,options.first().first)
             row(key,name,options.firstOrNull { it.first==value }?.second.orEmpty()) {
-                a.menu(name,"",options.map { (id,label) -> label to { prefs.edit().putString(key,id).apply(); a.art.clear(); a.draw() } })
+                a.menu(name,"",options.map { (id,label) -> label to { prefs.edit().putString(key,id).apply(); a.art.clear(); a.draw(); if(key=="history_limit") a.read() } })
             }
+        }
+        choices("clock_size",a.words("Taille de l’horloge","Clock size"),listOf("large" to a.words("Grande","Large"),"normal" to "Normal","xl" to "XL"))
+        row("clock_date",a.words("Afficher la date","Show date"),if(prefs.getBoolean("clock_date",true)) "✓" else "○") {
+            prefs.edit().putBoolean("clock_date",!prefs.getBoolean("clock_date",true)).apply(); a.draw()
+        }
+        val watching=a.words("Continuer à regarder","Continue watching")
+        val home=a.words("Accueil","Home")
+        val visible=a.words("Nombre de cartes visibles","Visible card count")
+        val retained=a.words("Nombre d’éléments conservés","Retained entry count")
+        fun selectCount(key:String,title:String,values:List<String>,default:String) {
+            val current=prefs.getString(key,default)
+            a.menu(title,"",values.map { id ->
+                val label=if(id=="auto") a.words("Automatique","Automatic") else id
+                (label+if(id==current) "   ✓" else "") to {
+                    prefs.edit().putString(key,id).apply()
+                    if(key=="history_limit") a.read() else a.draw()
+                }
+            })
+        }
+        row("home",home,watching) {
+            a.menu(home,"",listOf(watching to {
+                a.menu(watching,"",listOf(
+                    visible to { selectCount("visible_cards",visible,listOf("auto","3","4","5","6"),"auto") },
+                    retained to { selectCount("history_limit",retained,listOf("6","12","24"),"12") }))
+            }))
         }
         choices("layout",a.words("Densité de présentation","Layout density"),listOf("cinema" to a.words("Cinéma","Cinema"),"balanced" to a.words("Équilibrée","Balanced"),"compact" to "Compact"))
         choices("quality",a.words("Qualité graphique","Graphics quality"),listOf("auto" to "Auto","performance" to "Performance","quality" to a.words("Qualité","Quality")))
         choices("tile_labels",a.words("Noms des applications","Application labels"),listOf("focus" to a.words("Au focus","On focus"),"always" to a.words("Sous les vignettes","Below tiles")))
-        if(NovaDemo.available) row("diagnostics",a.words("Diagnostic local","Local diagnostics")) {
-            val display=a.windowManager.defaultDisplay
-            val m=display.mode
-            val device=a.resources.displayMetrics
-            val bounds=if(android.os.Build.VERSION.SDK_INT>=30) a.windowManager.currentWindowMetrics.bounds.toShortString() else "${a.window.decorView.width} × ${a.window.decorView.height}"
-            val modes=display.supportedModes.map { "${it.physicalWidth}×${it.physicalHeight}" }.distinct().joinToString(", ")
-            val displayInfo="Android ${android.os.Build.VERSION.RELEASE} · API ${android.os.Build.VERSION.SDK_INT}\n"+
-                a.words("Sortie active","Active output")+" · ${m.physicalWidth}×${m.physicalHeight} · ${m.refreshRate} Hz\n"+
-                "Modes · $modes\n"+a.words("Fenêtre","Window")+" · $bounds\n"+
-                a.words("Écran logique","Logical display")+" · ${device.widthPixels}×${device.heightPixels}\n"+
-                "NOVA · ${u.width}×${u.height} · ${device.densityDpi} dpi · font ×${a.resources.configuration.fontScale} · ${prefs.getString("quality","auto")}"
-            a.menu(a.words("Affichage","Display"),displayInfo,listOf("TV Provider" to {
-                val feed=a.feed
-                a.menu("TV Provider",feed.status.name+" / "+feed.access.name+"\n"+feed.counts.entries.joinToString("  ·  ") { "${it.key} ${it.value}" },listOf(t(R.string.n_close) to {}))
-            },"ESPN" to {
-                val board=a.nba.board
-                a.menu("ESPN",a.words("Accès réseau","Network access")+" · ${a.nba.consent}\n"+
-                    a.words("Dernière réception","Last update")+" · "+(board.saved.takeIf { it>0 }?.let { Instant.ofEpochMilli(it).toString() } ?: "—")+
-                    "\nFR · ${board.games.count { a.nba.broadcasts(it).isNotEmpty() }}/${board.games.size}",listOf(t(R.string.n_close) to {}))
-            }))
-        }
         row("restore",t(R.string.n_restore)) { prefs.edit().remove(if(a.demo) "demo_hidden" else "hidden").apply(); a.read(); a.message(R.string.n_restored) }
-        row("threshold",t(R.string.n_threshold),prefs.getInt("threshold",98).toString()+" %") {
-            a.menu(t(R.string.n_threshold),"",listOf(95,98,100).map { n -> "$n %" to { prefs.edit().putInt("threshold",n).apply(); a.draw(); a.read() } })
-        }
         row("refresh",t(R.string.n_refresh)) { a.read(); a.go("home") }
         if (!a.demo && a.checkSelfPermission("android.permission.READ_TV_LISTINGS")!=PackageManager.PERMISSION_GRANTED)
             row("permission",t(R.string.n_permission)) { a.requestPermissions(arrayOf("android.permission.READ_TV_LISTINGS"),1) }

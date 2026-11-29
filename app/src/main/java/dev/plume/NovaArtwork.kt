@@ -1,6 +1,8 @@
 package dev.plume
 
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -8,111 +10,192 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.LruCache
-import java.io.ByteArrayOutputStream
-import java.io.InputStream
-import java.net.URL
-import java.util.concurrent.ArrayBlockingQueue
-import java.util.concurrent.Future
-import java.util.concurrent.RejectedExecutionException
-import java.util.concurrent.ThreadPoolExecutor
-import java.util.concurrent.TimeUnit
+import java.io.*
+import java.net.*
+import java.util.concurrent.*
 import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLSocketFactory
 
-/** A foreground cache shared by the hero and cards. No titles, links or bitmaps are written to disk. */
-internal class NovaArtwork(private val context: Context) {
-    private val io = ThreadPoolExecutor(2,2,0L,TimeUnit.MILLISECONDS,ArrayBlockingQueue(8))
-    private val lowRam = context.getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice == true
-    private val main = Handler(Looper.getMainLooper())
-    private val cache = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory()/6).coerceIn(6L shl 20,48L shl 20).toInt()) {
-        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+internal class ArtFailure(val category: String): IOException()
+internal data class ArtResult(val image: Bitmap?,val result: String,val scheme: String,val cache: Boolean=false,val previous: String?=null)
+internal data class ArtTrace(val pkg: String,val role: String,val result: String,val scheme: String,val size: String,val cache: Boolean,val previous: String?)
+internal class ArtRequest {
+    var cancelCurrent: ()->Unit = {}
+    var cancelled=false
+        private set
+    fun cancel() { cancelled=true; cancelCurrent(); cancelCurrent={} }
+}
+internal fun publicArtAddress(ip: InetAddress): Boolean {
+    val b=ip.address.map { it.toInt() and 255 }
+    if(ip.isAnyLocalAddress || ip.isLoopbackAddress || ip.isMulticastAddress || ip.isSiteLocalAddress || ip.isLinkLocalAddress) return false
+    if(b.size==16) return b[0] in 0x20..0x3f && !(b[0]==0x20 && b[1]==0x02) && !(b.take(4)==listOf(32,1,0,0))
+    return b[0] in 1..223 && !(b[0]==100 && b[1] in 64..127) && !(b[0]==198 && b[1] in 18..19)
+}
+internal fun artHost(url: URL): Boolean = url.protocol=="https" && url.userInfo==null && url.port in listOf(-1,443) &&
+    url.host.isNotEmpty() && !url.host.endsWith(".local",true) && !url.host.trimEnd('.').equals("localhost",true)
+
+/** Check the actual connected peer before the TLS handshake carries any artwork request. */
+private class PublicTls(private val delegate: SSLSocketFactory): SSLSocketFactory() {
+    override fun getDefaultCipherSuites()=delegate.defaultCipherSuites
+    override fun getSupportedCipherSuites()=delegate.supportedCipherSuites
+    override fun createSocket(s: Socket,host: String,port: Int,auto: Boolean): Socket {
+        if(!publicArtAddress(s.inetAddress)) { s.close(); throw ArtFailure("destination") }
+        return delegate.createSocket(s,host,port,auto)
     }
-    private val waiting = mutableMapOf<String, MutableList<(Bitmap?) -> Unit>>()
-    private val tasks = mutableMapOf<String,Future<*>>()
-    private val retryAfter = LruCache<String,Long>(16)
-    private var generation = 0
-    fun load(key: String?, pkg: String, online: Boolean, target: Int = 1920, apply: (Bitmap?) -> Unit) {
-        if (key == null) return apply(null)
-        val prefs = context.getSharedPreferences("nova.v1",Context.MODE_PRIVATE)
-        val budget = cache.maxSize()
-        val quality = prefs.getString("quality","auto")
-        val high = budget >= (40 shl 20) && (quality=="quality" || quality=="auto" && !lowRam)
-        val width = target.coerceIn(128,if (high) 3840 else 1920)
-        val token = "$pkg|$width|$key"
-        cache.get(token)?.let { apply(it); return }
-        if ((retryAfter.get(token) ?: 0) > SystemClock.elapsedRealtime()) return apply(null)
-        waiting[token]?.let { it.add(apply); return }
-        waiting[token] = mutableListOf(apply)
-        val ticket = generation
-        try { tasks[token] = io.submit {
-            val bitmap = try {
-                val uri = Uri.parse(key)
-                val bytes = when (uri.scheme) {
-                    "resource" -> context.resources.openRawResource(uri.schemeSpecificPart.toInt()).use(::readLimited)
-                    "picked" -> {
-                        val saved = prefs.getString("art:$pkg",null)
-                        if (saved != uri.schemeSpecificPart) null else context.contentResolver.openInputStream(Uri.parse(saved))?.use(::readLimited)
-                    }
-                    "content" -> {
-                        if (context.packageManager.resolveContentProvider(uri.authority.orEmpty(), 0)?.packageName != pkg) null
-                        else context.contentResolver.openInputStream(uri)?.use(::readLimited)
-                    }
-                    "https" -> if (online && uri.userInfo == null) remote(key) else null
-                    else -> null
-                }
-                bytes?.let { decode(it,width,budget) }
-            } catch (_: Exception) { null }
-            main.post {
-                if (ticket == generation) {
-                    tasks.remove(token)
-                    if (bitmap != null) cache.put(token, bitmap)
-                    else retryAfter.put(token,SystemClock.elapsedRealtime()+30_000)
-                    waiting.remove(token)?.forEach { it(bitmap) }
+    private fun checked(s: Socket): Socket {
+        if(!publicArtAddress(s.inetAddress)) { s.close(); throw ArtFailure("destination") }
+        return s
+    }
+    override fun createSocket(h: String,p: Int)=checked(delegate.createSocket(h,p))
+    override fun createSocket(h: String,p: Int,l: InetAddress,lp: Int)=checked(delegate.createSocket(h,p,l,lp))
+    override fun createSocket(h: InetAddress,p: Int)=checked(delegate.createSocket(h,p))
+    override fun createSocket(h: InetAddress,p: Int,l: InetAddress,lp: Int)=checked(delegate.createSocket(h,p,l,lp))
+}
+
+internal class NovaArtwork(private val context: Context,
+    private val remoteBytes: (String)->ByteArray = ::remoteArt) {
+    private val io=ThreadPoolExecutor(2,2,0L,TimeUnit.MILLISECONDS,ArrayBlockingQueue(24))
+    private val main=Handler(Looper.getMainLooper())
+    private val lowRam=context.getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice==true
+    private val cache=object:LruCache<String,Bitmap>((Runtime.getRuntime().maxMemory()/6).coerceIn(6L shl 20,48L shl 20).toInt()) {
+        override fun sizeOf(key:String,value:Bitmap)=value.byteCount
+    }
+    private class Pending {
+        val clients=mutableListOf<(ArtResult)->Unit>()
+        var work: Future<*>?=null
+    }
+    private val pending=mutableMapOf<String,Pending>()
+    private val failures=LruCache<String,Pair<Long,String>>(48)
+    val traces=LruCache<String,ArtTrace>(48)
+    fun load(key:String?,pkg:String,online:Boolean,target:Int=1920,apply:(Bitmap?)->Unit) {
+        if(key!=null) request(key,pkg,online,target,true) { apply(it.image) } else apply(null)
+    }
+    fun program(p:NovaProgram,hero:Boolean,online:Boolean,width:Int,apply:(Bitmap?)->Unit):ArtRequest {
+        val ticket=ArtRequest()
+        val role=if(hero) "hero" else "card"
+        val keys=p.images(hero)
+        fun done(r:ArtResult) {
+            traces.put(p.stableKey+"|"+role,ArtTrace(p.pkg,role,r.result,r.scheme,r.image?.let { "${it.width}×${it.height}" } ?: "—",r.cache,r.previous))
+            apply(r.image)
+        }
+        fun attempt(i:Int,prior:String?) {
+            if(ticket.cancelled) return
+            if(i>=keys.size) { done(ArtResult(null,"absent","—")); return }
+            val key=keys[i]
+            val cancel=request(key,p.pkg,online,width,p.source==NovaProgram.Source.DEMO) { r ->
+                if(!ticket.cancelled) {
+                    if(r.image==null && i<keys.lastIndex) attempt(i+1,r.result)
+                    else done(r.copy(previous=prior))
                 }
             }
-        } } catch (_: RejectedExecutionException) { waiting.remove(token)?.forEach { it(null) } }
+            if(cancel!=null) ticket.cancelCurrent=cancel
+        }
+        attempt(0,null)
+        return ticket
     }
-    private fun remote(key: String): ByteArray? {
-        val c = URL(key).openConnection() as HttpsURLConnection
-        return try {
-            c.connectTimeout = 3500
-            c.readTimeout = 4000
-            c.instanceFollowRedirects = false
-            c.useCaches = false
-            if (c.responseCode != 200 || c.contentLengthLong > MAX_BYTES) null else c.inputStream.use(::readLimited)
-        } finally { c.disconnect() }
+    private fun request(key:String,pkg:String,online:Boolean,target:Int,internal:Boolean,apply:(ArtResult)->Unit): (() -> Unit)? {
+        val uri=Uri.parse(key); val scheme=uri.scheme?.lowercase().orEmpty()
+        if(key.length>8192 || scheme !in listOf("https","content","android.resource") && !(internal && scheme in listOf("resource","picked"))) {
+            apply(ArtResult(null,"scheme","?")); return null
+        }
+        if(scheme=="https" && !online) { apply(ArtResult(null,"opt_in","https")); return null }
+        val quality=context.getSharedPreferences("nova.v1",Context.MODE_PRIVATE).getString("quality","auto")
+        val high=cache.maxSize()>=(40 shl 20) && (quality=="quality" || quality=="auto" && !lowRam)
+        val width=target.coerceIn(128,if(high) 3840 else 1920)
+        val id="$pkg|$width|$key"
+        cache.get(id)?.let { apply(ArtResult(it,"ok",scheme,true)); return null }
+        failures.get(id)?.takeIf { it.first>SystemClock.elapsedRealtime() }?.let { apply(ArtResult(null,it.second,scheme)); return null }
+        val task=pending[id] ?: Pending().also { fresh ->
+            pending[id]=fresh
+            try { fresh.work=io.submit {
+                val r=try {
+                    val bytes=when(scheme) {
+                        "https" -> remoteBytes(key)
+                        "resource" -> context.resources.openRawResource(uri.schemeSpecificPart.toInt()).use(::readArt)
+                        "picked" -> {
+                            val saved=context.getSharedPreferences("nova.v1",Context.MODE_PRIVATE).getString("art:$pkg",null)
+                            if(saved==null || saved!=uri.schemeSpecificPart) throw ArtFailure("permission")
+                            context.contentResolver.openInputStream(Uri.parse(saved))?.use(::readArt)
+                        }
+                        "android.resource" -> {
+                            if(uri.authority!=pkg && uri.authority!="android") throw ArtFailure("owner")
+                            context.contentResolver.openInputStream(uri)?.use(::readArt)
+                        }
+                        else -> {
+                            val owner=context.packageManager.resolveContentProvider(uri.authority.orEmpty(),0)?.packageName
+                            val grant=context.checkUriPermission(uri,android.os.Process.myPid(),android.os.Process.myUid(),Intent.FLAG_GRANT_READ_URI_PERMISSION)==PackageManager.PERMISSION_GRANTED
+                            if(owner!=pkg && !grant && uri.authority!="android.media.tv") throw ArtFailure("owner")
+                            context.contentResolver.openInputStream(uri)?.use(::readArt)
+                        }
+                    } ?: throw ArtFailure("unreadable")
+                    val bm=decode(bytes,width,cache.maxSize())
+                    ArtResult(bm,"ok",scheme)
+                } catch(e: Exception) {
+                    ArtResult(null,when(e) { is ArtFailure->e.category; is SecurityException->"permission"; is FileNotFoundException->"unreadable"
+                        is SocketTimeoutException->"timeout"; is javax.net.ssl.SSLException->"tls"; else->"io" },scheme)
+                }
+                main.post {
+                    if(pending[id]===fresh) {
+                        pending.remove(id)
+                        if(r.image!=null) cache.put(id,r.image) else failures.put(id,(SystemClock.elapsedRealtime()+30000) to r.result)
+                        fresh.clients.toList().forEach { it(r) }
+                    }
+                }
+            } } catch(_:RejectedExecutionException) { pending.remove(id); apply(ArtResult(null,"busy",scheme)); return null }
+        }
+        task.clients+=apply
+        return {
+            task.clients.remove(apply)
+            if(task.clients.isEmpty() && pending[id]===task) { pending.remove(id); task.work?.cancel(true); io.purge() }
+        }
     }
-    fun cancelPending(): Boolean {
-        val interrupted=tasks.isNotEmpty()
-        generation++
-        tasks.values.forEach { it.cancel(true) }
-        tasks.clear(); waiting.clear(); io.purge()
-        return interrupted
+    fun cancelPending():Boolean {
+        val had=pending.isNotEmpty(); pending.values.forEach { it.work?.cancel(true); it.clients.clear() }; pending.clear(); io.purge(); return had
     }
-    fun clear() { cancelPending(); cache.evictAll(); retryAfter.evictAll() }
+    fun clear() { cancelPending(); cache.evictAll(); failures.evictAll(); traces.evictAll() }
     fun close() { clear(); io.shutdownNow() }
     companion object {
-        private const val MAX_BYTES = 6 * 1024 * 1024
-        private fun readLimited(input: InputStream): ByteArray? {
-            val out = ByteArrayOutputStream()
-            val buf = ByteArray(16384)
-            while (true) {
-                val n = input.read(buf)
-                if (n < 0) return out.toByteArray()
-                if (out.size() + n > MAX_BYTES || Thread.currentThread().isInterrupted) return null
-                out.write(buf, 0, n)
-            }
-        }
-        private fun decode(bytes: ByteArray, target: Int, budget: Int): Bitmap? {
-            val opt = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opt)
-            if (opt.outWidth !in 1..12000 || opt.outHeight !in 1..12000 || opt.outWidth.toLong() * opt.outHeight > 48_000_000) return null
-            opt.inJustDecodeBounds = false
-            opt.inSampleSize = 1
-            val pixels = opt.outWidth.toLong()*opt.outHeight
-            val limit = minOf(budget/4L,target.toLong()*target*9/8)
-            while (maxOf(opt.outWidth,opt.outHeight)/opt.inSampleSize >= target*2 ||
-                pixels/opt.inSampleSize/opt.inSampleSize > limit) opt.inSampleSize *= 2
-            return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opt)
+        internal fun decode(bytes:ByteArray,target:Int,budget:Int):Bitmap {
+            val o=BitmapFactory.Options().apply { inJustDecodeBounds=true }
+            BitmapFactory.decodeByteArray(bytes,0,bytes.size,o)
+            if(o.outWidth<=0 || o.outHeight<=0 || o.outMimeType !in setOf("image/webp","image/jpeg","image/png","image/gif","image/heif","image/avif","image/bmp")) throw ArtFailure("format")
+            val pixels=o.outWidth.toLong()*o.outHeight
+            if(o.outWidth>12000 || o.outHeight>12000 || pixels>48_000_000) throw ArtFailure("dimensions")
+            o.inJustDecodeBounds=false; o.inSampleSize=1
+            val limit=minOf(budget/4L,target.toLong()*target*9/8)
+            while(maxOf(o.outWidth,o.outHeight)/o.inSampleSize>=target*2 || pixels/o.inSampleSize/o.inSampleSize>limit) o.inSampleSize*=2
+            return BitmapFactory.decodeByteArray(bytes,0,bytes.size,o) ?: throw ArtFailure("decode")
         }
     }
+}
+private const val ART_MAX=6*1024*1024
+internal fun readArt(input:InputStream):ByteArray {
+    val out=ByteArrayOutputStream(); val buf=ByteArray(16384)
+    while(true) { if(Thread.currentThread().isInterrupted) throw InterruptedIOException()
+        val n=input.read(buf); if(n<0) return out.toByteArray()
+        if(out.size()+n>ART_MAX) throw ArtFailure("too_large")
+        out.write(buf,0,n)
+    }
+}
+private fun remoteArt(raw:String):ByteArray {
+    var url=URL(raw)
+    repeat(4) {
+        if(!artHost(url) || InetAddress.getAllByName(url.host).any { !publicArtAddress(it) }) throw ArtFailure("destination")
+        val c=url.openConnection(Proxy.NO_PROXY) as HttpsURLConnection
+        try {
+            c.sslSocketFactory=PublicTls(c.sslSocketFactory); c.instanceFollowRedirects=false
+            c.connectTimeout=3500; c.readTimeout=4500; c.useCaches=false
+            when(val code=c.responseCode) {
+                301,302,303,307,308 -> url=URL(url,c.getHeaderField("Location") ?: throw ArtFailure("redirect"))
+                200 -> {
+                    if(c.contentLengthLong>ART_MAX) throw ArtFailure("too_large")
+                    val mime=c.contentType?.substringBefore(';')?.trim()?.lowercase()
+                    if(mime!=null && !mime.startsWith("image/") && mime!="application/octet-stream") throw ArtFailure("mime")
+                    return c.inputStream.use(::readArt)
+                }
+                else -> throw ArtFailure("HTTP $code")
+            }
+        } finally { c.disconnect() }
+    }
+    throw ArtFailure("redirect")
 }

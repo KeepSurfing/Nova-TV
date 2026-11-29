@@ -28,13 +28,13 @@ internal class SportsCache(private val root: File): SportsSource {
         }
     }.getOrNull()
     override fun fetch(key: String,old: SportsFile?,signal: CancellationSignal,validate: (ByteArray)->Unit): SportsFile {
-        require(key.startsWith(CueSports.BASE+"/basketball/nba/") || allowedLogo(key))
+        require(key.startsWith(CueSports.BASE+"/basketball/nba/") || key==FRENCH_CALENDAR || allowedLogo(key))
         signal.throwIfCanceled()
         val conn=URL(key).openConnection() as HttpsURLConnection
         signal.setOnCancelListener { conn.disconnect() }
         try {
             conn.instanceFollowRedirects=false; conn.useCaches=false; conn.connectTimeout=4000; conn.readTimeout=5000
-            conn.setRequestProperty("User-Agent","NOVA-TV/0.2")
+            conn.setRequestProperty("User-Agent","NOVA-TV/0.3")
             old?.etag?.takeIf(String::isNotEmpty)?.let { conn.setRequestProperty("If-None-Match",it) }
             old?.modified?.takeIf(String::isNotEmpty)?.let { conn.setRequestProperty("If-Modified-Since",it) }
             val code=conn.responseCode

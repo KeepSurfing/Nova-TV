@@ -23,6 +23,28 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
     private lateinit var play: TextView
     private lateinit var more: TextView
     private var heroVersion = 0
+    private var heroRequest: ArtRequest?=null
+    private val thumbs=mutableMapOf<Int,ArtRequest>()
+    private var first=0
+    private val count=visibleCards(a.prefs.getString("visible_cards","auto"),a.prefs.getString("layout","cinema"))
+    private val gap=if(count>4) 20 else 28
+    private val width=(1920-2*left-(count-1)*gap)/count
+    private lateinit var rail: HorizontalScrollView
+    private fun loadWindow(index:Int) {
+        first=when { index<first -> index; index>=first+count -> index-count+1; else -> first }.coerceIn(0,(cards.size-count).coerceAtLeast(0))
+        val x=u.px(first*(width+gap))
+        if(rail.width==0) rail.post { rail.scrollTo(x,0) } else if(u.motion) rail.smoothScrollTo(x,0) else rail.scrollTo(x,0)
+        val range=(first-1).coerceAtLeast(0)..(first+count).coerceAtMost(cards.lastIndex)
+        for(i in thumbs.keys.toList()) if(i !in range) {
+            thumbs.remove(i)?.cancel()
+            cards[i].findViewWithTag<ImageView>("art:"+a.feed.items[i].stableKey)?.setImageResource(R.drawable.nova_wall)
+        }
+        for(i in range) if(i !in thumbs) {
+            val p=a.feed.items[i]; val img=cards[i].findViewWithTag<ImageView>("art:"+p.stableKey)
+            thumbs[i]=a.art.program(p,false,a.online,u.px(width)) { if(it!=null && a.ui===u) img.setImageBitmap(it) }
+        }
+    }
+    fun dispose() { heroRequest?.cancel(); thumbs.values.forEach { it.cancel() }; thumbs.clear() }
     private fun t(id: Int) = a.getString(id)
     fun show() {
         u.clipChildren = false
@@ -45,15 +67,32 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         if (a.selected != null) {
             actions += more
             u.place(u,u.label(t(R.string.n_continue),34,NovaDesign.pearl,"sans-serif-medium"),left,512,1200,49)
-            val gap=28; val width=(1920-2*left-2*gap)/3
+            rail=object:HorizontalScrollView(a) {
+                override fun dispatchDraw(canvas:android.graphics.Canvas) {
+                    val save=canvas.save()
+                    canvas.clipRect(scrollX,0,scrollX+width,height)
+                    super.dispatchDraw(canvas)
+                    canvas.restoreToCount(save)
+                }
+            }.apply { isHorizontalScrollBarEnabled=false; isFocusable=false }
+            val strip=u.frame()
+            val total=a.feed.items.size*(width+gap)-gap+40
+            rail.addView(strip,FrameLayout.LayoutParams(u.px(total),u.px(width*9/16+36)))
+            u.place(u,rail,left-20,542,1920-2*left+40,width*9/16+36)
             for ((i,p) in a.feed.items.withIndex()) {
-                val card=card(p,width)
-                u.place(u,card,left+i*(width+gap),560,width,width*9/16)
-                cards += card
+                val card=card(p,width,i)
+                u.place(strip,card,20+i*(width+gap),18,width,width*9/16)
+                cards+=card
+            }
+            loadWindow(a.feed.items.indexOf(a.selected).coerceAtLeast(0))
+            if(!a.demo && !a.online && a.feed.items.any { it.images(true).any { uri->uri.startsWith("https://",true) } }) {
+                val opt=u.button(a.words("Activer les illustrations","Enable artwork"),"enable_art") { a.artConsent() }
+                u.place(u,opt,810,419,335,61); actions+=opt
             }
             bind(a.selected!!,false)
         } else {
-            more.visibility=View.GONE
+            more.visibility=View.VISIBLE; more.text=a.words("Diagnostic","Diagnostics")
+            more.setOnClickListener { a.go("diag:watch") }; actions+=more
             eyebrow.text = if (a.demo) t(R.string.n_demo) else t(R.string.n_home)
             title.text = t(R.string.n_empty_title)
             metadata.text = if (!a.loaded) t(R.string.n_loading) else t(when(a.feed.status) {
@@ -64,7 +103,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
             })
             play.text=t(R.string.n_apps); play.setCompoundDrawables(null,null,null,null)
         }
-        val top = if (cards.isEmpty()) 552 else 893
+        val top = if (cards.isEmpty()) 552 else 560+width*9/16+12
         u.place(u,u.label(t(R.string.n_favorites),28,NovaDesign.pearl,"sans-serif-medium"),left,top,1100,39)
         var x=left
         val favorites=a.favoriteApps()
@@ -99,9 +138,12 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         play.layoutParams = (play.layoutParams as FrameLayout.LayoutParams).apply { width = u.px(playWidth) }
         more.layoutParams = (more.layoutParams as FrameLayout.LayoutParams).apply { leftMargin = u.px(left+playWidth+21) }
         val version=++heroVersion
-        a.art.load(p.artwork,p.pkg,a.online,u.px(1920)) { bm ->
-            if (a.ui !== u || version != heroVersion) return@load
+        heroRequest?.cancel()
+        heroRequest=a.art.program(p,true,a.online,u.px(1920)) { bm ->
+            if (a.ui !== u || version != heroVersion) return@program
             hero.tag=p.stableKey
+            hero.scaleType=if(bm!=null && bm.height>bm.width) ImageView.ScaleType.FIT_END else ImageView.ScaleType.CENTER_CROP
+            hero.background=a.getDrawable(R.drawable.nova_wall)
             val next=bm?.let { BitmapDrawable(a.resources,it) } ?: a.getDrawable(R.drawable.nova_wall)!!
             // Always crossfade from a single layer; rapid repeats never chain transitions.
             val prev=hero.drawable.let { if (it is TransitionDrawable) it.getDrawable(it.numberOfLayers-1) else it }
@@ -109,30 +151,35 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
                 hero.setImageDrawable(TransitionDrawable(arrayOf(prev,next)).apply { isCrossFadeEnabled=true; startTransition(NovaDesign.heroMs) })
             else hero.setImageDrawable(next)
         }
+        if(hero.tag!=p.stableKey) { hero.setImageResource(R.drawable.nova_wall); hero.tag=null }
     }
-    private fun card(p: NovaProgram,w: Int): FrameLayout {
+    private fun card(p: NovaProgram,w: Int,index:Int): FrameLayout {
         val h=w*9/16
         val box=u.frame().apply { background=u.shape(NovaDesign.slate,NovaDesign.cardRadius); clipToOutline=true }
         val img=u.art(NovaDesign.cardRadius).apply { tag="art:"+p.stableKey; setImageResource(R.drawable.nova_wall) }
         u.place(box,img,0,0,w,h)
-        a.art.load(p.artwork,p.pkg,a.online,u.px(w)) { if (it!=null && a.ui===u) img.setImageBitmap(it) }
+
         u.place(box,View(a).apply { background=u.fade(0x00080B11,0x4A080B11,0xF7080B11.toInt()) },0,h/3,w,h-h/3)
         val provider=u.label(a.platform(p),20,NovaDesign.pearl,"sans-serif-medium").apply {
             gravity=Gravity.CENTER; background=u.shape(0xB6080B11.toInt(),8)
         }
         val tagWidth=(a.platform(p).length*12+38).coerceIn(85,w-48)
         u.place(box,provider,21,20,tagWidth,36)
-        u.place(box,u.label(p.title,35,NovaDesign.pearl,"sans-serif-medium"),25,h-112,w-50,51)
-        u.place(box,u.label(a.meta(p),22,NovaDesign.muted),26,h-61,w-52,35)
+        u.place(box,u.label(p.title,if(count>4) 25 else 35,NovaDesign.pearl,"sans-serif-medium"),if(count>4) 13 else 25,h-if(count>4) 79 else 112,w-if(count>4) 26 else 50,if(count>4) 33 else 51)
+        u.place(box,u.label(a.meta(p),if(count>4) 18 else 22,NovaDesign.muted),if(count>4) 13 else 26,h-if(count>4) 45 else 61,w-if(count>4) 26 else 52,31)
         p.progress?.let { progress ->
             u.place(box,View(a).apply { background=u.shape(0x65FFFFFF,2) },26,h-15,w-52,4)
             u.place(box,View(a).apply { background=u.shape(NovaDesign.accent,2) },26,h-15,((w-52)*progress).toInt(),4)
         }
         box.contentDescription = listOf(p.title,a.platform(p),a.meta(p)).filter(String::isNotBlank).joinToString(", ")
-        u.interactive(box,"card:"+p.stableKey,NovaDesign.cardRadius,{ bind(p,true) }) { a.resume(p) }
+        u.interactive(box,"card:"+p.stableKey,NovaDesign.cardRadius,{ if(cards.size==a.feed.items.size) loadWindow(index); bind(p,true) }) { a.resume(p) }
         box.setOnLongClickListener { a.itemMenu(p); true }
         return box
     }
+}
+
+internal fun visibleCards(value:String?,layout:String?):Int = value?.toIntOrNull()?.takeIf { it in 3..6 } ?: when(layout) {
+    "balanced"->4; "compact"->5; else->3
 }
 
 internal fun novaHeader(a: NovaHomeActivity): List<View> {
@@ -153,14 +200,24 @@ internal fun novaHeader(a: NovaHomeActivity): List<View> {
         if (active) u.place(u,View(a).apply { background=u.shape(NovaDesign.accent,2) },x-w/2-24,94,32,3)
     }
     val state=listOfNotNull(if(a.demo) a.getString(R.string.n_demo) else null,if(a.feed.status==ListingStatus.OFFLINE || !a.demo && a.offline) a.getString(R.string.n_offline) else null).joinToString("  ·  ")
-    val badge=u.label(state,21,NovaDesign.muted).apply { gravity=Gravity.RIGHT or Gravity.CENTER_VERTICAL }
-    u.place(u,badge,1370,43,if(a.prefs.getBoolean("clock",true)) 305 else 470,47)
+    val badge=u.label(state,21,NovaDesign.muted).apply { gravity=Gravity.END or Gravity.CENTER_VERTICAL }
+    u.place(u,badge,1110,42,if(a.prefs.getBoolean("clock",true)) 292 else 734,48)
     if (a.prefs.getBoolean("clock",true)) {
-        val clock=TextClock(a).apply {
-            format12Hour="HH:mm"; format24Hour="HH:mm"; gravity=Gravity.RIGHT or Gravity.CENTER_VERTICAL
-            setTextColor(NovaDesign.pearl); setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,u.px(30).toFloat())
+        val device=a.applicationContext
+        val loc=device.resources.configuration.locales[0]
+        fun clock(pattern12:String,pattern24:String,size:Int,color:Int)=TextClock(device).apply {
+            format12Hour=pattern12; format24Hour=pattern24; gravity=Gravity.END or Gravity.CENTER_VERTICAL
+            typeface=android.graphics.Typeface.create("sans-serif-light",android.graphics.Typeface.NORMAL); fontFeatureSettings="tnum"; includeFontPadding=false
+            setShadowLayer(u.px(4).toFloat(),0f,u.px(1).toFloat(),0xcc080b11.toInt())
+            setTextColor(color); setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,u.px(size).toFloat())
         }
-        u.place(u,clock,1690,41,154,52)
+        val size=when(a.prefs.getString("clock_size","large")) { "normal"->38; "xl"->65; else->53 }
+        val time=clock(android.text.format.DateFormat.getBestDateTimePattern(loc,"hm"),android.text.format.DateFormat.getBestDateTimePattern(loc,"Hm"),size,NovaDesign.pearl)
+        u.place(u,time,1432,14,412,74)
+        if(a.prefs.getBoolean("clock_date",true)) {
+            val pattern=if(loc.language=="fr") "EEEE d MMMM" else android.text.format.DateFormat.getBestDateTimePattern(loc,"EEEEdMMMM")
+            u.place(u,clock(pattern,pattern,25,NovaDesign.pearl),1360,86,484,36)
+        }
     }
     return nav
 }

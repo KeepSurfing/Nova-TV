@@ -19,10 +19,10 @@ class NovaContentTest {
         val bad=listOf(p.copy(continueType=1),p.copy(continueType=null),p.copy(live=true),p.copy(mediaType=4),p.copy(position=10,duration=10))
         assertTrue(rankedPrograms(bad,emptySet(),now).isEmpty())
     }
-    @Test fun channelNeedsActualPlaybackAndUsesConfiguredThreshold() {
+    @Test fun channelNeedsActualPlaybackAndKeepsNearCompleteEntries() {
         val c=p.copy(source=NovaProgram.Source.CHANNEL,position=96,duration=100)
         assertEquals(listOf(c),rankedPrograms(listOf(c),emptySet(),now,98))
-        assertTrue(rankedPrograms(listOf(c,c.copy(position=null)),emptySet(),now,95).isEmpty())
+        assertEquals(listOf(c),rankedPrograms(listOf(c,c.copy(position=null)),emptySet(),now))
         val unknown=c.copy(duration=null)
         assertEquals(listOf(unknown),rankedPrograms(listOf(unknown),emptySet(),now))
     }
@@ -32,7 +32,7 @@ class NovaContentTest {
         val b=p.copy(contentId="B",engaged=1_700_000_000_000)
         val future=p.copy(contentId="C",engaged=Long.MAX_VALUE)
         val d=p.copy(contentId="D",engaged=-1)
-        assertEquals(listOf(newest,b,future),rankedPrograms(listOf(old,d,b,future,newest,b),emptySet(),now))
+        assertEquals(listOf(newest,b,old,future,d),rankedPrograms(listOf(old,d,b,future,newest,b),emptySet(),now))
         assertEquals(listOf(newest,future,d),rankedPrograms(listOf(d,newest,b,future),setOf(b.hiddenKey),now))
     }
     @Test fun resumeSchemesAreBoundToPublishers() {

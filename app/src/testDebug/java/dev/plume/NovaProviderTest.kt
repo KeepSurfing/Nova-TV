@@ -18,12 +18,18 @@ import org.robolectric.shadows.ShadowContentResolver
 class NovaProviderTest {
     private class Listings(var deny: Boolean = false) : ContentProvider() {
         val queries = mutableListOf<Uri>()
+        var empty=false
+        var unavailable=false
+        var partialSchema=false
         override fun onCreate() = true
         override fun query(uri: Uri,p: Array<out String>?,where: String?,args: Array<out String>?,sort: String?): Cursor {
             queries += uri
             if (deny) throw SecurityException()
             val columns=p ?: error("Expected a narrow projection")
+            if(unavailable) throw IllegalStateException("offline provider")
+            if(partialSchema && "series_id" in columns) throw IllegalArgumentException("unknown column")
             val result=MatrixCursor(columns)
+            if(empty) return result
             fun row(vararg fields: Pair<String,Any?>) {
                 val values=mapOf(*fields)
                 result.addRow(columns.map { values[it] }.toTypedArray())
@@ -49,6 +55,19 @@ class NovaProviderTest {
         override fun delete(u:Uri,w:String?,s:Array<out String>?)=0
         override fun getType(u:Uri):String?=null
     }
+    @Test fun unavailableReadPreservesOnlyVisibleRealEntriesUntilAnAuthoritativeRead() {
+        val row=NovaProgram("com.netflix.ninja","1","Episode",NovaProgram.Source.WATCH_NEXT,continueType=0,mediaType=27)
+        val prime=row.copy(pkg="com.amazon.amazonvideo.livingroom",rowId="2")
+        val results=rankedPrograms(listOf(row,prime),emptySet(),1000)
+        assertEquals(2,results.size)
+        val previous=NovaFeed(results)
+        val failure=NovaFeed(emptyList(),ListingStatus.UNAVAILABLE)
+        val recovered=failure.recover(previous,setOf(prime.hiddenKey),12)
+        assertEquals(listOf(row),recovered.items);assertTrue(recovered.stale)
+        for(status in listOf(ListingStatus.EMPTY,ListingStatus.RESTRICTED,ListingStatus.PRIVATE))
+            assertTrue(NovaFeed(emptyList(),status).recover(previous,emptySet(),12).items.isEmpty())
+    }
+
     @Test fun sameResolverAsLiveHomeReadsAndFiltersBothPublishedSources() {
         val fake=Listings()
         ShadowContentResolver.registerProviderInternal("android.media.tv",fake)
@@ -58,6 +77,21 @@ class NovaProviderTest {
         assertEquals(NovaProgram.Source.CHANNEL,data.items.last().source)
         assertNull(data.items.last().minutesLeft)
         assertEquals(1,fake.queries.count { it.pathSegments.first()=="preview_program" })
+        assertEquals(2,data.counts["watch"])
+        assertEquals(2,data.counts["preview"])
+        assertEquals(3,data.counts["normalized"])
+        assertEquals(1,data.counts["why:app.one:no_resume"])
+        fake.partialSchema=true
+        assertEquals(data.items,provider.read(emptySet(),CancellationSignal(),12).items)
+        val firstCount=fake.queries.size
+        assertEquals(data.items,provider.read(emptySet(),CancellationSignal(),12).items)
+        assertEquals(3,fake.queries.size-firstCount)
+        fake.empty=true
+        val empty=provider.read(emptySet(),CancellationSignal(),12)
+        assertEquals(ListingStatus.EMPTY,empty.status)
+        assertEquals(ListingStatus.READY,empty.watchAccess)
+        fake.unavailable=true
+        assertEquals(ListingStatus.UNAVAILABLE,provider.read(emptySet(),CancellationSignal(),12).status)
         fake.deny=true
         assertEquals(ListingStatus.RESTRICTED,provider.read(emptySet(),CancellationSignal(),98).status)
     }

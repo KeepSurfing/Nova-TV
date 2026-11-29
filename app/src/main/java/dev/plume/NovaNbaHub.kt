@@ -77,6 +77,10 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
         filters.forEachIndexed { i,(key,label) ->
             btn(label,"nba:filter:"+key,n.filter==key) { n.filter=key; a.draw() }.also { u.place(u,it,76+i*207,356,193,51); tabs+=it }
         }
+        if(!a.demo && !n.guideEnabled) {
+            val guide=btn(t("Activer le guide TV","Enable TV guide"),"nba:guide") { guideConsent() }
+            u.place(u,guide,1195,356,355,51); tabs+=guide
+        }
         val network=btn(if(!a.demo && n.consent) t("Actualiser","Refresh") else t("Activer ESPN","Enable ESPN"),"nba:network") {
             if(!a.demo && n.consent) n.manual() else networkConsent()
         }
@@ -197,17 +201,31 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
             box.contentDescription=listOf(g.away.name,g.home.name,badge,p.center,secondary,label,cta).joinToString(", ")
         }
     }
-    private fun broadcastNames(b: List<Broadcast>)=b.joinToString("  /  ") { it.channel ?: it.service.label }.ifEmpty { t("Diffuseur à confirmer","Broadcaster unconfirmed") }
+    private fun broadcastNames(b: List<Broadcast>)=b.joinToString("  /  ") { if(it.service==NbaService.BEIN && it.channel!=null) it.channel+" · CANAL+" else it.channel ?: it.service.label }.ifEmpty { t("Diffuseur à confirmer","Broadcaster unconfirmed") }
+    private fun guideConsent() {
+        a.menu("TV Sports",t("Synchroniser le calendrier NBA des diffusions françaises toutes les six heures lorsque NBA est ouvert.",
+            "Sync the French NBA broadcast calendar every six hours while NBA is open."),listOf(t("Activer","Enable") to {
+                a.prefs.edit().putBoolean("nba_guide",true).apply(); n.changed()
+            },a.getString(R.string.n_close) to {}))
+    }
     private fun networkConsent() {
-        a.menu(t("Données NBA","NBA data"),(if(a.demo) t("Passer aux données du téléviseur. ","Switch to TV data. ") else "")+t("ESPN fournit le calendrier, les scores et les logos. Les requêtes portent uniquement sur les dates et les équipes.",
-            "ESPN supplies schedules, scores and team logos. Requests include only dates and team assets."),listOf(t("Activer","Enable") to {
-            a.prefs.edit().putBoolean("nba_network",true).apply()
+        fun enable(withGuide:Boolean) {
+            val settings=a.prefs.edit().putBoolean("nba_network",true)
+            if(withGuide) settings.putBoolean("nba_guide",true)
+            settings.apply()
             if(a.demo) { a.toggleDemo("real"); a.go("nba") } else n.changed()
-        },a.getString(R.string.n_close) to {}))
+        }
+        a.menu(t("Données NBA","NBA data"),(if(a.demo) t("Passer aux données du téléviseur. ","Switch to TV data. ") else "")+
+            t("ESPN fournit les matchs et les logos. TV Sports fournit les diffusions françaises.",
+              "ESPN provides games and logos. TV Sports provides French listings."),listOf(
+            t("Activer ESPN et le guide TV","Enable ESPN and TV guide") to { enable(true) },
+            t("Activer ESPN","Enable ESPN") to { enable(false) },
+            a.getString(R.string.n_close) to {}))
     }
     private fun open(g: NbaGame) {
         val offers=n.broadcasts(g)
-        if(g.state==GameState.LIVE && !n.board.stale && offers.size==1) launch(g,offers.single()) else details(g)
+        val exact=offers.singleOrNull()?.takeIf { it.event!=null || it.liveChannel!=null }
+        if(g.state==GameState.LIVE && !n.board.stale && exact!=null) launch(g,exact) else details(g)
     }
     private fun launch(g: NbaGame,b: Broadcast) {
         if(a.demo) { a.menu(b.service.label,t("Simulation de diffusion","Simulated viewing option"),listOf(a.getString(R.string.n_close) to {})); return }
@@ -223,16 +241,17 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
     fun details(g: NbaGame) {
         val b=n.broadcasts(g); val p=gameText(g,n.options,n.zone,fr)
         val body=listOfNotNull(format("EEEE d MMMM · HH:mm",g.start),g.venue,if(n.board.stale) t("Données en cache","Cached data") else p.status,
-            if(g.state==GameState.LIVE || g.state==GameState.FINAL) p.center+"  "+p.clock else null,broadcastNames(b)).joinToString("\n")
+            if(g.state==GameState.LIVE || g.state==GameState.FINAL) p.center+"  "+p.clock else null,broadcastNames(b),if(b.any { official(it.source,setOf("tv-sports.fr","www.tv-sports.fr")) }) "Guide · TV Sports" else null).joinToString("\n")
         val actions=mutableListOf<Pair<String,()->Unit>>()
         for(offer in b) {
             val label=when {
                 !n.board.stale && g.state==GameState.LIVE && offer.event!=null -> t("Ouvrir le match","Open event")
                 !n.board.stale && g.state==GameState.LIVE && offer.liveChannel!=null -> t("Ouvrir la chaîne","Open channel")
                 !n.board.stale && g.state==GameState.FINAL && offer.replay!=null -> t("Ouvrir le replay","Open replay")
-                else -> t("Ouvrir","Open")
+                !n.board.stale && offer.section!=null -> t("Rubrique sport","Sports section")
+                else -> t("Ouvrir l’application","Open app")
             }
-            actions+=("$label · "+(offer.channel ?: offer.service.label)) to { launch(g,offer) }
+            actions+=("$label · "+(if(offer.service==NbaService.BEIN) "CANAL+" else offer.service.label)) to { launch(g,offer) }
         }
         if(b.isEmpty()) NbaService.entries.filter { it.name in n.services }.distinctBy { it.pkg }.forEach { svc ->
             actions+=(t("Raccourci appli · ","App shortcut · ")+ (a.apps.find { it.pkg==svc.pkg }?.label ?: svc.label)) to { a.launchApp(svc.pkg) }
@@ -253,6 +272,7 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
         actions+=t("Mes équipes","My teams") to { teamPicker() }
         actions+=t("Mes diffuseurs","My services") to { servicePicker() }
         actions+=t("Importer une grille France","Import French listings") to { a.pickDocument(null) }
+        if(n.guideEnabled) toggle("nba_guide","Guide TV · TV Sports") else actions+=t("Activer le guide TV","Enable TV guide") to { guideConsent() }
         if(n.consent) toggle("nba_network",t("Accès ESPN","ESPN access")) else actions+=t("Activer ESPN","Enable ESPN") to { networkConsent() }
         a.menu(t("Options NBA","NBA options"),"",actions)
     }

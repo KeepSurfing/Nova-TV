@@ -29,6 +29,7 @@ class NovaHomeActivity : Activity() {
     internal lateinit var ui: NovaStage
     internal var page = "home"
     internal val nba by lazy { NovaNbaController(this) }
+    private var homePage:NovaHomePage?=null
     internal var nbaView: NovaNbaHub? = null
     internal var libraryFilter = "all"
     internal var libraryQuery = ""
@@ -114,12 +115,13 @@ class NovaHomeActivity : Activity() {
         super.onResume(); packagesDirty=true; active = true; if (page=="nba") nba.enter()
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED)
-            addAction(Intent.ACTION_PACKAGE_CHANGED); addDataScheme("package")
+            addAction(Intent.ACTION_PACKAGE_REPLACED); addAction(Intent.ACTION_PACKAGE_CHANGED); addDataScheme("package")
         }
         registerReceiver(packages,filter)
         connectivity.registerDefaultNetworkCallback(networkCallback)
         connectivityChanged()
         observe()
+        main.removeCallbacks(lateRefresh); if(!demo) main.postDelayed(lateRefresh,2800)
         if (interruptedArtwork) { interruptedArtwork=false; draw() }
         read()
     }
@@ -129,6 +131,9 @@ class NovaHomeActivity : Activity() {
             try { contentResolver.registerContentObserver(uri,true,observer) } catch (_: RuntimeException) {}
     }
     private fun schedule() { if (active) { main.removeCallbacks(refresh); main.postDelayed(refresh,180) } }
+    internal val tvProvider by lazy { NovaProvider(this) }
+    private val lateRefresh=Runnable { if(active && !demo) read() }
+    internal var lastProviderSuccess=0L
     internal fun read() {
         if (!active) return
         val token = ++ticket
@@ -136,6 +141,7 @@ class NovaHomeActivity : Activity() {
         val cancel = CancellationSignal().also { signal = it }
         val simulated = demo; val private = prefs.getBoolean("private",false)
         val hidden = prefs.getStringSet(if (simulated) "demo_hidden" else "hidden",emptySet()).orEmpty().toSet()
+        val retained=prefs.getString("history_limit","12")?.toIntOrNull() ?: 12
         val mode = prefs.getString("scenario","cinema") ?: "cinema"
         task = io.submit {
             try {
@@ -144,16 +150,18 @@ class NovaHomeActivity : Activity() {
                     try { installedTvApps(this).also { installedCache=it } } catch (_: RuntimeException) { installedCache.orEmpty() }
                 }
                 val available = if (simulated) (NovaDemo.apps().map { mock -> installed.firstOrNull { it.pkg == mock.pkg } ?: mock } + installed).distinctBy { it.pkg } else installed
-                val result = when {
+                val queried = when {
                     private -> NovaFeed(emptyList(),ListingStatus.PRIVATE)
                     simulated -> {
                         if (mode == "slow") Thread.sleep(1200)
                         NovaDemo.feed(this,mode,hidden)
                     }
-                    else -> NovaProvider(this).read(hidden,cancel,prefs.getInt("threshold",98))
+                    else -> tvProvider.read(hidden,cancel,retained)
                 }
                 main.post {
                     if (token == ticket && active) {
+                        val result=if(!simulated && !private) queried.recover(feed,hidden,retained) else queried
+                        if(!simulated && queried.watchAccess==ListingStatus.READY) lastProviderSuccess=queried.checked
                         val old = selected?.stableKey ?: selectedKey
                         val previousSeries = selected?.let { p -> p.seriesId?.let { p.pkg+"/"+it } } ?: selectedSeries
                         selected = result.items.firstOrNull { it.stableKey == old } ?: result.items.firstOrNull {
@@ -162,7 +170,7 @@ class NovaHomeActivity : Activity() {
                         selectedKey = selected?.stableKey
                         selectedSeries=selected?.let { p -> p.seriesId?.let { p.pkg+"/"+it } }
                         val wasLoaded = loaded
-                        val changed = !wasLoaded || feed != result || apps.map { Triple(it.pkg,it.label,it.updated) } != available.map { Triple(it.pkg,it.label,it.updated) }
+                        val changed = !wasLoaded || feed.copy(checked=result.checked) != result || page.startsWith("diag") || apps.map { Triple(it.pkg,it.label,it.updated) } != available.map { Triple(it.pkg,it.label,it.updated) }
                         feed = result; apps = available; loaded = true
                         if (changed) draw(remember = wasLoaded)
                     }
@@ -171,7 +179,7 @@ class NovaHomeActivity : Activity() {
         }
     }
     override fun onPause() {
-        active = false; nba.stop(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
+        active = false; main.removeCallbacks(lateRefresh); nba.stop(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
         interruptedArtwork=art.cancelPending()
         contentResolver.unregisterContentObserver(observer); unregisterReceiver(packages)
         connectivity.unregisterNetworkCallback(networkCallback)
@@ -194,14 +202,14 @@ class NovaHomeActivity : Activity() {
         if (host.width <= 0 || host.height <= 0 || isDestroyed) return
         if (remember && dialog == null) focusKey = focusedKey() ?: focusKey
         val unit = minOf(host.width/1920f,host.height/1080f)
-        nbaView = null
+        homePage?.dispose(); homePage=null; nbaView = null
         ui = NovaStage(this,unit,!prefs.getBoolean("reduced",false) && prefs.getString("quality","auto") != "performance")
         host.removeAllViews()
         host.addView(ui,FrameLayout.LayoutParams(ui.px(1920),ui.px(1080),Gravity.CENTER))
         when(page) {
-            "home" -> NovaHomePage(this).show()
+            "home" -> NovaHomePage(this).also { homePage=it }.show()
             "nba" -> NovaNbaHub(this).also { nbaView=it }.show()
-            else -> NovaPanels(this).show()
+            else -> if(page.startsWith("diag:")) NovaDiagnostics(this).show() else NovaPanels(this).show()
         }
     }
     internal fun orderedApps(): List<NovaApp> {
@@ -302,6 +310,20 @@ class NovaHomeActivity : Activity() {
         if (active) observe()
         loaded=false; selected=null; selectedKey=null; selectedSeries=null; apps=emptyList(); feed=NovaFeed(emptyList())
     }
+    internal fun retryArt() {
+        art.clear()
+        val items=feed.items.take(3)
+        var left=items.size*2
+        for(p in items) for(hero in listOf(false,true)) art.program(p,hero,online,ui.px(if(hero) 1920 else 560)) {
+            if(--left==0 && page=="diag:art" && !isDestroyed) draw()
+        }
+        if(items.isEmpty()) read()
+    }
+    internal fun artConsent() {
+        menu(words("Illustrations des films et séries","Movie and series artwork"),getString(R.string.n_art_notice),listOf(
+            getString(R.string.n_enable) to { prefs.edit().putBoolean("publisher_art",true).apply(); art.clear(); draw() },
+            getString(R.string.n_close) to {}))
+    }
     internal fun privacyChanged() {
         art.clear(); observe(); loaded=false; selected=null; selectedKey=null; selectedSeries=null; feed=NovaFeed(emptyList()); draw(); read()
     }
@@ -310,7 +332,7 @@ class NovaHomeActivity : Activity() {
     }
     @Deprecated("Remote Back")
     override fun onBackPressed() {
-        if (page != "home") go("home") else if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+        if(page.startsWith("diag:")) go("settings") else if (page != "home") go("home") else if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             ui.findViewWithTag<View>("hero")?.requestFocus() ?: ui.findViewWithTag<View>("all")?.requestFocus()
         } else super.onBackPressed()
     }

@@ -14,6 +14,13 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.3.0
+
+- Inspect provider rows and artwork failures from your television.
+- Browse more viewing entries and choose the number of visible cards.
+- Follow French NBA broadcasts through an automatically refreshed TV calendar.
+- Choose a larger clock and a localized date.
+
 ## 0.2.0
 
 - Open official applications from their TV banners.

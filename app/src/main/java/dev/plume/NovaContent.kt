@@ -24,6 +24,8 @@ internal data class NovaProgram(
     val genre: String? = null,
     val year: String? = null,
     val episodeTitle: String? = null,
+    val thumbnail: String? = null, val poster: String? = null, val logo: String? = null,
+    val thumbAspect: Int? = null, val posterAspect: Int? = null, val backdrop: String? = null,
 ) {
     enum class Source { WATCH_NEXT, CHANNEL, DEMO }
     enum class State { IN_PROGRESS, NEXT_EPISODE, NEW_EPISODE, COMPLETED, WATCHLIST, UNKNOWN }
@@ -35,6 +37,15 @@ internal data class NovaProgram(
             if (continueType == 1) State.NEXT_EPISODE else State.NEW_EPISODE else State.UNKNOWN
         continueType == 0 || continueType == null && (position ?: 0) > 0 -> State.IN_PROGRESS
         else -> State.UNKNOWN
+    }
+    fun images(hero: Boolean): List<String> {
+        fun landscape(aspect: Int?) = aspect != null && aspect in 0..2
+        return buildList {
+            if(hero) backdrop?.let(::add)
+            if(landscape(thumbAspect) || thumbAspect==null) thumbnail?.let(::add)
+            if(landscape(posterAspect)) poster?.let(::add)
+            thumbnail?.let(::add); poster?.let(::add); artwork?.let(::add)
+        }.distinct()
     }
     val isEpisodeOffer get() = state == State.NEXT_EPISODE || state == State.NEW_EPISODE
     val hiddenKey: String get() = hash(stableKey)
@@ -48,27 +59,48 @@ internal data class NovaProgram(
 
 internal enum class ListingStatus { READY, EMPTY, RESTRICTED, UNAVAILABLE, PRIVATE, OFFLINE }
 internal data class NovaFeed(val items: List<NovaProgram>, val status: ListingStatus = ListingStatus.READY,
-    val counts: Map<String, Int> = emptyMap(), val access: ListingStatus = status)
+    val counts: Map<String, Int> = emptyMap(), val access: ListingStatus = status,
+    val watchAccess: ListingStatus = access, val checked: Long = 0, val stale: Boolean = false)
 
-internal fun rankedPrograms(items: List<NovaProgram>, hidden: Set<String>, now: Long, channelLimitPercent: Int = 98): List<NovaProgram> {
+internal fun NovaFeed.recover(previous:NovaFeed,hidden:Set<String>,limit:Int):NovaFeed {
+    if(status!=ListingStatus.UNAVAILABLE || access==ListingStatus.RESTRICTED || watchAccess==ListingStatus.RESTRICTED) return this
+    val retained=previous.items.filter { it.source!=NovaProgram.Source.DEMO && it.hiddenKey !in hidden && it.previousHiddenKey !in hidden }.take(limit.coerceIn(1,24))
+    return if(retained.isEmpty()) this else copy(items=retained,stale=true)
+}
+
+internal fun rankedPrograms(items: List<NovaProgram>, hidden: Set<String>, now: Long, retained: Int = 12, counts: MutableMap<String,Int> = mutableMapOf()): List<NovaProgram> {
     fun time(program: NovaProgram): Long {
         val raw = program.engaged ?: return 0L
         val ms = if (raw in 1..99_999_999_999L) raw * 1000 else raw
         return ms.takeIf { it in 1..now } ?: 0L
     }
     val order = compareByDescending<NovaProgram> { time(it) }.thenBy { it.source.ordinal }.thenBy { it.stableKey }.thenBy { it.rowId }
-    val limit = channelLimitPercent.coerceIn(90,100) / 100f
-    val completions=items.filter { it.state==NovaProgram.State.COMPLETED && it.contentId != null }
+    fun count(key: String) { counts[key]=(counts[key] ?: 0)+1 }
+    val completed=items.filter { it.state==NovaProgram.State.COMPLETED && it.contentId!=null }
         .groupBy { it.stableKey }.mapValues { (_,entries) -> entries.maxOf(::time) }
-    val eligible = items.filter { p ->
-        !p.live && (p.mediaType == null || p.mediaType in 0..3) &&
-            (p.state == NovaProgram.State.IN_PROGRESS || p.isEpisodeOffer) &&
-            (p.source != NovaProgram.Source.CHANNEL || (p.position ?: 0) > 0 && (p.progress ?: 0f) < limit) &&
-            (completions[p.stableKey]?.let { it < time(p) } != false) &&
-            (hidden.isEmpty() || p.hiddenKey !in hidden && p.previousHiddenKey !in hidden)
+    val eligible=items.filter { p ->
+        val reason=when {
+            p.live -> "live"
+            p.mediaType in 4..12 -> "media_type"
+            p.state == NovaProgram.State.COMPLETED -> "completed"
+            p.state == NovaProgram.State.WATCHLIST -> "watchlist"
+            p.state != NovaProgram.State.IN_PROGRESS && !p.isEpisodeOffer -> "no_resume"
+            p.source == NovaProgram.Source.CHANNEL && (p.position ?: 0)<=0 -> "no_position"
+            completed[p.stableKey]?.let { it>=time(p) } == true -> "superseded"
+            hidden.isNotEmpty() && (p.hiddenKey in hidden || p.previousHiddenKey in hidden) -> "hidden"
+            else -> null
+        }
+        if(reason!=null) { count("reject:"+reason); count("why:"+p.pkg+":"+reason) }
+        reason==null
     }
-    val seriesOrder = compareBy<NovaProgram> { it.state.ordinal }.then(order)
-    return eligible.sortedWith(seriesOrder).distinctBy { it.stableKey }
-        .distinctBy { it.pkg to (it.seriesId?.let { id -> "series:$id" } ?: "entry:" + it.stableKey) }
-        .sortedWith(compareBy<NovaProgram> { it.state == NovaProgram.State.NEW_EPISODE }.then(order)).take(3)
+    val sorted=eligible.sortedWith(compareBy<NovaProgram> { it.state.ordinal }.then(order))
+    val distinct=sorted.distinctBy { it.stableKey }
+    counts["duplicates"]=sorted.size-distinct.size
+    val active=distinct.filter { !it.isEpisodeOffer && it.seriesId!=null }.map { it.pkg to it.seriesId }.toSet()
+    val list=distinct.filterNot { it.isEpisodeOffer && it.seriesId!=null && it.pkg to it.seriesId in active }
+        .sortedWith(compareBy<NovaProgram> { it.state==NovaProgram.State.NEW_EPISODE }.then(order))
+    counts["pending_next"]=distinct.size-list.size
+    counts["eligible"]=list.size
+    list.forEach { count("eligible:"+it.pkg) }
+    return list.take(retained.coerceIn(1,24)).also { rows -> rows.forEach { count("retained:"+it.pkg) } }
 }
