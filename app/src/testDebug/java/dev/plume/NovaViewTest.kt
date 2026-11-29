@@ -107,6 +107,27 @@ class NovaViewTest {
         } finally { controller.pause().stop().destroy() }
     }
 
+    @Test fun frenchClockCrossesMidnightAndTheDateCanBeHiddenIndependently() {
+        val ctx=RuntimeEnvironment.getApplication()
+        ctx.getSharedPreferences("nova.v1",Context.MODE_PRIVATE).edit().clear().commit()
+        val start=java.time.Instant.parse("2026-08-23T21:59:50Z").toEpochMilli()
+        android.os.SystemClock.setCurrentTimeMillis(start)
+        val screen=Robolectric.buildActivity(NovaHomeActivity::class.java).setup()
+        try {
+            val a=screen.get()
+            val end=System.nanoTime()+TimeUnit.SECONDS.toNanos(10)
+            while((!a.loaded || a.ui.width==0) && System.nanoTime()<end) { shadowOf(Looper.getMainLooper()).idle();Thread.sleep(10) }
+            fun clocks()=(0 until a.ui.childCount).map { a.ui.getChildAt(it) }.filterIsInstance<android.widget.TextClock>()
+            val date=clocks().single { it.format24Hour.toString().contains("EEEE") }
+            date.timeZone="Europe/Paris"
+            assertEquals("dimanche 23 août",date.text.toString())
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(20))
+            assertEquals("lundi 24 août",date.text.toString())
+            a.prefs.edit().putBoolean("clock_date",false).apply();a.draw()
+            assertEquals(1,clocks().size)
+        } finally { screen.pause().stop().destroy() }
+    }
+
     @Test fun renderAndNavigate() {
         val ctx=RuntimeEnvironment.getApplication()
         ctx.getSharedPreferences("nova.v1",Context.MODE_PRIVATE).edit().clear().putBoolean("reduced",true).commit()
@@ -216,7 +237,16 @@ class NovaViewTest {
                 a.prefs.edit().putString("visible_cards",n.toString()).apply(); a.focusKey=null; a.selected=many.first(); a.draw(false)
                 settle { many.take(n).all { a.ui.findViewWithTag<ImageView>("art:"+it.stableKey)?.drawable is BitmapDrawable } }
                 layout(a.ui,1920,1080); write(a.ui,"cards-$n")
-                assertTrue(a.ui.findViewWithTag<View>("card:"+many[n].stableKey).requestFocus()); waitHero()
+                val edge=a.ui.findViewWithTag<View>("card:"+many[n-1].stableKey)
+                assertTrue(edge.requestFocus())
+                val beyond=edge.focusSearch(View.FOCUS_RIGHT)
+                assertEquals("card:"+many[n].stableKey,beyond.tag)
+                assertTrue(beyond.requestFocus()); waitHero()
+                val rail=beyond.parent.parent as android.widget.HorizontalScrollView
+                assertTrue("The selected card must enter the viewport",rail.scrollX>0)
+                val favorite=beyond.focusSearch(View.FOCUS_DOWN); assertTrue(favorite.requestFocus())
+                assertEquals(beyond,favorite.focusSearch(View.FOCUS_UP))
+                assertTrue(beyond.requestFocus())
                 assertEquals(many[n].stableKey,a.selected?.stableKey)
             }
             a.prefs.edit().putString("clock_size","xl").apply(); a.draw(); layout(a.ui,1920,1080); write(a.ui,"clock-xl")
@@ -235,7 +265,11 @@ class NovaViewTest {
             for(section in listOf("watch","art","nba")) { a.go("diag:"+section); layout(a.ui,1920,1080); write(a.ui,"diag-"+section) }
             val originalApps=a.apps
             a.apps=originalApps+NovaApp("tv.fixture.stream","Studio TV", component=android.content.ComponentName("tv.fixture.stream","tv.fixture.stream.Main"))
+            val previousPins=a.favoriteApps().map { it.pkg }
+            a.setPins(listOf("tv.fixture.stream")+previousPins)
+            assertEquals("tv.fixture.stream",a.favoriteApps().first().pkg)
             a.go("apps"); a.ui.findViewWithTag<View>("app:tv.fixture.stream").requestFocus(); snap("apps-new")
+            a.setPins(previousPins)
             a.apps=originalApps
             a.go("home")
             val capture=File("../.gradle/nba-qa")

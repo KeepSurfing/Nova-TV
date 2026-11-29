@@ -172,7 +172,12 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
             u.place(box,View(a).apply { background=u.shape(NovaDesign.accent,2) },26,h-15,((w-52)*progress).toInt(),4)
         }
         box.contentDescription = listOf(p.title,a.platform(p),a.meta(p)).filter(String::isNotBlank).joinToString(", ")
-        u.interactive(box,"card:"+p.stableKey,NovaDesign.cardRadius,{ if(cards.size==a.feed.items.size) loadWindow(index); bind(p,true) }) { a.resume(p) }
+        u.interactive(box,"card:"+p.stableKey,NovaDesign.cardRadius,{ if(cards.size==a.feed.items.size) {
+            loadWindow(index)
+            dock.getOrNull(index.coerceAtMost(dock.lastIndex))?.nextFocusUpId=box.id
+            play.nextFocusDownId=box.id; more.nextFocusDownId=box.id
+        }
+        bind(p,true) }) { a.resume(p) }
         box.setOnLongClickListener { a.itemMenu(p); true }
         return box
     }

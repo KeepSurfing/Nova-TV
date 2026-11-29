@@ -14,7 +14,7 @@
         <provider android:authorities="android.media.tv"/>
     </queries>
     <application android:label="NOVA TV" android:banner="@drawable/nova_banner" android:icon="@drawable/nova_icon"
-        android:allowBackup="false" android:enableOnBackInvokedCallback="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        android:allowBackup="false" android:dataExtractionRules="@xml/nova_data_extraction" android:enableOnBackInvokedCallback="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
         <activity android:name="dev.plume.NovaHomeActivity" android:exported="true" android:launchMode="singleTask"
             android:screenOrientation="landscape" android:windowSoftInputMode="adjustNothing">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/>

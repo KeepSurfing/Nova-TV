@@ -56,7 +56,7 @@ internal class NovaNbaController(private val a: NovaHomeActivity,
     private val refresh=Runnable { load() }
     val guideEnabled get()=a.prefs.getBoolean("nba_guide",false)
     val guide=FrenchGuide(source) { a.nbaView?.update() }
-    private fun syncGuide() { if(!a.demo && guideEnabled) guide.start(connected()) else guide.stop() }
+    private fun syncGuide(manual:Boolean=false) { if(!a.demo && guideEnabled) guide.start(connected(),manual) else guide.stop() }
     private var slotsJson=""
     private var localSlots=emptyList<BroadcastSlot>()
     fun broadcasts(game: NbaGame): List<Broadcast> {
@@ -77,7 +77,7 @@ internal class NovaNbaController(private val a: NovaHomeActivity,
     fun select(value: LocalDate) {
         stop(); day=value; board=NbaBoard(); enter(); a.draw()
     }
-    fun manual() { if(active) { syncGuide(); if(request==null) load(true) } }
+    fun manual() { if(active) { syncGuide(true); if(request==null) load(true) } }
     fun changed() { select(day) }
     internal fun emit(value: NbaBoard) { board=value; a.nbaView?.update() }
     private fun load(force: Boolean=false) {

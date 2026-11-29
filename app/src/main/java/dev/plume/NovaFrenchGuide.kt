@@ -74,24 +74,27 @@ internal class FrenchGuide(private val source:SportsSource,private val update:()
     private var task:Future<*>?=null
     private var signal:CancellationSignal?=null
     private var retryAt=0L
+    private var lastAttempt=0L
     private var failures=0
     private var active=false
     private var online=false
     private val next=Runnable { start(online) }
-    fun start(network:Boolean) {
+    fun start(network:Boolean,manual:Boolean=false) {
         active=true; online=network
         if(task!=null) return
         main.removeCallbacks(next)
         val now=System.currentTimeMillis()
-        if(state.fresh(now)) { main.postDelayed(next,(state.saved+GUIDE_TTL-now).coerceAtLeast(1000)); return }
+        val force=manual && network && now-lastAttempt>=60_000
+        if(state.fresh(now) && !force) { main.postDelayed(next,(state.saved+GUIDE_TTL-now).coerceAtLeast(1000)); return }
         if(network && now<retryAt) { main.postDelayed(next,retryAt-now); return }
+        if(network) lastAttempt=now
         val c=CancellationSignal(); signal=c
         task=io.submit {
             var data=GuideSnapshot(); var delay=0L
             try {
                 val old=source.read(FRENCH_CALENDAR)
                 if(old!=null) data=GuideSnapshot(parseGuide(old.bytes.toString(Charsets.UTF_8)),old.saved,"cache")
-                if(network && !data.fresh(System.currentTimeMillis())) {
+                if(network && (force || !data.fresh(System.currentTimeMillis()))) {
                     val f=source.fetch(FRENCH_CALENDAR,old,c) { parseGuide(it.toString(Charsets.UTF_8)) }
                     data=GuideSnapshot(parseGuide(f.bytes.toString(Charsets.UTF_8)),f.saved,"ok")
                 } else if(!network) data=data.copy(status="offline")
