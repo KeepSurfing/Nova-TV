@@ -293,7 +293,7 @@ class NovaHomeActivity : Activity() {
         val link=publisherLink(p.pkg,p.resume)
         val intent=link.intent
         val resolved=intent?.resolveActivity(packageManager)?.packageName==p.pkg
-        val exact=!appOnly && resolved && intent!=null && launch(intent)
+        val exact=!appOnly && resolved && launch(intent)
         val reason=when { appOnly->"manual_app";exact->"ok";intent==null->link.reason;!resolved->"unresolved";else->"launch_failed" }
         val launched=if(exact) true else {
             if(!appOnly) message(R.string.n_fallback)

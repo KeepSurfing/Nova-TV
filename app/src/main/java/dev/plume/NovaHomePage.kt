@@ -34,7 +34,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         val key=if(show) p?.stableKey else null
         if(requested==key) { snapshot();return }
         requested=key;val generation=++heroVersion;heroRequest?.cancel();heroRequest=null
-        if(!show || p==null) {
+        if(!show) {
             backgroundState="neutral";hero.tag=null;hero.show(null,u.motion);snapshot();return
         }
         backgroundState="loading";hero.tag=null;snapshot()
@@ -44,7 +44,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
                 hero.show(bitmap,u.motion);snapshot()
             }
         }
-        if(backgroundState=="loading") hero.show(null,false)
+        if(backgroundState=="loading") hero.show(null,u.motion)
     }
     private val title = u.label("",82,NovaDesign.pearl,"sans-serif-light")
     private val eyebrow = u.label("",23,NovaDesign.accent,"sans-serif-medium")

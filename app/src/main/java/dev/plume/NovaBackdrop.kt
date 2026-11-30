@@ -25,6 +25,7 @@ internal class NovaBackdrop(context:Context):ImageView(context) {
     private var previous:Bitmap?=null
     private var animation:ValueAnimator?=null
     private var fraction=1f
+    private var previousAlpha=1f
     private val paint=Paint(Paint.FILTER_BITMAP_FLAG)
     private val matrix=Matrix()
     private var geometry:BackdropGeometry?=null
@@ -35,7 +36,10 @@ internal class NovaBackdrop(context:Context):ImageView(context) {
     override fun onSizeChanged(w:Int,h:Int,ow:Int,oh:Int) { super.onSizeChanged(w,h,ow,oh);measureImages() }
     fun show(b:Bitmap?,motion:Boolean) {
         if(current===b) return
-        animation?.cancel();previous=current;current=b
+        animation?.cancel()
+        val outgoing=if(current!=null) current else previous
+        previousAlpha=if(current!=null) fraction else previousAlpha*(1-fraction)
+        previous=outgoing;current=b
         setImageDrawable(b?.let { BitmapDrawable(resources,it) }); measureImages()
         if(motion && ValueAnimator.areAnimatorsEnabled() && (previous?.byteCount ?: 0).toLong()+(b?.byteCount ?: 0)<=32L*1024*1024) {
             fraction=0f
@@ -51,7 +55,7 @@ internal class NovaBackdrop(context:Context):ImageView(context) {
             paint.alpha=(255*alpha).toInt();canvas.drawBitmap(b,matrix,paint)
         }
         val save=canvas.save();canvas.clipRect(0,0,width,height)
-        layer(previous,previousGeometry,if(current==null || geometry?.fit==true) 1-fraction else 1f)
+        layer(previous,previousGeometry,previousAlpha*(if(current==null || geometry?.fit==true) 1-fraction else 1f))
         layer(current,geometry,fraction);canvas.restoreToCount(save)
     }
     fun info(focus:String,state:String,preset:String):BackdropInfo {

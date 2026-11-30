@@ -289,6 +289,7 @@ class NovaViewTest {
             a.focusKey=null; a.draw(false); a.ui.findViewWithTag<View>("hero").requestFocus(); waitHero()
             settle { a.ui.findViewWithTag<ImageView>("art:"+prime.stableKey)?.drawable is BitmapDrawable }
             snap("publisher-fixture")
+            val publisherFeed=a.feed
             val art=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size)
             val crop=Bitmap.createBitmap(art,(art.width-art.height/2)/2,0,art.height/2,art.height)
             val portrait=java.io.ByteArrayOutputStream().use { stream->crop.compress(Bitmap.CompressFormat.PNG,100,stream);stream.toByteArray() }
@@ -297,7 +298,7 @@ class NovaViewTest {
             shadowOf(a.contentResolver).registerInputStreamSupplier(android.net.Uri.parse(tall.poster)) { portrait.inputStream() }
             a.feed=NovaFeed(listOf(tall));a.selected=tall;a.draw(false);a.ui.findViewWithTag<View>("hero").requestFocus()
             waitHero();snap("v4-portrait-home")
-            a.feed=NovaFeed(listOf(prime)+originals.drop(1));a.selected=prime;a.draw(false);a.ui.findViewWithTag<View>("hero").requestFocus();waitHero()
+            a.feed=publisherFeed;a.selected=prime;a.draw(false);a.ui.findViewWithTag<View>("hero").requestFocus();waitHero()
             a.resume(prime.copy(resume="https://www.primevideo.com/detail/fixture"))
             a.go("diag:play");layout(a.ui,1920,1080);write(a.ui,"v4-diag-play")
 

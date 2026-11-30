@@ -90,7 +90,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                     for(role in listOf("card","hero")) {
                         val r=traces[p.stableKey+"|"+role]
                         add(if(role=="hero") t("Fond cinéma","Hero") else t("Carte","Card"),r?.let {
-                            listOfNotNull(it.field,it.scheme,reason(it.result),it.original+" → "+it.size,if(it.cache) "cache" else null,it.previous?.let(::reason)).joinToString(" · ")
+                            listOfNotNull(when(it.field) { "backdrop"->t("fond","backdrop");"thumbnail"->t("miniature","thumbnail");"poster"->t("affiche","poster");"artwork"->t("illustration","artwork");else->"—" },it.scheme,reason(it.result),it.original+" → "+it.size,if(it.cache) "cache" else null,it.previous?.let(::reason)).joinToString(" · ")
                         } ?: t("Pas encore demandé","Not requested yet"))
                     }
                 }
@@ -101,17 +101,34 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                 add("ESPN",yes(n.consent)+" · "+whenAt(n.board.saved)+" · "+if(n.board.failed) t("Erreur","Error") else if(n.board.stale) "cache" else "—")
                 add("TV Sports · France",yes(n.guideEnabled)+" · "+reason(g.status)); add(t("Dernière grille / fraîche","Last guide / fresh"),whenAt(g.saved)+" · "+yes(g.fresh(now)))
                 add(t("Émissions / entrées identifiées","Listings / identified entries"),"${g.data.total} / ${g.data.entries.size}")
-                n.primeSeason?.let { season->
-                    add(t("Grille Prime importée · saison","Imported Prime schedule · season"),"${season.endYear-1}/${season.endYear} · ${season.entries.size}")
-                    add(t("Vérifiée / valable jusqu’au","Verified / valid until"),whenAt(season.checked.toEpochMilli())+" / "+whenAt(season.validUntil.toEpochMilli()))
+                val games=n.board.games
+                val offers=games.associateWith(n::broadcasts)
+                val found=offers.values.count { it.isNotEmpty() }
+                val primeChecked=games.filter { it.primeGlobal }.mapNotNull { it.listingSaved }.maxOrNull() ?: n.board.saved
+                val primeState=when {
+                    a.demo->t("Simulation","Fixture")
+                    primeChecked==0L->t("Aucun calendrier reçu","No schedule received")
+                    now-primeChecked !in 0 until GUIDE_TTL->t("Calendrier expiré","Expired schedule")
+                    else->t("Calendrier à jour","Current schedule")
                 }
-                val found=n.board.games.count { n.broadcasts(it).isNotEmpty() }
-                add(t("Matchs / confirmés / diffuseur non identifié","Games / matched / unresolved"),"${n.board.games.size} / $found / ${n.board.games.size-found}")
+                add(t("Lot Prime mondial · calendrier ESPN","Global Prime package · ESPN schedule"),primeState+" · "+whenAt(primeChecked))
+                val season=n.primeSeason
+                add(t("Grille Prime France importée","Imported Prime France schedule"),if(season==null) t("Aucune grille importée","No imported schedule")
+                    else "${season.endYear-1}/${season.endYear} · ${season.entries.size} · "+if(now in season.checked.toEpochMilli() until season.validUntil.toEpochMilli()) t("Valide","Current") else t("Hors validité","Outside validity"))
+                if(season!=null) add(t("Vérifiée / valable jusqu’au","Verified / valid until"),whenAt(season.checked.toEpochMilli())+" / "+whenAt(season.validUntil.toEpochMilli()))
+                add(t("Matchs / confirmés / diffuseur non identifié","Games / matched / unresolved"),"${games.size} / $found / ${games.size-found}")
+                fun countService(s:NbaService)=offers.values.count { list->list.any { it.service==s } }
+                add(t("beIN SPORTS / League Pass via Prime","beIN SPORTS / League Pass via Prime"),"${countService(NbaService.BEIN)} / ${countService(NbaService.PASS)}")
                 add(t("Prime inclus · lot mondial / grilles FR","Included with Prime · global package / FR listings"),
-                    n.board.games.count { game->n.broadcasts(game).any { it.evidence==Evidence.GLOBAL_PACKAGE } }.toString()+" / "+
-                    n.board.games.count { game->n.broadcasts(game).any { it.access==AccessKind.PRIME_INCLUDED && it.evidence==Evidence.LISTING } })
+                    offers.values.count { list->list.any { it.evidence==Evidence.GLOBAL_PACKAGE } }.toString()+" / "+
+                    offers.values.count { list->list.any { it.access==AccessKind.PRIME_INCLUDED && it.evidence==Evidence.LISTING } })
                 add(t("Alternative League Pass · règle France","League Pass alternative · France rule"),
-                    n.board.games.count { game->n.broadcasts(game).isEmpty() && passAlternative(game)!=null })
+                    games.count { game->offers.getValue(game).all { it.service==NbaService.PASS } && passAlternative(game)!=null })
+                if(g.fresh(now)) {
+                    val unresolved=games.filter { g.offers(it,now).isEmpty() && it.state !in setOf(GameState.CANCELLED,GameState.POSTPONED) }
+                    val timing=unresolved.count { game->g.data.entries.any { it.teamsMatch(game) } }
+                    add(t("Guide · équipes absentes / horaire différent","Guide · teams missing / time mismatch"),"${unresolved.size-timing} / $timing")
+                }
                 add(t("Correspondance","Matching"),when { a.demo->t("Simulation","Fixture"); !n.guideEnabled->t("Guide désactivé","Guide disabled")
                     !g.fresh(now)->t("Grille absente ou expirée","Missing or expired feed"); g.data.entries.isEmpty()->t("Aucune affiche identifiable","No identifiable fixtures")
                     else->t("Deux équipes + horaire à 15 min près","Both teams + tipoff within 15 min") })
@@ -122,7 +139,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                 add(t("Écran logique","Logical display"),"${metrics.widthPixels} × ${metrics.heightPixels} · ${metrics.densityDpi} dpi")
                 add(t("Fenêtre / racine","Window / root"),"${a.window.decorView.width} × ${a.window.decorView.height} / ${u.px(1920)} × ${u.px(1080)}")
                 if(NovaDemo.available) a.backdropInfo?.let { info->
-                    add(t("Dernier accueil · focus / fond","Last home · focus / backdrop"),info.focus+" / "+info.state)
+                    add(t("Dernier accueil · focus / fond","Last home · focus / backdrop"),when(info.focus) { "card"->t("Carte","Card");"action"->t("Action média","Media action");"dock"->t("Favoris","Dock");"navigation"->"Navigation";else->"—" }+" / "+when(info.state) { "media"->t("Illustration","Media artwork");"fallback"->t("Image indisponible","Artwork unavailable");"loading"->t("Chargement","Loading");else->t("Paysage neutre","Neutral wallpaper") })
                     val geometry=if(info.rects=="—") a.lastMediaGeometry ?: info else info
                     add(t("Image d’origine","Original artwork"),a.lastMediaOriginal ?: "—")
                     add(t("Dernière image décodée / proportions","Last decoded image / aspect"),geometry.source)

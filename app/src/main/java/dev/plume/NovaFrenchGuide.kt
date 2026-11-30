@@ -26,10 +26,10 @@ private fun teamMatches(text:String,team:NbaTeam):Boolean {
     return key in aliases
 }
 internal data class GuideEvent(val teams:Pair<String,String>,val time:Instant,val broadcast:Broadcast) {
+    fun teamsMatch(g:NbaGame)=teamMatches(teams.first,g.away) && teamMatches(teams.second,g.home) ||
+        teamMatches(teams.second,g.away) && teamMatches(teams.first,g.home)
     fun matches(g:NbaGame):Boolean = g.state !in setOf(GameState.CANCELLED,GameState.POSTPONED) &&
-        kotlin.math.abs(Duration.between(time,g.start).seconds)<=900 &&
-        (teamMatches(teams.first,g.away) && teamMatches(teams.second,g.home) ||
-         teamMatches(teams.second,g.away) && teamMatches(teams.first,g.home))
+        kotlin.math.abs(Duration.between(time,g.start).seconds)<=900 && teamsMatch(g)
 }
 internal data class GuideData(val entries:List<GuideEvent>,val total:Int)
 internal fun parseGuide(text:String):GuideData {
