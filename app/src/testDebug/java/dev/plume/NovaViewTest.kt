@@ -255,6 +255,9 @@ class NovaViewTest {
                 view.layout(0,0,width,view.measuredHeight); write(view,name); dialog.dismiss()
             }
             liveCard.performClick(); sheet("nba-broadcasters")
+            a.prefs.edit().putString("nba_preferred","BEIN").apply()
+            liveCard.performClick();sheet("v51-nba-direct")
+            a.prefs.edit().remove("nba_preferred").apply()
             a.ui.findViewWithTag<View>("nba:filter:upcoming").performClick(); snap("nba-upcoming")
             a.ui.findViewWithTag<View>("game:"+a.nba.board.games.first { it.state==GameState.UPCOMING }.id).performLongClick(); sheet("nba-details")
             a.nba.filter="all"; a.prefs.edit().putBoolean("nba_protect",true).apply(); a.draw(); snap("nba-protected")

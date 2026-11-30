@@ -104,6 +104,8 @@ internal class NovaLive(val a:NovaHomeActivity) {
     }
     fun logo(c:LiveChannel)=logoSources(c).firstOrNull()
     fun stateLabel(code:String)=when(code) {
+        "verified"->t("Lien direct confirmé sur cette version","Live link confirmed on this version")
+        "verified_page"->t("Fiche confirmée sur cette version","Channel page confirmed on this version")
         "candidate"->t("Lien direct à vérifier","Live link awaiting verification")
         "unresolved"->t("Aucune activité compatible","No matching activity")
         "refused"->t("Lancement refusé","Launch refused")
@@ -182,17 +184,25 @@ internal class NovaLive(val a:NovaHomeActivity) {
         val ver=providerVersion(out) ?: return ""
         return if(prefs.getString(key+"version",null)==ver) prefs.getString(key+"result","").orEmpty() else ""
     }
+    fun rejectedLink(c:LiveChannel,out:TvOutlet,raw:String?)=raw!=null &&
+        raw==prefs.getString(evidenceKey(c,out)+"tested",null) && evidence(c,out) in setOf("home","wrong","none","error")
+    fun savedOutcome(c:LiveChannel,out:TvOutlet,raw:String?):String? {
+        val key=evidenceKey(c,out)
+        return prefs.getString(key+"savedResult",null)?.takeIf {
+            raw!=null && raw==prefs.getString(key+"saved",null) && providerVersion(out)==prefs.getString(key+"savedVersion",null)
+        }
+    }
     fun testedLink(c:LiveChannel,out:TvOutlet):String? {
         val key=evidenceKey(c,out)
         val saved=prefs.getString(key+"saved",null)
         val raw=if(saved!=null && prefs.getString(key+"savedVersion",null)==providerVersion(out)) saved else if(out==TvOutlet.MOLOTOV) StationLinks.historical(c) else null
-        if(raw==prefs.getString(key+"tested",null) && evidence(c,out) in setOf("home","wrong","none","error")) return null
+        if(rejectedLink(c,out,raw)) return null
         return raw
     }
     fun resolves(i:Intent?)=i!=null && handler(i,i.getPackage().orEmpty())
     fun resetLink(c:LiveChannel,out:TvOutlet) {
         val key=evidenceKey(c,out);val edit=prefs.edit()
-        listOf("saved","savedVersion","tested","result","version","stamp","opened").forEach {edit.remove(key+it)};edit.apply()
+        listOf("saved","savedVersion","savedResult","tested","result","version","stamp","opened").forEach {edit.remove(key+it)};edit.apply()
         draftLink=null
     }
     fun test(c:LiveChannel,out:TvOutlet,raw:String) {
@@ -219,11 +229,15 @@ internal class NovaLive(val a:NovaHomeActivity) {
         }
         prefs.edit().putString("tv_requested",c.id).apply()
         val exact=out?.let { StationLinks.intent(testedLink(c,it),it) }
-        val link=candidate(c,route)
+        val link=candidate(c,route)?.takeUnless { out!=null && rejectedLink(c,out,it.dataString) }
         val exactResolved=resolves(exact)
         var success=exact!=null && exactResolved && a.launch(exact)
         var resolved=exactResolved
-        var strategy=if(exact?.data?.scheme=="molotov") "candidate" else "page"
+        var strategy=when(out?.let {savedOutcome(c,it,exact?.dataString)}) {
+            "live"->"verified"
+            "page"->"verified_page"
+            else->if(exact?.data?.scheme=="molotov") "candidate" else "page"
+        }
         var reason=""
         if(!success) {
             if(exact!=null) reason=if(exactResolved)"refused" else "unresolved"

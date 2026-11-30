@@ -57,8 +57,9 @@ class NovaHardeningTest {
             install("2")
             assertEquals("",live.evidence(channel,outlet));assertEquals(link,live.testedLink(channel,outlet))
             val page=channelPage(channel,outlet)!!
-            a.prefs.edit().putString(key+"saved",page).putString(key+"savedVersion",live.providerVersion(outlet)).apply()
-            assertEquals(page,live.testedLink(channel,outlet))
+            a.prefs.edit().putString(key+"saved",page).putString(key+"savedVersion",live.providerVersion(outlet)).putString(key+"savedResult","page").apply()
+            assertEquals(page,live.testedLink(channel,outlet));assertEquals("page",live.savedOutcome(channel,outlet,page))
+            assertNull(live.savedOutcome(channel,outlet,link))
             live.resetLink(channel,outlet);assertEquals(link,live.testedLink(channel,outlet))
         } finally {ctrl.pause().stop().destroy()}
     }

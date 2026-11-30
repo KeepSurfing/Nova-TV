@@ -25,10 +25,10 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
         tabs+=novaHeader(a)
         val title=when(a.page) { "nba"->R.string.n_nba; "apps"->R.string.n_apps; else->R.string.n_settings }
         u.place(u,u.label(t(title),66,NovaDesign.pearl,"sans-serif-light"),76,158,1730,86)
-        val scroller=ScrollView(a).apply { isVerticalScrollBarEnabled=false; clipToPadding=false; isFocusable=false; setPadding(u.px(12),u.px(10),u.px(12),u.px(20)) }
+        val scroller=ScrollView(a).apply { isVerticalScrollBarEnabled=false; clipChildren=false; clipToPadding=false; isFocusable=false; setPadding(u.px(28),u.px(10),u.px(28),u.px(20)) }
         content=LinearLayout(a).apply { orientation=LinearLayout.VERTICAL; clipChildren=false; clipToPadding=false }
         scroller.addView(content)
-        u.place(u,scroller,64,276,1792,735)
+        u.place(u,scroller,48,276,1824,735)
         when(a.page) {
             "apps" -> library()
             else -> settings()

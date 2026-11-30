@@ -287,7 +287,8 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
         lines+=t("Logo de chaîne","Channel logo")+"    "+when(source){"resource"->t("Embarqué","Bundled");"picked"->t("Fichier choisi","Selected file");"https"->"XMLTV";"content"->"TNT";else->t("Nom de chaîne","Channel name")}
         a.art.stationLoads.get("tv:"+c.id)?.let {lines[lines.lastIndex]+="   ·   "+it}
         lines+=t("Tuner / entrées / chaînes","Tuner / inputs / channels")+"    "+live.stateLabel(live.tuner.state)+"  /  "+live.tuner.inputs+"  /  "+live.tuner.channels.size
-        lines+="XMLTV   ·   "+live.stateLabel(live.guideState)+"    "+(if(live.guideStamp>0) live.time(live.guideStamp) else "—")+"   ·   "+live.programmes(c).size+" "+t("programmes","programmes")
+        val guideId=(if(live.french && c.guideId==c.id) frenchGuideIds[c.id] else c.guideId)?.takeIf {it.length<=80 && "://" !in it && '?' !in it} ?: "—"
+        lines+="XMLTV   ·   "+guideId+"   ·   "+live.stateLabel(live.guideState)+"    "+(if(live.guideStamp>0) live.time(live.guideStamp) else "—")+"   ·   "+live.programmes(c).size+" "+t("programmes","programmes")
         if(attempt!=null) lines+=live.time(attempt.whenMs)+"    "+live.routeName(attempt.route)+"    "+live.stateLabel(attempt.strategy)+"    Android "+(if(attempt.opened)"✓" else "—")+"   "+attempt.reason.takeIf {it.isNotBlank()}?.let(live::stateLabel).orEmpty()
         lines+=t("Dernière demande / ouverture / confirmation manuelle","Last request / opened / manually confirmed")+"    "+listOf("tv_requested","tv_opened","tv_confirmed").joinToString(" / "){ key->live.channels.find { it.id==prefs.getString(key,null) }?.number?.toString() ?: "—"}
         lines.take(10).forEachIndexed { i,line->text(u,line,26,83,385+i*62,1740,56,if(i==0)accent else NovaDesign.pearl) }
@@ -310,15 +311,21 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
         if(version!=null && version==prefs.getString(key+"version",null) && tested!=null && prefs.getBoolean(key+"opened",false)){
             items+=t("Consigner le résultat","Record result") to {a.menu(c.name,t("Qu’avez-vous vu dans le lecteur ?","What did you see in the player?"),results.map { (k,label)->label to {
                 val ed=prefs.edit().putString(key+"result",k).putLong(key+"stamp",System.currentTimeMillis())
-                if(k in setOf("home","wrong","none","error") && prefs.getString(key+"saved",null)==tested) ed.remove(key+"saved").remove(key+"savedVersion")
+                if(k=="live") ed.putString("tv_confirmed",c.id)
+                if(k in setOf("home","wrong","none","error") && prefs.getString(key+"saved",null)==tested) ed.remove(key+"saved").remove(key+"savedVersion").remove(key+"savedResult")
                 ed.apply();a.draw()
             } })}
-            if(tested==raw && live.evidence(c,out) in listOf("live","page")) items+=t("Utiliser cette destination","Use this destination") to {confirm(t("Mémoriser cette destination pour la chaîne ?","Save this destination for this channel?")){prefs.edit().putString(key+"saved",tested).putString(key+"savedVersion",version).apply();live.update(c.copy(routes=listOf(out.name)+(c.routes-out.name)))}}
+            if(tested==raw && live.evidence(c,out) in listOf("live","page")) items+=t("Utiliser cette destination","Use this destination") to {confirm(t("Mémoriser cette destination pour la chaîne ?","Save this destination for this channel?")){prefs.edit().putString(key+"saved",tested).putString(key+"savedVersion",version).putString(key+"savedResult",live.evidence(c,out)).apply();live.update(c.copy(routes=listOf(out.name)+(c.routes-out.name)))}}
         }
         items+=t("Rétablir la destination initiale","Reset destination") to {confirm(c.name){live.resetLink(c,out);a.draw()}}
         tileActions(items)
         val verdict=live.evidence(c,out)
-        text(u,(if(raw.startsWith("molotov:"))t("Lien historique 2023","Historical 2023 link") else t("Page de chaîne","Channel page"))+"     ·     "+t("Résolution Android","Android handler")+" "+(if(live.resolves(intent))"✓" else "—"),26,79,838,1750,54,accent)
+        val destinationLabel=when {
+            intent==null->t("Aucune destination valide","No valid destination")
+            raw.startsWith("molotov:")->t("Lien historique 2023","Historical 2023 link")+" · "+intent.data?.getQueryParameter("video_id")
+            else->intent.data?.path.orEmpty()
+        }
+        text(u,destinationLabel+"     ·     "+t("Résolution Android","Android handler")+" "+(if(live.resolves(intent))"✓" else "—"),26,79,838,1750,54,accent)
         val last=live.attempt?.takeIf {it.id==c.id && it.route==out.name}
         if(last!=null) text(u,live.stateLabel(last.strategy)+"   "+last.reason.takeIf {it.isNotBlank()}?.let(live::stateLabel).orEmpty(),22,79,966,1750,46,muted)
         val whenMs=prefs.getLong(key+"stamp",0)
