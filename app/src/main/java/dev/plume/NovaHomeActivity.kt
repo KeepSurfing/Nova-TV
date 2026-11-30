@@ -219,6 +219,7 @@ class NovaHomeActivity : Activity() {
         if(page=="diag:watch" && page!=next) probeSignal?.cancel()
         if (page == "home") homeKey = focusedKey() ?: homeKey
         if (page == "nba" && next != "nba") nba.stop()
+        if(next=="tv" && page!="tv") live.revealSelected()
         page = next; if (next == "nba" && active) nba.enter(); focusKey = if (next == "home") homeKey else null
         draw(false)
     }
@@ -321,6 +322,7 @@ class NovaHomeActivity : Activity() {
             prefs.edit().putStringSet(k,(prefs.getStringSet(k,emptySet()).orEmpty().toList().takeLast(255) + p.hiddenKey).toSet()).apply(); read()
         }))
     internal fun menu(title: String, body: String, actions: List<Pair<String,() -> Unit>>) {
+        if(live.pending.isNotEmpty()) live.cancelNumber()
         dialog?.dismiss(); dialogReturn = focusedKey()
         val d = Dialog(this)
         val col = LinearLayout(this).apply {

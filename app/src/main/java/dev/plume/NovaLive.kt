@@ -38,6 +38,10 @@ internal class NovaLive(val a:NovaHomeActivity) {
     var selected="tf1"
     var filter=false
     var group=0
+    fun revealSelected() {
+        val index=channels.filter { it.enabled && (!filter || it.favorite) }.indexOfFirst { it.id==selected }
+        if(index>=0) group=index/12
+    }
     var guideTime:Long=0
     var guideGroup=0
     private var demoRequested:String?=null
@@ -279,7 +283,7 @@ internal class NovaLive(val a:NovaHomeActivity) {
     }
     fun programmes(c:LiveChannel):List<TvShow> {
         val now=System.currentTimeMillis()
-        if(a.demo) return NovaLiveDemo.shows(c,now)
+        if(a.demo) return NovaLiveDemo.shows(c,now,prefs.getString("scenario","cinema"))
         val xml=if(now-guideStamp in 0..48*3600000L) xmlShows[c.id].orEmpty() else emptyList()
         return (xml+tunerShows[c.id].orEmpty()).distinctBy { it.start }.sortedBy { it.start }
     }

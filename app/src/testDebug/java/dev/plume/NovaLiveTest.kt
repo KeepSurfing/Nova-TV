@@ -143,6 +143,8 @@ class NovaLiveTest {
             fun event(k:Int,action:Int=KeyEvent.ACTION_DOWN,repeat:Int=0)=a.live.key(KeyEvent(0,1,action,k,repeat))
             assertTrue(event(KeyEvent.KEYCODE_NUMPAD_1));assertTrue(event(KeyEvent.KEYCODE_NUMPAD_1,repeat=2));assertTrue(event(KeyEvent.KEYCODE_NUMPAD_1,KeyEvent.ACTION_UP))
             assertEquals("1",a.live.pending);assertTrue(event(KeyEvent.KEYCODE_BACK));assertEquals("",a.live.pending)
+            a.live.digit(1);NovaLivePage(a).details(defaultChannels.first());assertEquals("",a.live.pending)
+            a.dialog?.dismiss();shadowOf(Looper.getMainLooper()).idle()
             a.go("tv:pad");a.live.digit(1);assertFalse(event(KeyEvent.KEYCODE_DPAD_CENTER));assertEquals("1",a.live.pending)
             for(k in listOf(KeyEvent.KEYCODE_VOLUME_UP,KeyEvent.KEYCODE_POWER,KeyEvent.KEYCODE_HOME,KeyEvent.KEYCODE_DPAD_DOWN)) assertFalse(event(k))
             a.live.pause();assertEquals("",a.live.pending)
