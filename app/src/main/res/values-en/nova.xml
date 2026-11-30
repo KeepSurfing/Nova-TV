@@ -35,7 +35,7 @@
     <string name="nova_enabled">On</string>
     <string name="nova_disabled">Off</string>
     <string name="n_language">Language</string>
-    <string name="n_theme">Appearance</string>
+    <string name="n_theme">Theme</string>
     <string name="n_glass">Frosted glass</string>
     <string name="n_obsidian">Cinematic Obsidian</string>
     <string name="n_motion">Reduce motion</string>
