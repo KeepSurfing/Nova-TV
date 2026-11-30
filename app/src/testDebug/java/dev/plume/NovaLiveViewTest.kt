@@ -38,6 +38,8 @@ class NovaLiveViewTest {
             }
             fun exact(n:Int)=View.MeasureSpec.makeMeasureSpec(n,View.MeasureSpec.EXACTLY)
             fun snap(name:String){
+                val until=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(220)
+                do {shadowOf(Looper.getMainLooper()).idle();Thread.sleep(5)} while(System.nanoTime()<until)
                 val stage=a.ui
                 stage.measure(exact(width),exact(height));stage.layout(0,0,width,height)
                 assertEquals(width,stage.width);assertEquals(height,stage.height)
@@ -88,6 +90,32 @@ class NovaLiveViewTest {
         pm.addResolveInfoForIntent(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER).setPackage(pkg),ResolveInfo().apply {activityInfo=act;isDefault=true})
         live.open(defaultChannels.first());assertEquals("app",live.attempt?.strategy);assertTrue(live.attempt!!.opened)
         assertFalse(a.prefs.contains("tv_confirmed"));a.go("tv:status");snap("fallback")
+        a.go("tv:test");live.selected="france2";live.testOutlet=TvOutlet.MOLOTOV;a.draw();snap("test-destination")
+        val actual=File("../.gradle/share-051.gz")
+        if(actual.exists()){
+            val instant=java.time.Instant.parse("2026-11-30T19:05:00Z")
+            live.guideClock=java.time.Clock.fixed(instant,java.time.ZoneOffset.UTC)
+            a.go("tv:settings");live.switchGuide(true)
+            val cache=File(a.cacheDir,"nova-epg-fr-v1");actual.copyTo(cache,overwrite=true);cache.setLastModified(instant.toEpochMilli())
+            val started=System.nanoTime();live.loadGuide(null,false)
+            val until=System.nanoTime()+TimeUnit.SECONDS.toNanos(35)
+            while(live.guideInfo==null && System.nanoTime()<until){shadowOf(Looper.getMainLooper()).idle();Thread.sleep(15)}
+            val data=live.guideInfo!!
+            assertEquals(574,data.channelCount);assertEquals(48918,data.programmeCount);assertEquals(26,data.matched)
+            val playing=data.shows.filter {instant.toEpochMilli() in it.start until it.end}
+            assertEquals(25,playing.map {it.channel}.distinct().size)
+            assertFalse(playing.any {it.channel=="lci"})
+            val upcoming=data.shows.filter {it.start>instant.toEpochMilli()}.map {it.channel}.distinct()
+            assertEquals(25,upcoming.size)
+            File("build/reports/nova51-epg.txt").writeText("channels=${data.channelCount} programmes=${data.programmeCount} mapped=${data.matched} retained=${data.shows.size} now=${playing.size} next=${upcoming.size} cacheReadAndParseMs=${(System.nanoTime()-started)/1000000}")
+            val originalZone=java.util.TimeZone.getDefault()
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/Paris"))
+            try {
+            a.go("tv");live.selected="france2";live.revealSelected();a.draw(false);snap("tv-real")
+            a.go("tv:guide");snap("guide-real")
+            a.go("tv:status");snap("diagnostic-real");click("status:guide");snap("guide-report");close()
+            } finally {java.util.TimeZone.setDefault(originalZone)}
+        }
     }
     @Test @Config(qualifiers="fr-w1920dp-h1080dp-land-television-xhdpi")
     fun uhdUsesNativeWindowAndKeepsFocusedCardInsideIt()=render(3840,2160){a,snap->

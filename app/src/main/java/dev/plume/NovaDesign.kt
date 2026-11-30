@@ -84,8 +84,14 @@ internal class NovaStage(c: Context, val unit: Float, val motion: Boolean) : Fra
         v.defaultFocusHighlightEnabled = false
         v.setOnClickListener { click() }
         v.setOnFocusChangeListener { view, focused ->
-            view.foreground = if (focused) shape(Color.TRANSPARENT,radius,NovaDesign.pearl,3) else null
-            val scale = if (focused && lift) { if (key.startsWith("dock:") || key.startsWith("app:")) 1.045f else 1.035f } else 1f
+            val tile=key.startsWith("dock:") || key.startsWith("app:") || key.startsWith("station:")
+            view.foreground=when {
+                focused && tile->android.graphics.drawable.LayerDrawable(arrayOf(shape(Color.TRANSPARENT,radius,0xff101722.toInt(),9),
+                    shape(Color.TRANSPARENT,radius-2,NovaDesign.pearl,4))).apply {val inset=px(2);setLayerInset(1,inset,inset,inset,inset)}
+                focused->shape(Color.TRANSPARENT,radius,NovaDesign.pearl,3)
+                else->null
+            }
+            val scale = if (focused && lift) { if(tile) 1.08f else 1.035f } else 1f
             view.translationZ = if (focused) px(5).toFloat() else 0f
             view.animate().cancel()
             if (motion && ValueAnimator.areAnimatorsEnabled()) view.animate().scaleX(scale).scaleY(scale)

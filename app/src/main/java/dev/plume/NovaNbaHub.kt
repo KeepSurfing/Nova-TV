@@ -6,6 +6,8 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Color
 import android.net.Uri
+import android.view.KeyEvent
+import android.view.ViewConfiguration
 import android.view.Gravity
 import android.view.View
 import android.widget.*
@@ -29,6 +31,33 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
     private fun format(pattern: String,time: Instant)=DateTimeFormatter.ofPattern(pattern,locale).withZone(n.zone).format(time)
     private fun btn(label: String,key: String,on: Boolean=false,click: ()->Unit)=u.button(label,key,lift=false,click=click).apply {
         setTextColor(if(on) amber else NovaDesign.pearl); background=u.shape(if(on) 0xff363336.toInt() else 0xff182029.toInt(),10,if(on) 0xff776451.toInt() else 0x33465462)
+    }
+    private var heldView:View?=null
+    private var heldKey=KeyEvent.KEYCODE_UNKNOWN
+    private val holdTimeout get()=ViewConfiguration.getLongPressTimeout().toLong()
+    private val longPress=Runnable {
+        val view=heldView
+        cancelPress()
+        if(view!=null && view.isAttachedToWindow && a.nbaView===this) view.performLongClick()
+    }
+    fun cancelPress(){
+        heldView?.removeCallbacks(longPress)
+        heldView=null;heldKey=KeyEvent.KEYCODE_UNKNOWN
+    }
+    private fun matchKey(view:View,key:Int,event:KeyEvent):Boolean {
+        if(key!=KeyEvent.KEYCODE_DPAD_CENTER && key!=KeyEvent.KEYCODE_ENTER && key!=KeyEvent.KEYCODE_NUMPAD_ENTER) return false
+        if(event.isCanceled){cancelPress();return true}
+        when(event.action){
+            KeyEvent.ACTION_DOWN->if(event.repeatCount==0){
+                cancelPress();heldView=view;heldKey=key
+                view.postDelayed(longPress,holdTimeout)
+            } else if(heldView===view && key==heldKey && event.isLongPress) longPress.run()
+            KeyEvent.ACTION_UP->if(heldView===view && key==heldKey){
+                cancelPress()
+                if(event.eventTime-event.downTime>=holdTimeout) view.performLongClick() else view.performClick()
+            }
+        }
+        return true
     }
     fun show() {
         u.setBackgroundColor(NovaDesign.obsidian)
@@ -118,7 +147,7 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
         } else ""
         if(structure==ids && emptyKey==empty) { games.forEach { widgets[it.id]?.bind(it) }; return }
         val focus=u.findFocus()?.tag as? String
-        structure=ids; emptyKey=empty; widgets.clear(); content.removeAllViews()
+        cancelPress();structure=ids; emptyKey=empty; widgets.clear(); content.removeAllViews()
         val grid=mutableListOf<List<View>>()
         if(games.isEmpty()) content.addView(u.label(empty,34,NovaDesign.muted),LinearLayout.LayoutParams(-1,u.px(115)))
         for((section,list) in games.groupBy(::group)) {
@@ -175,6 +204,12 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
             u.place(box,network,24,height-47,518,43); u.place(box,action,546,height-47,294,43)
             u.interactive(box,"game:"+initial.id,18,lift=false) { open(game) }
             box.setOnLongClickListener { details(game); true }
+            val focus=box.onFocusChangeListener
+            box.setOnFocusChangeListener {v,focused->
+                if(!focused && heldView===v) cancelPress()
+                focus.onFocusChange(v,focused)
+            }
+            box.setOnKeyListener(::matchKey)
             bind(initial)
         }
         fun bind(g: NbaGame) {
@@ -194,8 +229,9 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
             val targets=options(g)
             val choice=liveChoice(targets,a.prefs.getString("nba_preferred",null))
             val cta=when {
-                g.state!=GameState.LIVE || stale -> t("Détails  ›","Details  ›")
+                g.state !in setOf(GameState.UPCOMING,GameState.LIVE) || stale || targets.isEmpty() -> t("Détails  ›","Details  ›")
                 choice==null -> t("Choisir  ›","Choose  ›")
+                g.state==GameState.UPCOMING -> t("Ouvrir le diffuseur  ›","Open provider  ›")
                 choice.event!=null || choice.liveChannel!=null -> t("Regarder  ›","Watch  ›")
                 choice.section!=null -> t("Rubrique sport  ›","Sports section  ›")
                 else -> t("Ouvrir l’application  ›","Open app  ›")
@@ -236,9 +272,10 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
             a.getString(R.string.n_close) to {}))
     }
     private fun open(g: NbaGame) {
-        if(g.state!=GameState.LIVE || n.board.stale) { details(g);return }
+        if(g.state !in setOf(GameState.LIVE,GameState.UPCOMING) || n.board.stale) { details(g);return }
         val targets=options(g)
-        val direct=liveChoice(targets,a.prefs.getString("nba_preferred",null))
+        val pref=a.prefs.getString("nba_preferred",null)
+        val direct=liveChoice(targets,pref) ?: targets.filter {it.service.name in n.services}.singleOrNull()
         if(direct!=null) launch(g,direct) else if(targets.isNotEmpty())
             a.menu(t("Choisir le diffuseur","Choose broadcaster"),"",targets.map { offer->offerName(offer) to { launch(g,offer) } })
         else details(g)
@@ -252,12 +289,13 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
         }
         val pm=a.packageManager
         if(pm.getLeanbackLaunchIntentForPackage(pkg)==null && pm.getLaunchIntentForPackage(pkg)==null) {
-            if(b.service==NbaService.NBA) {
-                val store=Intent(Intent.ACTION_VIEW,Uri.parse("market://details?id="+pkg)).setPackage("com.android.vending")
-                a.menu("NBA",t("L’application NBA est indisponible sur cet appareil.","The NBA app is unavailable on this device."),
-                    listOfNotNull(if(store.resolveActivity(a.packageManager)!=null) t("Voir sur Google Play","View on Google Play") to { if(!a.launch(store)) a.message(R.string.n_unavailable) } else null,
-                        a.getString(R.string.n_close) to {}))
-            } else a.message(R.string.n_unavailable)
+            val store=Intent(Intent.ACTION_VIEW,Uri.parse("market://details?id="+pkg)).setPackage("com.android.vending")
+            val actions=mutableListOf<Pair<String,()->Unit>>()
+            if(store.resolveActivity(pm)?.packageName=="com.android.vending") actions+=t("Voir sur Google Play","View on Google Play") to {a.launch(store)}
+            for(other in options(g).filter { it.service.pkg!=pkg && pm.getLeanbackLaunchIntentForPackage(it.service.pkg)!=null })
+                actions+=offerName(other) to {launch(g,other)}
+            actions+=a.getString(R.string.n_close) to {}
+            a.menu(b.service.label,t("Application indisponible sur cet appareil.","Application unavailable on this device."),actions)
             return
         }
         android.widget.Toast.makeText(a,t("Ouverture de l’application officielle","Opening the official app"),android.widget.Toast.LENGTH_SHORT).show(); a.launchApp(pkg)

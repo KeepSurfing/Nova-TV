@@ -17,7 +17,7 @@ import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 
-internal data class TvAttempt(val id:String,val route:String,val strategy:String,val resolved:Boolean,val opened:Boolean,val whenMs:Long)
+internal data class TvAttempt(val id:String,val route:String,val strategy:String,val resolved:Boolean,val opened:Boolean,val whenMs:Long,val reason:String="")
 internal class NovaLive(val a:NovaHomeActivity) {
     val prefs get()=a.prefs
     fun t(fr:String,en:String)=a.words(fr,en)
@@ -47,12 +47,30 @@ internal class NovaLive(val a:NovaHomeActivity) {
     private var demoRequested:String?=null
     var attempt:TvAttempt?=null
     var tuner=TunerSnapshot()
+    var guideClock:java.time.Clock=java.time.Clock.systemUTC()
     var guideStamp=0L
     var guideState="idle"
     private var xmlShows=emptyMap<String,List<TvShow>>()
     private var tunerShows=emptyMap<String,List<TvShow>>()
     private var loadedGuide=false
-    private val cache=AtomicFile(File(a.cacheDir,"nova-xmltv-v1"))
+    val french get()=prefs.getBoolean("tv_epg_fr",false)
+    private val cache get()=AtomicFile(File(a.cacheDir,if(french) "nova-epg-fr-v1" else "nova-xmltv-v1"))
+    var guideInfo:StationGuideData?=null
+    var guideHttp=0
+    var guideSize=0
+    var guideGzip=false
+    var guideFailure=""
+    private fun maybeGuide(){
+        val now=guideClock.millis()
+        if(guideStamp>0 && now-guideStamp>=86400000L && guideState=="ok") guideState="stale"
+        val last=prefs.getLong("tv_epg_attempt",0)
+        if(french && prefs.getBoolean("tv_epg_network",false) && now-guideStamp !in 0 until 86400000L &&
+            (last==0L || now-last !in 0 until 3600000L)) loadGuide(null,true)
+    }
+    fun switchGuide(useFrench:Boolean){
+        stopDownload();loadedGuide=false;guideInfo=null;xmlShows=emptyMap();guideStamp=0;guideFailure="";guideHttp=0;guideSize=0;guideGzip=false;guideState="idle"
+        prefs.edit().putBoolean("tv_epg_fr",useFrench).remove("tv_epg_attempt").apply()
+    }
     private val digits=ChannelDigits(SystemClock::uptimeMillis)
     private val held=mutableSetOf<Pair<Int,Int>>()
     private var device:Int?=null
@@ -68,17 +86,28 @@ internal class NovaLive(val a:NovaHomeActivity) {
     fun routeName(key:String)=TvOutlet.entries.find { it.name==key }?.label ?: a.apps.find { it.pkg==key.removePrefix("app:") }?.label ?: key.removePrefix("app:")
     private val minute=object:Runnable {
         override fun run(){
-            if(a.page in setOf("tv","tv:guide") && pending.isEmpty() && a.dialog==null) a.draw()
+            if(a.page in setOf("tv","tv:guide") && pending.isEmpty() && a.dialog==null) {
+                if(!a.demo && guideJob?.isDone!=false) maybeGuide()
+                a.draw()
+            }
             main.postDelayed(this,60000-System.currentTimeMillis()%60000)
         }
     }
     fun restoreBanner(){if(pending.isNotEmpty()) banner(pending,channels.find { it.enabled && it.number==pending.toIntOrNull() },false)}
-    fun logo(c:LiveChannel):String? {
-        prefs.getString("art:tv:"+c.id,null)?.let { return "picked:"+it }
-        if(a.demo || !prefs.getBoolean("publisher_art",false)) return null
-        return tuner.matches[c.id]?.let { TvContract.buildChannelLogoUri(it.row).toString() }
+    fun logoSources(c:LiveChannel):List<String> = buildList {
+        prefs.getString("art:tv:"+c.id,null)?.let {add("picked:"+it)}
+        bundledStationArt[c.id]?.let {add("resource:"+it)}
+        if(a.online) {
+            guideInfo?.icons?.get(c.id)?.let(::add)
+            tuner.matches[c.id]?.let {add(TvContract.buildChannelLogoUri(it.row).toString())}
+        }
     }
+    fun logo(c:LiveChannel)=logoSources(c).firstOrNull()
     fun stateLabel(code:String)=when(code) {
+        "candidate"->t("Lien direct à vérifier","Live link awaiting verification")
+        "unresolved"->t("Aucune activité compatible","No matching activity")
+        "refused"->t("Lancement refusé","Launch refused")
+        "no_page"->t("Aucune page configurée","No configured page")
         "demo"->t("Démonstration","Demo")
         "page"->t("Page de la chaîne","Channel page")
         "app"->t("Application seule","Application home")
@@ -141,6 +170,42 @@ internal class NovaLive(val a:NovaHomeActivity) {
         return Intent(Intent.ACTION_VIEW,Uri.parse(url)).setPackage(outlet.pkg)
     }
     fun canResolve(c:LiveChannel,key:String)=candidate(c,key)?.let { handler(it,it.getPackage().orEmpty()) }==true
+    var testOutlet=TvOutlet.MOLOTOV
+    var draftLink:String?=null
+    fun providerVersion(out:TvOutlet):String?=runCatching {
+        val pkg=a.packageManager.getPackageInfo(out.pkg!!,0)
+        (pkg.versionName ?: "—")+" ("+(if(android.os.Build.VERSION.SDK_INT>=28) pkg.longVersionCode else pkg.versionCode.toLong())+")"
+    }.getOrNull()
+    fun evidenceKey(c:LiveChannel,out:TvOutlet)="tv_link."+c.id+"."+out.name+"."
+    fun evidence(c:LiveChannel,out:TvOutlet):String {
+        val key=evidenceKey(c,out)
+        val ver=providerVersion(out) ?: return ""
+        return if(prefs.getString(key+"version",null)==ver) prefs.getString(key+"result","").orEmpty() else ""
+    }
+    fun testedLink(c:LiveChannel,out:TvOutlet):String? {
+        val key=evidenceKey(c,out)
+        val saved=prefs.getString(key+"saved",null)
+        val raw=if(saved!=null && prefs.getString(key+"savedVersion",null)==providerVersion(out)) saved else if(out==TvOutlet.MOLOTOV) StationLinks.historical(c) else null
+        if(raw==prefs.getString(key+"tested",null) && evidence(c,out) in setOf("home","wrong","none","error")) return null
+        return raw
+    }
+    fun resolves(i:Intent?)=i!=null && handler(i,i.getPackage().orEmpty())
+    fun resetLink(c:LiveChannel,out:TvOutlet) {
+        val key=evidenceKey(c,out);val edit=prefs.edit()
+        listOf("saved","savedVersion","tested","result","version","stamp","opened").forEach {edit.remove(key+it)};edit.apply()
+        draftLink=null
+    }
+    fun test(c:LiveChannel,out:TvOutlet,raw:String) {
+        val intent=StationLinks.intent(raw,out) ?: return
+        if(a.demo){toast(t("Passez aux données du téléviseur pour tester.","Switch to real TV data to test."));return}
+        val resolved=resolves(intent)
+        val opened=resolved && a.launch(intent)
+        val key=evidenceKey(c,out)
+        prefs.edit().putString(key+"tested",raw).putString(key+"version",providerVersion(out)).putString(key+"result",if(opened)"pending" else "error")
+            .putBoolean(key+"opened",opened).putLong(key+"stamp",System.currentTimeMillis()).apply()
+        attempt=TvAttempt(c.id,out.name,if(raw.startsWith("molotov:")) "candidate" else "page",resolved,opened,System.currentTimeMillis(),if(!resolved)"unresolved" else if(!opened)"refused" else "")
+        if(!opened){toast(stateLabel(if(resolved)"refused" else "unresolved"));a.draw()}
+    }
     fun open(c:LiveChannel,route:String=c.preferred) {
         if(!c.enabled || route !in c.routes) return
         selected=c.id
@@ -153,35 +218,45 @@ internal class NovaLive(val a:NovaHomeActivity) {
                 listOf(t("Fermer","Close") to {}));return
         }
         prefs.edit().putString("tv_requested",c.id).apply()
+        val exact=out?.let { StationLinks.intent(testedLink(c,it),it) }
         val link=candidate(c,route)
-        val resolved=link?.let { handler(it,it.getPackage().orEmpty()) }==true
-        var strategy=if(route=="TUNER") "tuner" else "page"
-        var success=link!=null && resolved && a.launch(link)
+        val exactResolved=resolves(exact)
+        var success=exact!=null && exactResolved && a.launch(exact)
+        var resolved=exactResolved
+        var strategy=if(exact?.data?.scheme=="molotov") "candidate" else "page"
+        var reason=""
+        if(!success) {
+            if(exact!=null) reason=if(exactResolved)"refused" else "unresolved"
+            strategy=if(route=="TUNER") "tuner" else "page"
+            val pageResolved=resolves(link);resolved=pageResolved
+            success=link!=null && pageResolved && a.launch(link)
+            if(!success && reason.isEmpty()) reason=if(link==null)"no_page" else if(pageResolved)"refused" else "unresolved"
+        }
         var actualRoute=route
         if(!success && route!="TUNER" && "TUNER" in c.routes) {
             val native=candidate(c,"TUNER")
             if(native!=null && handler(native,native.getPackage().orEmpty()) && a.launch(native)) {
-                success=true;strategy="tuner";actualRoute="TUNER"
+                success=true;resolved=true;strategy="tuner";actualRoute="TUNER"
                 toast(t("Ouverture de la chaîne TNT","Opening the tuner channel"))
             }
         }
         if(!success && out==TvOutlet.MOLOTOV) {
             val section=Intent(Intent.ACTION_VIEW,Uri.parse("https://www.molotov.tv/regarder-tv-direct")).setPackage(pkg)
             if(handler(section,pkg)) {
-                strategy="section"
+                resolved=true;strategy="section"
                 toast(t("Ouverture du guide Molotov","Opening the Molotov guide"))
                 success=a.launch(section)
             }
         }
         if(!success && route!="TUNER") {
             genericIntent(pkg)?.let {
-                strategy="app"
+                resolved=true;strategy="app"
                 toast(t("Ouverture de l’application","Opening the app")+" · "+routeName(route))
                 success=a.launch(it)
             }
         }
         if(success) prefs.edit().putString("tv_opened",c.id).apply() else strategy="missing"
-        attempt=TvAttempt(c.id,actualRoute,strategy,resolved,success,System.currentTimeMillis())
+        attempt=TvAttempt(c.id,actualRoute,strategy,resolved,success,System.currentTimeMillis(),reason)
         if(!success) {
             val actions=mutableListOf<Pair<String,()->Unit>>()
             for(alt in c.routes.filter { it!=route && available(c,it) }) actions+=routeName(alt) to { open(c,alt) }
@@ -234,16 +309,13 @@ internal class NovaLive(val a:NovaHomeActivity) {
         removeOverlay()
         val u=a.ui;val box=u.frame().apply {background=u.shape(0xf1253341.toInt(),18,0xff967955.toInt());isFocusable=false}
         u.place(box,u.label(number,65,NovaDesign.accent,"sans-serif-medium").apply {fontFeatureSettings="tnum"},26,12,125,90)
-        u.place(box,u.label(c?.name ?: if(done) t("Numéro inconnu","Unknown number") else t("Numéro de chaîne","Channel number"),30),159,13,385,54)
+        u.place(box,u.label(c?.name ?: if(done) t("Numéro inconnu","Unknown number") else t("Numéro de chaîne","Channel number"),30),159,13,251,54)
         u.place(box,u.label(c?.let { routeName(it.preferred) } ?: if(done) "" else t("Saisie en cours","Entering number"),23,NovaDesign.muted),160,67,380,35)
-        val now=System.currentTimeMillis()
+        val now=guideClock.millis()
         val show=c?.let { programmes(it).firstOrNull { s->now in s.start until s.end } }
         val caption=if(done && c!=null) t("Sélectionnée","Selected") else if(!done) t("En cours de saisie","Entering number") else ""
         u.place(box,u.label(listOfNotNull(caption.takeIf { it.isNotBlank() },show?.title).joinToString("  ·  "),18,NovaDesign.muted),26,108,508,32)
-        c?.let { ch->logo(ch)?.let { key->
-            val icon=ImageView(a).apply {scaleType=ImageView.ScaleType.FIT_CENTER}
-            u.place(box,icon,450,22,78,60);a.art.load(key,"tv:"+ch.id,false,u.px(100)){image->icon.setImageBitmap(image)}
-        } }
+        if(c!=null) {val icon=ImageView(a);u.place(box,icon,418,15,115,77);paintLogo(c,icon,115)}
         u.place(u,box,1280,155,560,152);box.translationZ=u.px(16).toFloat();overlay=box
         if(done) main.postDelayed(clearOverlay,1500)
     }
@@ -282,26 +354,26 @@ internal class NovaLive(val a:NovaHomeActivity) {
         return consumed
     }
     fun programmes(c:LiveChannel):List<TvShow> {
-        val now=System.currentTimeMillis()
+        val now=guideClock.millis()
         if(a.demo) return NovaLiveDemo.shows(c,now,prefs.getString("scenario","cinema"))
         val xml=if(now-guideStamp in 0..48*3600000L) xmlShows[c.id].orEmpty() else emptyList()
         return (xml+tunerShows[c.id].orEmpty()).distinctBy { it.start }.sortedBy { it.start }
     }
     fun refreshTuner(){
         tunerJob?.cancel(true);signal?.cancel();val s=CancellationSignal();signal=s
-        val list=channels;val now=System.currentTimeMillis();val ver=++token
+        val list=channels;val now=guideClock.millis();val ver=++token
         tunerJob=worker.submit {
             val snap=runCatching { tunerRead(a,list,s,now) }.getOrNull() ?: return@submit
             main.post { if(ver==token && !a.isDestroyed && !s.isCanceled) {tuner=snap;tunerShows=snap.shows.groupBy { it.channel };if(a.page.startsWith("tv") && pending.isEmpty()) a.draw()} }
         }
     }
-    fun start(){main.removeCallbacks(minute);main.postDelayed(minute,60000-System.currentTimeMillis()%60000);if(!a.demo) {refreshTuner();if(!loadedGuide && guideJob?.isDone!=false) loadGuide(null,false)}}
+    fun start(){main.removeCallbacks(minute);main.postDelayed(minute,60000-System.currentTimeMillis()%60000);if(!a.demo) {refreshTuner();if(guideJob?.isDone!=false) {if(!loadedGuide) loadGuide(null,false) else maybeGuide()}}}
     fun pause(){main.removeCallbacks(minute);token++;generation++;signal?.cancel();guideJob?.cancel(true);tunerJob?.cancel(true);held.clear();cancelNumber();recording=false;events.clear()}
     fun close(){pause();worker.shutdownNow();main.removeCallbacksAndMessages(null)}
     fun stopDownload(){generation++;guideJob?.cancel(true)}
     fun clearGuide(){
-        stopDownload();loadedGuide=true;xmlShows=emptyMap();guideStamp=0;guideState="empty"
-        worker.execute {cache.delete()};a.draw()
+        val file=cache;stopDownload();loadedGuide=true;xmlShows=emptyMap();guideInfo=null;guideStamp=0;guideState="empty"
+        worker.execute {file.delete()};a.draw()
     }
     fun document(code:Int,uri:Uri) {
         if(code==94){loadGuide(uri,false);return}
@@ -321,21 +393,50 @@ internal class NovaLive(val a:NovaHomeActivity) {
     }
     fun loadGuide(uri:Uri?,network:Boolean) {
         if(network && !prefs.getBoolean("tv_epg_network",false)) return
-        guideJob?.cancel(true);val ver=++generation;val list=channels;val now=System.currentTimeMillis()
-        val url=prefs.getString("tv_epg_url","").orEmpty()
+        guideJob?.cancel(true);val ver=++generation;val list=channels;val now=guideClock.millis()
+        val automatic=french && uri==null
+        val url=if(automatic) FRENCH_TV_GUIDE else prefs.getString("tv_epg_url","").orEmpty()
+        val file=if(uri!=null) AtomicFile(File(a.cacheDir,"nova-xmltv-v1")) else cache
         val fromCache=uri==null && !network
+        if(network) prefs.edit().putLong("tv_epg_attempt",now).apply()
+        val modified=if(automatic && file.baseFile.isFile) prefs.getLong("tv_epg_modified",0) else 0
         guideJob=worker.submit {
+            var response=0
             try {
-                val bytes=when { uri!=null->a.contentResolver.openInputStream(uri)!!.use { boundedTvBytes(it,6*1024*1024) }
-                    network->downloadGuide(URL(url));else->cache.openRead().use { boundedTvBytes(it,6*1024*1024) } }
-                val stamp=if(fromCache) cache.baseFile.lastModified() else now
-                if(fromCache && now-stamp !in 0..48*3600000L) cache.delete()
-                val shows=if(now-stamp in 0..48*3600000L) readXmlGuide(bytes,list,now) else emptyList()
-                if(!fromCache && !Thread.currentThread().isInterrupted) {
-                    val stream=cache.startWrite();try {stream.write(bytes);cache.finishWrite(stream)} catch(e:Exception){cache.failWrite(stream);throw e}
+                val download=if(network) downloadGuide(URL(url),modified) else null
+                response=download?.status ?: 0
+                val bytes=when {
+                    uri!=null->a.contentResolver.openInputStream(uri)!!.use { boundedTvBytes(it,6*1024*1024) }
+                    download?.bytes!=null->download.bytes
+                    else->file.openRead().use { boundedTvBytes(it,6*1024*1024) }
                 }
-                main.post {if(ver==generation && !a.isDestroyed){xmlShows=shows.groupBy { it.channel };guideStamp=stamp;loadedGuide=true;guideState=if(now-stamp>48*3600000L) "stale" else "ok";if(a.page.startsWith("tv")) a.draw()}}
-            } catch(_:Exception){main.post {if(ver==generation){loadedGuide=true;guideState=if(fromCache && !cache.baseFile.exists()) "empty" else "error";if(a.page.startsWith("tv")) a.draw()}}}
+                val stamp=if(fromCache) file.baseFile.lastModified() else now
+                val fresh=now-stamp in 0..48*3600000L
+                val parsed=if(fresh) parseGuide(bytes,list,now,automatic) else null
+                if(automatic && network) require(parsed!=null && parsed.shows.any {it.end>now})
+                if(Thread.currentThread().isInterrupted) return@submit
+                if(!fresh && fromCache) file.delete()
+                if(!fromCache) {
+                    if(response==304) file.baseFile.setLastModified(now)
+                    else {val stream=file.startWrite();try {stream.write(bytes);file.finishWrite(stream)} catch(e:Exception){file.failWrite(stream);throw e}}
+                }
+                main.post {if(ver==generation && !a.isDestroyed){
+                    if(uri!=null && french) prefs.edit().putBoolean("tv_epg_fr",false).remove("tv_epg_network").apply()
+                    if(automatic && response==200) prefs.edit().putLong("tv_epg_modified",download!!.lastModified).apply()
+                    xmlShows=parsed?.shows.orEmpty().groupBy { it.channel };guideInfo=parsed;guideSize=bytes.size;guideGzip=bytes.take(2)==listOf(31.toByte(),139.toByte())
+                    guideStamp=stamp;loadedGuide=true;guideState=if(fresh && (!automatic || now-stamp<86400000L)) "ok" else "stale";guideFailure=""
+                    if(network) guideHttp=response
+                    if(a.page.startsWith("tv")) a.draw()
+                    if(fromCache && automatic) maybeGuide()
+                }}
+            } catch(e:Exception){main.post {if(ver==generation){
+                loadedGuide=true;guideState=if(fromCache && !file.baseFile.exists()) "empty" else "error"
+                guideFailure=when(e){is GuideHttp->"HTTP";is java.net.SocketTimeoutException->"timeout";is java.io.IOException->"I/O";else->"XML"}
+                if(automatic && (fromCache || response==304)) prefs.edit().remove("tv_epg_modified").apply()
+                if(network) guideHttp=(e as? GuideHttp)?.status ?: response
+                if(a.page.startsWith("tv")) a.draw()
+                if(fromCache && automatic) maybeGuide()
+            }}}
         }
     }
 }

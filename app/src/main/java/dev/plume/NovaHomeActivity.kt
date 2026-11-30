@@ -198,7 +198,7 @@ class NovaHomeActivity : Activity() {
         }
     }
     override fun onPause() {
-        active = false; live.pause(); probeSignal?.cancel(); main.removeCallbacks(lateRefresh); nba.stop(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
+        active = false; nbaView?.cancelPress();live.pause(); probeSignal?.cancel(); main.removeCallbacks(lateRefresh); nba.stop(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
         interruptedArtwork=art.cancelPending()
         contentResolver.unregisterContentObserver(observer); unregisterReceiver(packages)
         connectivity.unregisterNetworkCallback(networkCallback)
@@ -227,7 +227,7 @@ class NovaHomeActivity : Activity() {
         if (host.width <= 0 || host.height <= 0 || isDestroyed) return
         if (remember && dialog == null) focusKey = focusedKey() ?: focusKey
         val unit = minOf(host.width/1920f,host.height/1080f)
-        homePage?.dispose(); homePage=null; nbaView = null
+        homePage?.dispose(); homePage=null; nbaView?.cancelPress();nbaView = null
         ui = NovaStage(this,unit,!prefs.getBoolean("reduced",false) && prefs.getString("quality","auto") != "performance")
         host.removeAllViews()
         if(page=="home") {
@@ -289,9 +289,12 @@ class NovaHomeActivity : Activity() {
             runCatching { contentResolver.releasePersistableUriPermission(Uri.parse(old),Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         art.clear(); draw()
     }
+    private var appLaunchFlags:Int?=null
     internal fun launchApp(pkg: String):Boolean {
+        appLaunchFlags=null
         val i = packageManager.getLeanbackLaunchIntentForPackage(pkg) ?: packageManager.getLaunchIntentForPackage(pkg)
         if (i != null && launch(i)) {
+            appLaunchFlags=i.flags
             prefs.edit().putString("recent_apps",(listOf(pkg)+prefs.getString("recent_apps","").orEmpty().split('|')).distinct().take(16).joinToString("|")).apply()
             return true
         } else message(if (demo && apps.find { it.pkg == pkg }?.component == null) R.string.n_demo_app else R.string.n_unavailable)
@@ -310,7 +313,7 @@ class NovaHomeActivity : Activity() {
             if(!appOnly) message(R.string.n_fallback)
             launchApp(p.pkg)
         }
-        lastPlayback=PlaybackAttempt(p.pkg,!p.resume.isNullOrBlank(),link.parsed,link.action,link.scheme,resolved,exact,!exact,reason,launched,System.currentTimeMillis())
+        lastPlayback=PlaybackAttempt(p.pkg,!p.resume.isNullOrBlank(),link.parsed,link.action,link.scheme,resolved,exact,!exact,reason,launched,System.currentTimeMillis(),if(exact)intent?.flags else if(launched) appLaunchFlags else null)
     }
     internal fun message(res: Int) { Toast.makeText(this,res,Toast.LENGTH_LONG).show() }
     internal fun details(p: NovaProgram) = menu(p.title,listOfNotNull(if (demo) getString(R.string.n_demo_detail) else null,
@@ -321,7 +324,7 @@ class NovaHomeActivity : Activity() {
             val k = if (demo) "demo_hidden" else "hidden"
             prefs.edit().putStringSet(k,(prefs.getStringSet(k,emptySet()).orEmpty().toList().takeLast(255) + p.hiddenKey).toSet()).apply(); read()
         }))
-    internal fun menu(title: String, body: String, actions: List<Pair<String,() -> Unit>>) {
+    internal fun menu(title: String, body: String, actions: List<Pair<String,() -> Unit>>,station:LiveChannel?=null,bodyLines:Int=6) {
         if(live.pending.isNotEmpty()) live.cancelNumber()
         dialog?.dismiss(); dialogReturn = focusedKey()
         val d = Dialog(this)
@@ -329,8 +332,9 @@ class NovaHomeActivity : Activity() {
             orientation=LinearLayout.VERTICAL; setPadding(ui.px(38),ui.px(30),ui.px(38),ui.px(30))
             background=ui.shape(NovaDesign.slate,20); isFocusableInTouchMode=true
         }
+        if(station!=null){val img=android.widget.ImageView(this);col.addView(img,android.widget.LinearLayout.LayoutParams(ui.px(200),ui.px(75)));live.paintLogo(station,img,200)}
         col.addView(ui.label(title,34,NovaDesign.pearl,"sans-serif-medium",2))
-        if (body.isNotBlank()) col.addView(ui.label(body,23,NovaDesign.muted,lines=6).apply { setPadding(0,ui.px(12),0,ui.px(20)) })
+        if (body.isNotBlank()) col.addView(ui.label(body,23,NovaDesign.muted,lines=bodyLines).apply { setPadding(0,ui.px(12),0,ui.px(20)) })
         val buttons = actions.mapIndexed { i,(label,action) ->
             ui.button(label,"menu:$i",lift=false) { d.dismiss(); action() }.also {
                 col.addView(it,LinearLayout.LayoutParams(-1,ui.px(61)).apply { topMargin=ui.px(8) })
@@ -365,7 +369,7 @@ class NovaHomeActivity : Activity() {
             getString(R.string.n_close) to {}))
     }
     internal fun privacyChanged() {
-        art.clear(); netflixPreviewResult="—";lastPlayback=null;backdropInfo=null;lastMediaGeometry=null;lastMediaOriginal=null;lastBackdropKey=null;observe(); loaded=false; selected=null; selectedKey=null; selectedSeries=null; feed=NovaFeed(emptyList()); draw(); read()
+        art.clear();if(!online) art.clearPersistent(); netflixPreviewResult="—";lastPlayback=null;backdropInfo=null;lastMediaGeometry=null;lastMediaOriginal=null;lastBackdropKey=null;observe(); loaded=false; selected=null; selectedKey=null; selectedSeries=null; feed=NovaFeed(emptyList()); draw(); read()
     }
     override fun onRequestPermissionsResult(code: Int,permissions: Array<out String>,results: IntArray) {
         super.onRequestPermissionsResult(code,permissions,results); read()
@@ -376,7 +380,7 @@ class NovaHomeActivity : Activity() {
     }
     @Deprecated("Remote Back")
     override fun onBackPressed() {
-        if(page in setOf("tv:pad","tv:guide","tv:manage")) go("tv") else if(page in setOf("tv:status","tv:remote","tv:settings")) go("settings") else if(page.startsWith("diag:")) go("settings") else if (page != "home") go("home") else if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+        if(page=="tv:test") go("tv:status") else if(page in setOf("tv:pad","tv:guide","tv:manage")) go("tv") else if(page in setOf("tv:status","tv:remote","tv:settings")) go("settings") else if(page.startsWith("diag:")) go("settings") else if (page != "home") go("home") else if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             ui.findViewWithTag<View>("hero")?.requestFocus() ?: ui.findViewWithTag<View>("all")?.requestFocus()
         } else super.onBackPressed()
     }

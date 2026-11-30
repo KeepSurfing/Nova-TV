@@ -14,6 +14,12 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.5.1
+- Activate a daily French programme guide directly from Television settings.
+- Test a channel destination and record what the official application actually opened.
+- Identify channels by their logos, and find the focused tile on light or dark artwork.
+- Prepare cinematic artwork ahead of selection and open an upcoming NBA broadcaster with a short press.
+
 ## 0.5.0
 - Open **TV** to browse and manage French television channels.
 - Enter up to three digits or use the number pad.

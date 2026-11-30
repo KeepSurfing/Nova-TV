@@ -53,7 +53,7 @@ internal fun validResumeUri(pkg: String, uri: java.net.URI): Boolean {
 
 internal data class PublisherLink(val intent:Intent?,val parsed:Boolean,val action:String,val scheme:String,val reason:String)
 internal data class PlaybackAttempt(val pkg:String,val supplied:Boolean,val parsed:Boolean,val action:String,val scheme:String,
-    val resolved:Boolean,val usedLink:Boolean,val fallback:Boolean,val reason:String,val launched:Boolean,val at:Long)
+    val resolved:Boolean,val usedLink:Boolean,val fallback:Boolean,val reason:String,val launched:Boolean,val at:Long,val flags:Int?=null)
 
 internal fun publisherLink(pkg:String,raw:String?):PublisherLink {
     if(raw.isNullOrBlank() || raw.length>8192) return PublisherLink(null,false,"—","—",if(raw.isNullOrBlank()) "missing" else "invalid")

@@ -56,7 +56,7 @@ class NovaIntegrationTest {
             assertEquals("opt_in",result(p,online=false).result); assertTrue(attempts.isEmpty())
             val card=result(p)
             assertEquals("HTTP 403",card.previous); assertEquals("ok",card.result)
-            assertTrue(result(p,true).cache); assertEquals(listOf("denied","picture"),attempts)
+            val warm=result(p,true);assertTrue(warm.cache); assertEquals(listOf("denied","picture"),attempts)
             assertEquals("format",result(p.copy(thumbnail=null,poster="https://cdn.example/invalid")).result)
             val resource="android.resource://"+ctx.packageName+"/"+R.drawable.nova_meridian
             assertEquals("ok",result(p.copy(thumbnail=null,poster=resource),online=false).result)
@@ -69,7 +69,15 @@ class NovaIntegrationTest {
             val ticket=loader.program(p.copy(thumbnail="https://cdn.example/slow",poster=null),true,true,600) { obsolete=true }
             assertTrue(started.await(2,TimeUnit.SECONDS)); ticket.cancel(); delay.countDown()
             result(p,true); shadowOf(Looper.getMainLooper()).idle(); assertFalse(obsolete)
-            loader.clear(); assertFalse(result(p).cache)
+            loader.clear()
+            val disk=result(p)
+            assertFalse(disk.cache);assertEquals("disk",disk.via)
+            assertEquals(1,attempts.count {it=="picture"})
+            val report=java.io.File("build/reports/nova51-art.txt")
+            report.parentFile.mkdirs()
+            report.writeText(listOf(card,warm,disk).joinToString("\n") { trace->
+                "${trace.via} ${trace.original} -> ${trace.size} fetchMs=${trace.fetchMs} decodeMs=${trace.decodeMs} elapsedMs=${trace.elapsedMs}"
+            }+"\ncompressedBytes=${loader.disk.occupancy} memoryBytes=${loader.memoryBytes}")
             assertThrows(ArtFailure::class.java) { readArt(ByteArray(6*1024*1024+1).inputStream()) }
             assertFalse(artHost(URL("http://cdn.example/image"))); assertFalse(artHost(URL("https://user@cdn.example/image")))
             assertFalse(publicArtAddress(InetAddress.getByAddress(byteArrayOf(127,0,0,1))))

@@ -18,8 +18,8 @@ import javax.net.ssl.SSLSocketFactory
 
 internal class ArtFailure(val category: String): IOException()
 private data class DecodedArt(val bitmap:Bitmap,val original:String)
-internal data class ArtResult(val image: Bitmap?,val result: String,val scheme: String,val cache: Boolean=false,val previous: String?=null,val original:String="—")
-internal data class ArtTrace(val pkg: String,val role: String,val result: String,val scheme: String,val size: String,val cache: Boolean,val previous: String?,val original:String,val field:String)
+internal data class ArtResult(val image: Bitmap?,val result: String,val scheme: String,val cache: Boolean=false,val previous: String?=null,val original:String="—",val via:String="local",val fetchMs:Long=0,val decodeMs:Long=0)
+internal data class ArtTrace(val pkg: String,val role: String,val result: String,val scheme: String,val size: String,val cache: Boolean,val previous: String?,val original:String,val field:String,val via:String,val fetchMs:Long,val decodeMs:Long,val elapsedMs:Long,val preload:Boolean)
 internal class ArtRequest {
     var cancelCurrent: ()->Unit = {}
     var cancelled=false
@@ -56,6 +56,8 @@ internal class PublicTls(private val delegate: SSLSocketFactory): SSLSocketFacto
 internal class NovaArtwork(private val context: Context,
     private val remoteBytes: (String)->ByteArray = ::remoteArt) {
     private val io=ThreadPoolExecutor(2,2,0L,TimeUnit.MILLISECONDS,ArrayBlockingQueue(24))
+    val disk=NovaArtDisk(File(context.cacheDir,"nova-stills-v1"))
+    val memoryBytes get()=cache.size()
     private val main=Handler(Looper.getMainLooper())
     private val lowRam=context.getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice==true
     private val cache=object:LruCache<String,DecodedArt>((Runtime.getRuntime().maxMemory()/6).coerceIn(6L shl 20,48L shl 20).toInt()) {
@@ -68,16 +70,24 @@ internal class NovaArtwork(private val context: Context,
     private val pending=mutableMapOf<String,Pending>()
     private val failures=LruCache<String,Pair<Long,String>>(48)
     val traces=LruCache<String,ArtTrace>(48)
+    val stationLoads=LruCache<String,String>(48)
     fun load(key:String?,pkg:String,online:Boolean,target:Int=1920,apply:(Bitmap?)->Unit) {
-        if(key!=null) request(key,pkg,online,target,true) { apply(it.image) } else apply(null)
+        if(key!=null) request(key,pkg,online,target,true) { result ->
+            if(pkg.startsWith("tv:")) {
+                val size=result.image?.let { "${it.width}×${it.height}" }.orEmpty()
+                stationLoads.put(pkg,result.scheme+" · "+result.result+" · "+result.via+" "+size)
+            }
+            apply(result.image)
+        } else apply(null)
     }
-    fun program(p:NovaProgram,hero:Boolean,online:Boolean,width:Int,apply:(Bitmap?)->Unit):ArtRequest {
+    fun program(p:NovaProgram,hero:Boolean,online:Boolean,width:Int,preload:Boolean=false,apply:(Bitmap?)->Unit):ArtRequest {
         val ticket=ArtRequest()
+        val begin=SystemClock.elapsedRealtime()
         val role=if(hero) "hero" else "card"
         val keys=p.images(hero)
         fun done(r:ArtResult,key:String?=null) {
             val field=when(key) { null->"—";p.backdrop->"backdrop";p.thumbnail->"thumbnail";p.poster->"poster";else->"artwork" }
-            traces.put(p.stableKey+"|"+role,ArtTrace(p.pkg,role,r.result,r.scheme,r.image?.let { "${it.width}×${it.height}" } ?: "—",r.cache,r.previous,r.original,field))
+            traces.put(p.stableKey+"|"+role,ArtTrace(p.pkg,role,r.result,r.scheme,r.image?.let { "${it.width}×${it.height}" } ?: "—",r.cache,r.previous,r.original,field,r.via,r.fetchMs,r.decodeMs,SystemClock.elapsedRealtime()-begin,preload))
             apply(r.image)
         }
         fun attempt(i:Int,prior:String?) {
@@ -105,14 +115,24 @@ internal class NovaArtwork(private val context: Context,
         val high=cache.maxSize()>=(40 shl 20) && (quality=="quality" || quality=="auto" && !lowRam)
         val width=target.coerceIn(128,if(high) 3840 else 1920)
         val id="$pkg|$width|$key"
-        cache.get(id)?.let { apply(ArtResult(it.bitmap,"ok",scheme,true,original=it.original)); return null }
+        cache.get(id)?.let { apply(ArtResult(it.bitmap,"ok",scheme,true,original=it.original,via="memory")); return null }
         failures.get(id)?.takeIf { it.first>SystemClock.elapsedRealtime() }?.let { apply(ArtResult(null,it.second,scheme)); return null }
         val task=pending[id] ?: Pending().also { fresh ->
             pending[id]=fresh
             try { fresh.work=io.submit {
                 val r=try {
+                    var via="local";var fetchMs=0L;var decodeMs=0L
+                    fun decode(bytes:ByteArray):DecodedArt {
+                        val at=System.nanoTime()
+                        return decodedArt(bytes,width,cache.maxSize()).also {decodeMs=(System.nanoTime()-at)/1000000}
+                    }
+                    val image=if(scheme=="https") {
+                        val result=disk.load(pkg,key,{
+                            val at=System.nanoTime();remoteBytes(key).also {fetchMs=(System.nanoTime()-at)/1000000}
+                        },::decode)
+                        via=result.second;result.first
+                    } else {
                     val bytes=when(scheme) {
-                        "https" -> remoteBytes(key)
                         "resource" -> context.resources.openRawResource(uri.schemeSpecificPart.toInt()).use(::readArt)
                         "picked" -> {
                             val saved=context.getSharedPreferences("nova.v1",Context.MODE_PRIVATE).getString("art:$pkg",null)
@@ -130,8 +150,9 @@ internal class NovaArtwork(private val context: Context,
                             context.contentResolver.openInputStream(uri)?.use(::readArt)
                         }
                     } ?: throw ArtFailure("unreadable")
-                    val image=decodedArt(bytes,width,cache.maxSize())
-                    ArtResult(image.bitmap,"ok",scheme,original=image.original)
+                    decode(bytes)
+                    }
+                    ArtResult(image.bitmap,"ok",scheme,original=image.original,via=via,fetchMs=fetchMs,decodeMs=decodeMs)
                 } catch(e: Exception) {
                     ArtResult(null,when(e) { is ArtFailure->e.category; is SecurityException->"permission"; is FileNotFoundException->"unreadable"
                         is SocketTimeoutException->"timeout"; is javax.net.ssl.SSLException->"tls"; else->"io" },scheme)
@@ -154,7 +175,8 @@ internal class NovaArtwork(private val context: Context,
     fun cancelPending():Boolean {
         val had=pending.isNotEmpty(); pending.values.forEach { it.work?.cancel(true); it.clients.clear() }; pending.clear(); io.purge(); return had
     }
-    fun clear() { cancelPending(); cache.evictAll(); failures.evictAll(); traces.evictAll() }
+    fun clearPersistent(){disk.invalidate();io.execute {disk.purge()}}
+    fun clear() { cancelPending(); cache.evictAll(); failures.evictAll(); traces.evictAll(); stationLoads.evictAll() }
     fun close() { clear(); io.shutdownNow() }
     companion object {
         internal fun decode(bytes:ByteArray,target:Int,budget:Int):Bitmap=decodedArt(bytes,target,budget).bitmap

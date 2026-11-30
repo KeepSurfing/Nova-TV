@@ -106,6 +106,7 @@ internal data class Broadcast(val service: NbaService,val channel: String?,val s
     fun links(state: GameState) = when(state) {
         GameState.LIVE -> listOfNotNull(event,liveChannel,section)
         GameState.FINAL -> listOfNotNull(replay,section)
+        GameState.UPCOMING -> listOfNotNull(event,section)
         else -> listOfNotNull(section)
     }.filter { official(it,service.hosts) }.distinct()
 }

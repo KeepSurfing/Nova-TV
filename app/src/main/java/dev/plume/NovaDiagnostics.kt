@@ -73,6 +73,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                     add(t("Tentative","Attempt"),whenAt(p.at))
                     add(t("Lien fourni / analysé","Link supplied / parsed"),yes(p.supplied)+" / "+yes(p.parsed))
                     add(t("Action / protocole","Action / scheme"),p.action+" / "+p.scheme)
+                    add(t("Options de lancement Android","Android launch flags"),p.flags?.let {"0x"+it.toString(16)} ?: "—")
                     add(t("Lien résolu / ouvert","Link resolved / opened"),yes(p.resolved)+" / "+yes(p.usedLink))
                     add(t("Ouverture de l’application","App fallback"),yes(p.fallback)+" · "+when(p.reason) {
                         "missing"->t("Lien absent","Missing link");"invalid"->t("Lien illisible","Invalid link");"policy"->t("Lien refusé","Link rejected")
@@ -83,6 +84,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
             }
             "art"->{
                 add(t("Illustrations HTTPS","HTTPS artwork"),yes(a.online))
+                add(t("Cache mémoire / disque","Memory / disk cache"),a.art.memoryBytes.toString()+" / "+a.art.disk.occupancy+" B")
                 val traces=a.art.traces.snapshot()
                 f.items.take(6).forEachIndexed { i,p->
                     add("#${i+1}  "+a.platform(p),t("Miniature / affiche / fond / logo","Thumbnail / poster / backdrop / logo")+"   "+
@@ -90,7 +92,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                     for(role in listOf("card","hero")) {
                         val r=traces[p.stableKey+"|"+role]
                         add(if(role=="hero") t("Fond cinéma","Hero") else t("Carte","Card"),r?.let {
-                            listOfNotNull(when(it.field) { "backdrop"->t("fond","backdrop");"thumbnail"->t("miniature","thumbnail");"poster"->t("affiche","poster");"artwork"->t("illustration","artwork");else->"—" },it.scheme,reason(it.result),it.original+" → "+it.size,if(it.cache) "cache" else null,it.previous?.let(::reason)).joinToString(" · ")
+                            listOfNotNull(when(it.field) { "backdrop"->t("fond","backdrop");"thumbnail"->t("miniature","thumbnail");"poster"->t("affiche","poster");"artwork"->t("illustration","artwork");else->"—" },it.scheme,it.via,(if(it.preload)t("préchargé","preload") else t("affichage","display"))+" "+it.elapsedMs+" ms",it.fetchMs.toString()+"/"+it.decodeMs+" ms",reason(it.result),it.original+" → "+it.size,if(it.cache) "cache" else null,it.previous?.let(::reason)).joinToString(" · ")
                         } ?: t("Pas encore demandé","Not requested yet"))
                     }
                 }
@@ -160,7 +162,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
         collect()
         u.setBackgroundColor(NovaDesign.obsidian);val rows=mutableListOf<List<View>>();rows+=novaHeader(a)
         u.place(u,u.label("Diagnostics",62,NovaDesign.pearl,"sans-serif-light"),76,139,760,78)
-        val device="NOVA 0.5.0  ·  Android ${Build.VERSION.RELEASE}"+(if(NovaDemo.available) "  ·  "+Build.MODEL else "")+if(a.demo) "  ·  "+t("Démo","Demo") else ""
+        val device="NOVA 0.5.1  ·  Android ${Build.VERSION.RELEASE}"+(if(NovaDemo.available) "  ·  "+Build.MODEL else "")+if(a.demo) "  ·  "+t("Démo","Demo") else ""
         u.place(u,u.label(device,23,NovaDesign.muted),77,222,1750,40)
         val tabs=labels.mapIndexed { i,(key,label)->u.button(label,"diag:"+key,primary=key==section,lift=false) { a.go("diag:"+key) }.also {
             u.place(u,it,76+i*296,285,282,60)

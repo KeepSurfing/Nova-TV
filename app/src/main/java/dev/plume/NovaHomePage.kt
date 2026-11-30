@@ -57,6 +57,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
     private lateinit var more: TextView
     private var heroVersion = 0
     private var heroRequest: ArtRequest?=null
+    private val warm=mutableMapOf<Int,ArtRequest>()
     private val thumbs=mutableMapOf<Int,ArtRequest>()
     private var first=0
     private val count=visibleCards(a.prefs.getString("visible_cards","auto"),a.prefs.getString("layout","cinema"))
@@ -68,6 +69,14 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         val x=u.px(first*(width+gap))
         if(rail.width==0) rail.post { rail.scrollTo(x,0) } else if(u.motion) rail.smoothScrollTo(x,0) else rail.scrollTo(x,0)
         val range=(first-1).coerceAtLeast(0)..(first+count).coerceAtMost(cards.lastIndex)
+        if(!a.demo && behavior!="wall"){
+            val heroWidth=maxOf(a.window.decorView.width,u.px(1920))
+            val ordered=(listOf(index)+(first until first+count)+(first+count)).distinct().filter {it in cards.indices}
+            // At UHD warm one neighbouring decoded hero. Card reads also prime the shared compressed cache.
+            val wanted=ordered.take(if(heroWidth>2560) 2 else minOf(count,3))
+            for(i in warm.keys.toList()) if(i !in wanted) warm.remove(i)?.cancel()
+            for(i in wanted) if(i !in warm) warm[i]=a.art.program(a.feed.items[i],true,a.online,heroWidth,true){}
+        }
         for(i in thumbs.keys.toList()) if(i !in range) {
             thumbs.remove(i)?.cancel()
             cards[i].findViewWithTag<ImageView>("art:"+a.feed.items[i].stableKey)?.setImageResource(R.drawable.nova_wall)
@@ -77,7 +86,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
             thumbs[i]=a.art.program(p,false,a.online,u.px(width)) { if(it!=null && a.ui===u) img.setImageBitmap(it) }
         }
     }
-    fun dispose() { snapshot(); ++heroVersion; heroRequest?.cancel(); hero.release(); thumbs.values.forEach { it.cancel() }; thumbs.clear() }
+    fun dispose() { snapshot(); ++heroVersion; heroRequest?.cancel();warm.values.forEach {it.cancel()};warm.clear(); hero.release(); thumbs.values.forEach { it.cancel() }; thumbs.clear() }
     private fun t(id: Int) = a.getString(id)
     fun show() {
         u.clipChildren = false

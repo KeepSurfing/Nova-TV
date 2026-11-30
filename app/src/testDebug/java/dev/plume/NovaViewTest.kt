@@ -214,6 +214,19 @@ class NovaViewTest {
             }
             a.prefs.edit().remove("cinema_behavior").apply()
             a.go("apps"); snap("apps")
+            val white=Bitmap.createBitmap(320,180,Bitmap.Config.ARGB_8888).apply {
+                eraseColor(android.graphics.Color.WHITE)
+                val ink=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color=0xffc81c27.toInt();textSize=48f;textAlign=android.graphics.Paint.Align.CENTER
+                }
+                Canvas(this).drawText("Netflix",160f,106f,ink)
+            }
+            val appList=a.apps
+            a.apps=appList.map {if(it.pkg==preferredPackages[0]) it.copy(icon=BitmapDrawable(a.resources,white),kind=AppArt.BANNER) else it}
+            a.draw()
+            val whiteTile=a.ui.findViewWithTag<View>("app:"+preferredPackages[0])
+            assertTrue(whiteTile.requestFocus());assertTrue(whiteTile.scaleX>=1.075f);snap("v51-white-focus")
+            a.apps=appList;a.draw()
             val missing=a.ui.findViewWithTag<View>("app:demo.studio"); missing.requestFocus(); snap("apps-fallback")
             missing.performLongClick(); val appMenu=ShadowDialog.getLatestDialog()
             assertTrue(appMenu.isShowing)
@@ -243,7 +256,7 @@ class NovaViewTest {
             }
             liveCard.performClick(); sheet("nba-broadcasters")
             a.ui.findViewWithTag<View>("nba:filter:upcoming").performClick(); snap("nba-upcoming")
-            a.ui.findViewWithTag<View>("game:"+a.nba.board.games.first { it.state==GameState.UPCOMING }.id).performClick(); sheet("nba-details")
+            a.ui.findViewWithTag<View>("game:"+a.nba.board.games.first { it.state==GameState.UPCOMING }.id).performLongClick(); sheet("nba-details")
             a.nba.filter="all"; a.prefs.edit().putBoolean("nba_protect",true).apply(); a.draw(); snap("nba-protected")
             assertFalse(a.ui.findViewWithTag<View>("game:"+live.id).contentDescription.contains("27 – 24"))
             a.toggleDemo("nba_stale"); settle { a.loaded }; a.go("nba"); snap("nba-stale")

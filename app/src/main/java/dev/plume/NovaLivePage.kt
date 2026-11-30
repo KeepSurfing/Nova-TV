@@ -37,6 +37,7 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
             "tv:settings"->settings()
             "tv:remote"->remote()
             "tv:status"->status()
+            "tv:test"->destination()
             "tv:pad"->keypad()
             else->catalogue(false)
         }
@@ -75,12 +76,12 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
         fun bind(c:LiveChannel?) {
             progress.visibility=View.GONE
             if(c==null){title.text=t("Aucune chaîne","No channels");sub.text=if(live.filter) t("Ajoutez des favoris depuis la fiche d’une chaîne.","Add favorites from a channel’s details.") else "";dial.text="";return}
-            val now=System.currentTimeMillis();val schedule=live.programmes(c);val show=schedule.firstOrNull {now in it.start until it.end}
+            val now=live.guideClock.millis();val schedule=live.programmes(c);val show=schedule.firstOrNull {now in it.start until it.end}
             val next=schedule.firstOrNull {it.start>now}
             if(show!=null) {progress.visibility=View.VISIBLE;progress.pivotX=0f;progress.scaleX=((now-show.start).toFloat()/(show.end-show.start)).coerceIn(0f,1f)}
             title.text=c.name;dial.text=c.number.toString().padStart(2,'0')
             sub.text=listOfNotNull(live.routeName(c.preferred),if(c.id=="parispremiere") t("Chaîne payante","Paid channel") else null,
-                if(!c.enabled) t("Masquée","Hidden") else null,show?.let {t("En cours","Now")+"   "+it.title},next?.let {live.time(it.start)+"   "+it.title}).joinToString("     ·     ")
+                if(!c.enabled) t("Masquée","Hidden") else null,show?.let {live.time(it.start)+"–"+live.time(it.end)+"   "+it.title} ?: if(!a.demo)t("Programme indisponible","Programme unavailable") else null,next?.let {live.time(it.start)+"   "+it.title}).joinToString("     ·     ")
         }
         bind(first)
         val bar=mutableListOf<View>();var x=76
@@ -112,15 +113,11 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
             u.place(u,tile,76+col*449,526+r*177,422,151)
             text(tile,c.number.toString().padStart(2,'0'),25,21,12,80,35,accent,"sans-serif-medium")
             if(c.favorite) text(tile,"★",24,350,12,48,35,accent).gravity=Gravity.END
-            val custom=live.logo(c)
-            if(custom!=null) {
-                val img=ImageView(a).apply {scaleType=ImageView.ScaleType.FIT_CENTER}
-                u.place(tile,img,278,42,118,79);a.art.load(custom,"tv:"+c.id,false,u.px(180)){if(a.ui===u && it!=null) img.setImageBitmap(it)}
-            }
-            text(tile,c.name,if(c.name.length>16) 31 else 38,21,46,if(custom==null) 384 else 253,57,face="sans-serif-medium")
-            val now=System.currentTimeMillis()
-            val label=if(!c.enabled) t("Masquée","Hidden") else live.programmes(c).firstOrNull { now in it.start until it.end }?.title ?: live.routeName(c.preferred)
-            text(tile,label,22,22,110,380,31,muted)
+            val name=text(tile,c.name,if(c.name.length>15) 32 else 40,20,37,382,76,face="sans-serif-medium").apply {gravity=Gravity.CENTER}
+            val art=ImageView(a);u.place(tile,art,100,20,222,90)
+            live.paintLogo(c,art,270){name.visibility=if(it)View.GONE else View.VISIBLE}
+            val label=if(!c.enabled)t("Masquée","Hidden") else live.routeName(c.preferred)
+            text(tile,label,20,21,115,380,29,muted).gravity=Gravity.CENTER
             u.interactive(tile,"station:"+c.id,16,selected={live.selected=c.id;bind(c)}) {if(manage) edit(c) else live.open(c)}
             tile.setOnLongClickListener {details(c);true};tile.contentDescription=c.number.toString()+" · "+c.name+" · "+label;tile
         }}
@@ -158,6 +155,7 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
         actions+=t("Destination préférée","Preferred destination") to {pickRoute {live.update(c.copy(routes=(listOf(it)+c.routes).distinct()))}}
         actions+=t("Destinations alternatives","Alternative destinations") to {pickRoute { key->if(key!=c.preferred) live.update(c.copy(routes=if(key in c.routes) c.routes-key else c.routes+key))}}
         actions+=t("Identifiant XMLTV","XMLTV channel ID") to {field(t("Identifiant XMLTV exact","Exact XMLTV channel ID"),c.guideId){live.update(c.copy(guideId=it))}}
+        actions+=t("Fond du logo","Logo background") to {a.menu(c.name,"",listOf("auto" to t("Automatique","Automatic"),"light" to t("Clair","Light"),"dark" to t("Sombre","Dark")).map { (id,label)->label to {prefs.edit().putString("tv_plate:"+c.id,id).apply();a.draw()} })}
         actions+=t("Illustration locale","Local channel logo") to {a.pickDocument("tv:"+c.id)}
         if(prefs.contains("art:tv:"+c.id)) actions+=t("Retirer l’illustration","Remove logo") to {a.replaceArt("tv:"+c.id,null)}
         actions+=(if(c.favorite) t("Retirer des favoris","Remove favorite") else t("Ajouter aux favoris","Add favorite")) to {live.update(c.copy(favorite=!c.favorite))}
@@ -166,7 +164,7 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
         a.menu(c.name,c.number.toString()+"   ·   "+c.routes.joinToString(" / ",transform=live::routeName),actions)
     }
     fun details(c:LiveChannel) {
-        val now=System.currentTimeMillis();val shows=live.programmes(c);val current=shows.firstOrNull { now in it.start until it.end };val next=shows.firstOrNull {it.start>now}
+        val now=live.guideClock.millis();val shows=live.programmes(c);val current=shows.firstOrNull { now in it.start until it.end };val next=shows.firstOrNull {it.start>now}
         val body=listOfNotNull(c.number.toString()+"   ·   "+live.routeName(c.preferred),if(c.id=="parispremiere") t("Chaîne payante","Paid channel") else null,
             current?.let { t("En ce moment","Now")+"   "+live.time(it.start)+" – "+live.time(it.end)+"   "+it.title },next?.let {t("À suivre","Next")+"   "+live.time(it.start)+" – "+live.time(it.end)+"   "+it.title},
             if(current==null && next==null)t("Programme indisponible","Programme unavailable") else null,
@@ -175,7 +173,7 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
         acts+=t("Modifier la chaîne","Edit channel") to {edit(c)}
         acts+=(if(c.favorite)t("Retirer des favoris","Remove favorite") else t("Ajouter aux favoris","Add favorite")) to {live.update(c.copy(favorite=!c.favorite))}
         if(!a.demo && prefs.getString("tv_opened",null)==c.id) acts+=t("J’ai vu cette chaîne","I saw this channel") to {prefs.edit().putString("tv_confirmed",c.id).apply();a.draw()}
-        a.menu(c.name,body,acts)
+        a.menu(c.name,body,acts,station=c)
     }
     private fun keypad() {
         head(t("Pavé numérique","Number pad"),t("Composez le numéro de la chaîne avec les flèches et OK.","Enter a channel number with the arrows and OK."))
@@ -204,22 +202,53 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
         if(a.demo) items+=t("Utiliser les données du téléviseur","Use real TV data") to {a.toggleDemo("real");a.go("tv")}
         items+=t("Gestion des chaînes","Manage channels") to {live.group=0;a.go("tv:manage")}
         items+=t("Télécommande","Remote control") to {a.go("tv:remote")}
+        items+=t("Guide TV français","French TV guide") to {guideSettings()}
         items+=t("Importer un guide XMLTV","Import XMLTV guide") to {document(94)}
         items+=t("Guide HTTPS autorisé","Authorized HTTPS guide") to {
             field(t("Adresse HTTPS publique du guide autorisé","Public HTTPS address for authorized guide"),prefs.getString("tv_epg_url","").orEmpty()){raw->
                 val valid=runCatching { val url=java.net.URL(raw);raw.length<=2048 && artHost(url) && url.query==null && url.ref==null }.getOrDefault(false)
                 if(valid) a.menu("XMLTV",t("Autoriser les téléchargements demandés depuis cette adresse ? L’hébergeur reçoit votre adresse IP.","Allow requested downloads from this address? The host receives your IP address."),listOf(
-                    t("Autoriser","Allow") to {prefs.edit().putBoolean("tv_epg_network",true).putString("tv_epg_url",raw).apply();live.loadGuide(null,true)},t("Annuler","Cancel") to {}))
+                    t("Autoriser","Allow") to {live.switchGuide(false);prefs.edit().putBoolean("tv_epg_network",true).putString("tv_epg_url",raw).apply();live.loadGuide(null,true)},t("Annuler","Cancel") to {}))
                 else live.toast(t("Adresse HTTPS invalide","Invalid HTTPS address"))
             }
         }
-        if(prefs.getBoolean("tv_epg_network",false)) items+=t("Actualiser le guide HTTPS","Refresh HTTPS guide") to {live.loadGuide(null,true)}
-        if(prefs.contains("tv_epg_url")) items+=t("Déconnecter le guide HTTPS","Disconnect HTTPS guide") to {prefs.edit().remove("tv_epg_url").remove("tv_epg_network").apply();live.stopDownload();a.draw()}
+        if(!live.french && prefs.getBoolean("tv_epg_network",false)) items+=t("Actualiser le guide HTTPS","Refresh HTTPS guide") to {live.loadGuide(null,true)}
+        if(!live.french && prefs.contains("tv_epg_url")) items+=t("Déconnecter le guide HTTPS","Disconnect HTTPS guide") to {prefs.edit().remove("tv_epg_url").remove("tv_epg_network").apply();live.stopDownload();a.draw()}
         if(live.guideStamp>0) items+=t("Effacer le guide enregistré","Clear saved guide") to {confirm(t("Effacer le cache XMLTV ?","Clear the XMLTV cache?")){live.clearGuide()}}
         items+=t("Diagnostic télévision","Television diagnostics") to {a.go("tv:status")}
         items+=t("Sauvegarde des chaînes","Channel backup") to {backup()}
         items+=t("Effacer les dernières chaînes","Clear recent channels") to {confirm(t("Effacer les dernières sélections ?","Clear recent selections?")){live.clearHistory();a.draw()}}
         tileActions(items)
+    }
+    private fun guideSettings(){
+        val items=mutableListOf<Pair<String,()->Unit>>()
+        if(live.french) {
+            items+=t("Actualiser maintenant","Refresh now") to {live.loadGuide(null,true)}
+            items+=t("Désactiver le guide français","Disable French guide") to {
+                prefs.edit().remove("tv_epg_network").apply();live.switchGuide(false);live.loadGuide(null,false);a.draw()
+            }
+        } else items+=t("Activer EPGShare France","Enable EPGShare France") to {
+            a.menu("EPGShare France",t("Télécharger le guide français à l’ouverture de TV, au plus une fois par jour après une réussite. Le serveur reçoit votre adresse IP.","Download the French guide when TV opens, once daily following a successful refresh. The server receives your IP address."),
+                listOf(t("Autoriser","Allow") to {
+                    if(a.demo) {a.toggleDemo("real");a.go("tv:settings")}
+                    live.switchGuide(true);prefs.edit().putBoolean("tv_epg_network",true).apply();live.loadGuide(null,true);a.draw()
+                },t("Annuler","Cancel") to {}))
+        }
+        items+=t("Diagnostic du guide","Guide diagnostics") to {guideReport()}
+        a.menu(t("Guide TV français","French TV guide"),if(live.french)"EPGShare France · 24 h" else t("Désactivé","Disabled"),items)
+    }
+    private fun guideReport(){
+        val info=live.guideInfo
+        val now=live.guideClock.millis()
+        fun stamp(ms:Long?)=ms?.takeIf {it>0}?.let {java.time.Instant.ofEpochMilli(it).atZone(zone).format(DateTimeFormatter.ofPattern("dd/MM HH:mm"))} ?: "—"
+        val rows=listOf(
+            (if(live.french)"EPGShare France" else "XMLTV")+"  ·  "+zone.id+"  ·  "+t("Réseau","Network")+" "+(if(prefs.getBoolean("tv_epg_network",false))"✓" else "—"),
+            t("Tentative / dernier guide","Attempt / last guide")+"   "+stamp(prefs.getLong("tv_epg_attempt",0))+" / "+stamp(live.guideStamp),
+            "HTTP "+live.guideHttp+"   ·   "+live.guideSize+" B   ·   "+(if(live.guideGzip)"gzip" else "XML")+"   ·   "+live.stateLabel(live.guideState)+" "+live.guideFailure,
+            t("Chaînes source / reconnues","Source / mapped channels")+"   "+(info?.channelCount ?: 0)+" / "+(info?.matched ?: 0)+"   ·   "+(info?.programmeCount ?: 0)+" "+t("émissions","programmes"),
+            stamp(info?.shows?.minOfOrNull {it.start})+" — "+stamp(info?.shows?.maxOfOrNull {it.end}),
+            t("En cours / à suivre","Now / next")+"   "+live.channels.count {c->live.programmes(c).any {now in it.start until it.end}}+" / "+live.channels.count {c->live.programmes(c).any {it.start>now}})
+        a.menu(t("Diagnostic du guide","Guide diagnostics"),rows.joinToString("\n"),listOf(t("Fermer","Close") to {}),bodyLines=12)
     }
     private fun tileActions(items:List<Pair<String,()->Unit>>) {
         items.chunked(2).forEachIndexed { r,line->rows+=line.mapIndexed { i,(s,fn)->action(s,"opt:"+(r*2+i),76+i*876,318+r*99,844,fn)} }
@@ -246,7 +275,7 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
         val c=live.shown
         val bar=listOf(action(t("Choisir une chaîne","Select channel"),"status:channel",76,288,340){a.menu(t("Chaînes","Channels"),"",live.channels.filter { it.enabled }.map { ch->ch.name to {live.selected=ch.id;a.draw()} })},
             action(t("Actualiser la TNT","Refresh tuner"),"status:tuner",432,288,340){live.refreshTuner()})
-        rows+=bar
+        rows+=bar+listOf(action(t("Tester une destination","Test destination"),"status:test",793,288,402){live.testOutlet=TvOutlet.entries.find {it.name==c.preferred && it in setOf(TvOutlet.TF1,TvOutlet.M6,TvOutlet.MOLOTOV)} ?: TvOutlet.MOLOTOV;live.draftLink=null;a.go("tv:test")},action(t("Guide TV","TV guide"),"status:guide",1210,288,252){guideReport()})
         val attempt=live.attempt
         val lines=mutableListOf(c.number.toString()+"   "+c.name)
         for(r in c.routes){
@@ -254,14 +283,50 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
             val version=runCatching {a.packageManager.getPackageInfo(pkg,0).versionName}.getOrNull()
             lines+=live.routeName(r)+"    ·    "+(version ?: "—")+"    ·    "+t("Page officielle","Official page")+" "+(if(o!=null && channelPage(c,o)!=null)"✓" else "—")+"    ·    "+t("Lien résolu","Resolved link")+" "+(if(live.canResolve(c,r))"✓" else "—")
         }
+        val source=live.logo(c)?.substringBefore(':') ?: "—"
+        lines+=t("Logo de chaîne","Channel logo")+"    "+when(source){"resource"->t("Embarqué","Bundled");"picked"->t("Fichier choisi","Selected file");"https"->"XMLTV";"content"->"TNT";else->t("Nom de chaîne","Channel name")}
+        a.art.stationLoads.get("tv:"+c.id)?.let {lines[lines.lastIndex]+="   ·   "+it}
         lines+=t("Tuner / entrées / chaînes","Tuner / inputs / channels")+"    "+live.stateLabel(live.tuner.state)+"  /  "+live.tuner.inputs+"  /  "+live.tuner.channels.size
         lines+="XMLTV   ·   "+live.stateLabel(live.guideState)+"    "+(if(live.guideStamp>0) live.time(live.guideStamp) else "—")+"   ·   "+live.programmes(c).size+" "+t("programmes","programmes")
-        if(attempt!=null) lines+=live.time(attempt.whenMs)+"    "+live.routeName(attempt.route)+"    "+live.stateLabel(attempt.strategy)+"    Android "+(if(attempt.opened)"✓" else "—")
+        if(attempt!=null) lines+=live.time(attempt.whenMs)+"    "+live.routeName(attempt.route)+"    "+live.stateLabel(attempt.strategy)+"    Android "+(if(attempt.opened)"✓" else "—")+"   "+attempt.reason.takeIf {it.isNotBlank()}?.let(live::stateLabel).orEmpty()
         lines+=t("Dernière demande / ouverture / confirmation manuelle","Last request / opened / manually confirmed")+"    "+listOf("tv_requested","tv_opened","tv_confirmed").joinToString(" / "){ key->live.channels.find { it.id==prefs.getString(key,null) }?.number?.toString() ?: "—"}
         lines.take(10).forEachIndexed { i,line->text(u,line,26,83,385+i*62,1740,56,if(i==0)accent else NovaDesign.pearl) }
     }
+    private fun destination(){
+        val c=live.shown;val out=live.testOutlet;val key=live.evidenceKey(c,out)
+        val raw=live.draftLink ?: prefs.getString(key+"tested",null) ?: prefs.getString(key+"saved",null) ?: (if(out==TvOutlet.MOLOTOV)StationLinks.historical(c) else null) ?: channelPage(c,out).orEmpty()
+        val version=live.providerVersion(out);val intent=StationLinks.intent(raw,out)
+        val results=mapOf("live" to t("Direct de la bonne chaîne","Correct live channel"),"page" to t("Fiche de la chaîne","Correct channel page"),
+            "home" to t("Accueil de l’application","App home"),"wrong" to t("Une autre chaîne","Another channel"),"none" to t("Aucune réponse","No response"),"error" to t("Erreur de lancement","Launch error"))
+        head(t("Tester une destination","Test a destination"),c.number.toString()+"   "+c.name+"     ·     "+out.label+"   "+(version ?: t("Installation non détectée","Installation not detected")))
+        val items=mutableListOf<Pair<String,()->Unit>>()
+        items+=t("Choisir la chaîne","Choose channel") to {a.menu(t("Chaînes","Channels"),"",live.channels.filter {it.enabled}.map { ch->ch.name to {live.selected=ch.id;live.testOutlet=TvOutlet.entries.firstOrNull {it.name==ch.preferred && it in listOf(TvOutlet.MOLOTOV,TvOutlet.TF1,TvOutlet.M6)} ?: TvOutlet.MOLOTOV;live.draftLink=null;a.draw()} })}
+        items+=t("Choisir le diffuseur","Choose provider") to {a.menu(t("Diffuseur","Provider"),"",listOf(TvOutlet.MOLOTOV,TvOutlet.TF1,TvOutlet.M6).map {o->o.label to {live.testOutlet=o;live.draftLink=null;a.draw()} })}
+        items+=t("Page officielle","Official page") to {live.draftLink=channelPage(c,out).orEmpty();a.draw()}
+        items+=t("Candidat historique Molotov","Historical Molotov candidate") to {live.testOutlet=TvOutlet.MOLOTOV;live.draftLink=StationLinks.historical(c).orEmpty();a.draw()}
+        items+=t("Modifier le lien","Edit link") to {field(t("Destination publique de la chaîne","Public channel destination"),raw){v->if(StationLinks.intent(v,out)!=null){live.draftLink=v;a.draw()}else live.toast(t("Lien non autorisé","Link not allowed"))}}
+        items+=t("Lancer le test","Test launch") to {if(intent!=null)live.test(c,out,raw) else live.toast(t("Aucune destination valide","No valid destination"))}
+        val tested=prefs.getString(key+"tested",null)
+        if(version!=null && version==prefs.getString(key+"version",null) && tested!=null && prefs.getBoolean(key+"opened",false)){
+            items+=t("Consigner le résultat","Record result") to {a.menu(c.name,t("Qu’avez-vous vu dans le lecteur ?","What did you see in the player?"),results.map { (k,label)->label to {
+                val ed=prefs.edit().putString(key+"result",k).putLong(key+"stamp",System.currentTimeMillis())
+                if(k in setOf("home","wrong","none","error") && prefs.getString(key+"saved",null)==tested) ed.remove(key+"saved").remove(key+"savedVersion")
+                ed.apply();a.draw()
+            } })}
+            if(tested==raw && live.evidence(c,out) in listOf("live","page")) items+=t("Utiliser cette destination","Use this destination") to {confirm(t("Mémoriser cette destination pour la chaîne ?","Save this destination for this channel?")){prefs.edit().putString(key+"saved",tested).putString(key+"savedVersion",version).apply();live.update(c.copy(routes=listOf(out.name)+(c.routes-out.name)))}}
+        }
+        items+=t("Rétablir la destination initiale","Reset destination") to {confirm(c.name){live.resetLink(c,out);a.draw()}}
+        tileActions(items)
+        val verdict=live.evidence(c,out)
+        text(u,(if(raw.startsWith("molotov:"))t("Lien historique 2023","Historical 2023 link") else t("Page de chaîne","Channel page"))+"     ·     "+t("Résolution Android","Android handler")+" "+(if(live.resolves(intent))"✓" else "—"),26,79,838,1750,54,accent)
+        val last=live.attempt?.takeIf {it.id==c.id && it.route==out.name}
+        if(last!=null) text(u,live.stateLabel(last.strategy)+"   "+last.reason.takeIf {it.isNotBlank()}?.let(live::stateLabel).orEmpty(),22,79,966,1750,46,muted)
+        val whenMs=prefs.getLong(key+"stamp",0)
+        val whenText=if(whenMs>0) "   ·   "+Instant.ofEpochMilli(whenMs).atZone(zone).format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) else ""
+        text(u,t("Observation","Observation")+"   "+(results[verdict] ?: t("À vérifier sur le téléviseur","Awaiting TV verification"))+whenText,25,79,903,1750,55,muted)
+    }
     private fun guide(){
-        val now=System.currentTimeMillis()
+        val now=live.guideClock.millis()
         val start=if(live.guideTime==0L) now-now%1800000L else live.guideTime
         val end=start+7200000L
         head(t("Guide TV","TV guide"),DateTimeFormatter.ofPattern("EEEE d MMMM",locale).withZone(zone).format(Instant.ofEpochMilli(start))+"   ·   "+live.time(start)+" – "+live.time(end))
@@ -269,6 +334,7 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
         rows+=listOf(action("− 2 h","guide:prev",76,291,145){shift(-7200000)},action("+ 2 h","guide:next",235,291,145){shift(7200000)},
             action(t("Maintenant","Now"),"guide:now",394,291,240){live.guideTime=0;a.draw()},action(t("Demain","Tomorrow"),"guide:tomorrow",648,291,221){live.guideTime=Instant.ofEpochMilli(start).atZone(zone).plusDays(1).toInstant().toEpochMilli().coerceAtMost(now+7*86400000L);a.draw()},
             action(if(live.filter)t("Toutes","All") else t("Favoris","Favorites"),"guide:fav",883,291,205){live.filter=!live.filter;live.guideGroup=0;a.draw()},
+            action(t("Source du guide","Guide source"),"guide:source",1104,291,345){guideSettings()},
             action("‹","guide:up",1528,291,125){live.guideGroup=(live.guideGroup-1).coerceAtLeast(0);a.draw()},
             action("›","guide:down",1671,291,125){live.guideGroup++;a.draw()})
         val active=live.channels.filter {it.enabled && (!live.filter || it.favorite)}
@@ -277,7 +343,9 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
         if(active.isEmpty()) text(u,if(live.filter)t("Aucune chaîne favorite","No favorite channels") else t("Aucune chaîne active","No enabled channels"),30,78,451,1700,60,muted)
         active.drop(live.guideGroup*6).take(6).forEachIndexed { i,c->
             val y=438+i*91;val row=mutableListOf<View>()
-            row+=action(c.number.toString()+"   "+c.name,"guide:"+c.id,76,y,304){live.selected=c.id;details(c)}
+            val label=action(c.number.toString()+"   "+c.name,"guide:"+c.id,76,y,304){live.selected=c.id;details(c)}
+            label.setPadding(u.px(60),0,0,0);row+=label
+            val logo=ImageView(a);u.place(u,logo,84,y+8,65,42);live.paintLogo(c,logo,70)
             val shows=live.programmes(c).filter {it.end>start && it.start<end}.sortedBy { it.start }
             var lastX=400
             for(s in shows.take(30)){
@@ -285,7 +353,7 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
                 val stop=400+((minOf(end,s.end)-start)*1440/7200000L).toInt()
                 if(stop-x<14) continue
                 val v=u.button(s.title,"show:"+c.id+":"+s.start,lift=false) {
-                    if(System.currentTimeMillis() in s.start until s.end) live.open(c)
+                    if(live.guideClock.millis() in s.start until s.end) live.open(c)
                     else a.menu(s.title,live.time(s.start)+" – "+live.time(s.end)+"\n"+s.description,listOf(t("Fermer","Close") to {}))
                 }
                 v.background=u.shape(if(now in s.start until s.end)0xff335d66.toInt() else 0xff283746.toInt(),10)
