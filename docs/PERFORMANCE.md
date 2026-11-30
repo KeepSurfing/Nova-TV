@@ -1,5 +1,17 @@
 # Performance
 
+## NOVA Live 0.5.0 · 30 novembre 2026
+
+Le SDK Android a vérifié `dev.novatv.launcher`, version 5 / 0.5.0, minimum API 26, cible 36. Le debug utilise le même certificat v2 que la 0.4.0, empreinte SHA-256 `863a4e8bb9c2e81e58b3ea5d6a412bcedb7402519da211bac8fb863e00df5fb0`. Les deux manifestes contiennent quatre permissions et une activité exportée. L’APK de production ne contient aucun WebP de démonstration. Les marqueurs de fiction du cinéma et de NOVA Live recherchés sont absents de son DEX. Le répertoire artifacts conserve les fichiers des versions précédentes.
+
+| Fichier | Octets | SHA-256 |
+| --- | ---: | --- |
+| `NOVA-TV-0.5.0-debug.apk` | 2 724 385 | `0b95a92060ee2413d62dbc759bfdd3b1135ad1b2a998d785cc8df363b3f07353` |
+| `NOVA-TV-0.5.0-release-unsigned.apk` | 183 734 | `3333ae889605e73fab3ccb45dde066eaabc242dd56d855c6b9b7cb61258f5453` |
+
+L’APK d’instrumentation pèse 122 912 octets. Le guide affiche au plus six chaînes et deux heures simultanément. Les images de chaînes passent par le décodeur borné déjà utilisé par NOVA. Les programmes sont regroupés par chaîne après lecture asynchrone. Le marqueur de temps se rafraîchit à la minute lorsque la TV est visible. La durée réelle du changement de chaîne, la mémoire et la fluidité en usage prolongé restent à mesurer sur les appareils. [Compilation et tests](TESTING.md) · [Protocole physique](DECODER_REPLACEMENT_CHECKLIST.md)
+
+
 ## Fichiers 0.4.0 · 30 novembre 2026
 
 Compilation propre du commit applicatif `0cef112`. Les champs du manifeste et les fichiers distribués ont été contrôlés avec les outils du SDK Android 36. Le debug signé en v2 accepte le même certificat que la 0.3, SHA-256 `863a4e8bb9c2e81e58b3ea5d6a412bcedb7402519da211bac8fb863e00df5fb0`. Les deux variantes contiennent quatre permissions et une seule activité. La production contient zéro WebP et aucun des marqueurs de démonstration contrôlés dans le DEX.

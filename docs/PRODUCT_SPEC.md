@@ -1,5 +1,10 @@
 # Product and milestone scope
 
+## Télévision · 0.5.0
+
+Une destination TV rassemble les chaînes nationales, les numéros personnels et les favoris. Un appui bref tente la destination configurée, un appui long ouvre les autres choix et les horaires. Le guide et le lecteur ont des sources indépendantes. L’accueil cinéma, la bibliothèque, la reprise et la NBA restent accessibles par la même barre de navigation. [Parcours complet](NOVA_LIVE.md)
+
+
 NOVA TV 0.3 is the local-first launcher for a French-speaking TCL 65C89L owner. The main action resumes a published movie or episode when a usable intent exists. An unavailable link opens the publisher's app with an explanation. Demo playback opens a clearly identified fictional program sheet.
 
 Home contains navigation, clock, a selected title with optional metadata, a horizontal row with three to six visible landscape cards and a favorites dock. Empty history, limited access and an unavailable provider show different explanations. Private mode hides history and skips its query. Long OK exposes local hiding, details and opening the publisher. Settings can restore hidden programs. The app library prefers installed Leanback activities. It offers local search, video/game categories, hidden and recent apps, library and favorite order and custom art.

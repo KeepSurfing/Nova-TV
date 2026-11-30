@@ -1,5 +1,12 @@
 # Architecture
 
+## Entrées NOVA Live · 0.5.0
+
+`NovaHomeActivity` possède le contrôleur `NovaLive`, sélectionne `NovaLivePage` pour les routes TV et transmet les touches locales quand la fenêtre est active. Le catalogue est indexé par identifiants stables. `NovaChannels` valide les modifications, recompose les valeurs par défaut et interprète les préfixes numériques avec une horloge injectable. Les options sont dans le même fichier nova.v1 que le reste de NOVA. Le transfert de réglages versionné accepte le catalogue et ses commandes portables.
+
+`NovaLiveGuide` lit, hors du fil d’affichage, XMLTV et les entrées tuner système. Le contrôleur garde les programmes par identifiant, sépare les consentements et annule le travail lors des changements de cycle de vie. Les pages officielles sont reconstruites depuis le registre et limitées au paquet. Une destination tuner repose sur un appariement et une activité système. Les événements diagnostiques ne quittent pas la mémoire. [Formats et limites](EPG_INTEGRATION.md) · [Destinations](CHANNEL_PROVIDER_INTEGRATION.md)
+
+
 The exported entry point is `dev.plume.NovaHomeActivity` inside `dev.novatv.launcher`. Android dispatches HOME, Leanback, launcher and ALL_APPS to this component. The fork retains the Kotlin namespace so upstream code and tests stay recognizable. It uses framework Views and the existing Android Gradle module.
 
 | Boundary | Runtime responsibility |

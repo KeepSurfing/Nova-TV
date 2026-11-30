@@ -1,5 +1,10 @@
 # Cinematic Obsidian
 
+## Écrans de télévision
+
+Le catalogue est composé dans une scène de référence 1 920 × 1 080. Un bandeau lié au focus porte le numéro en chiffres tabulaires, l’éditeur, l’émission et une ligne de progression. Les cartes de chaîne utilisent quatre colonnes et trois rangées, des noms lisibles et un contour de focus. Une illustration choisie ou un logo lisible du tuner peut compléter le nom. Le guide montre six lignes et deux heures. Les largeurs correspondent aux durées, la ligne verticale suit l’heure locale. Le pavé 3 × 4 reste utilisable sans touche numérique. Le panneau de saisie reste dans la fenêtre NOVA et se ferme après validation. [Rendus des Views](visual-qa/0.5/README.md)
+
+
 ## Fond cinéma de la version 0.4
 
 En 0.3, à 1 920 × 1 080, la vue d’illustration mesurait 1 920 × 645. Android centrait un paysage 16:9 dans cette bande en CENTER_CROP. Pour une source 1 920 × 1 080, le haut et le bas perdaient chacun 217,5 pixels. Le masque devenait opaque dans la zone de transition puis le fond obsidienne restait visible sous la vue. La taille imposée et le recadrage expliquent à la fois la composition remontée et le bas noir. Le parcours actif utilisait des Views NOVA. Aucune translation animée du fond, parallaxe de Plume, couche de flou ou mise à l’échelle liée au focus ne participait à ce calcul.

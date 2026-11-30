@@ -1,0 +1,45 @@
+# Compatibilité des chaînes et des diffuseurs · 0.5.0
+
+Vérification documentaire du 30 novembre 2026. Chaque lien renvoie à la page officielle précise essayée en priorité. Les sites Molotov et M6 exposent ces pages dans leur catalogue. Les adresses TF1+ sont publiquement indexées, le site a refusé la consultation automatisée directe pendant la recherche. Les liens Android exacts garantissant le démarrage d’une chaîne restent à confirmer pour les 26 lignes. Les tests avec un paquet simulé couvrent une activité acceptant la page, une activité non exportée, une ouverture générique et une application manquante. Aucun compte, droit, profil, niveau de qualité ou démarrage réel RED/TCL n’a été observé pour cette version.
+
+| Diffuseur | Identité Android attendue | Comportement quand la page ne s’ouvre pas |
+| --- | --- | --- |
+| TF1+ | fr.tf1.mytf1 | Accueil de l’application TV installée, puis choix manuel. |
+| M6+ | fr.m6.m6replay | Accueil de l’application TV installée, puis sélection du direct. |
+| Molotov | tv.molotov.app | Rubrique du direct si prise en charge, sinon accueil de l’application. |
+| france.tv | fr.francetv.pluzz | Ouverture générique disponible comme autre destination des chaînes publiques. |
+| CANAL+ et autre application installée | com.canal.android.canal ou paquet choisi | Ouverture de l’application, droits et sélection manuels. |
+| TNT | Activité système du téléviseur | URI locale de la chaîne reconnue. Une absence d’entrée affiche les autres destinations utilisables. |
+
+NOVA reconstruit un ACTION_VIEW HTTPS et le borne au paquet du diffuseur. Le système doit trouver une activité exportée, active, avec une permission accessible. Si la page préférée échoue et que la TNT est configurée, NOVA essaie une chaîne locale appariée et résolue avant le guide Molotov ou l’accueil de l’application. Le repli générique ne vise qu’un composant de lancement du même paquet. Google Play, si disponible, est un choix explicite du menu. Sur Molotov, les groupes TF1 et M6 demandent une autre offre que la formule de base, d’où les applications de groupe configurées en premier. Les conditions de chaque éditeur et la région déterminent l’accès réel. La TNT gratuite par antenne et la disponibilité dans une offre Internet sont deux vérifications distinctes. [TF1+ sur Google TV](https://help.tf1.fr/hc/fr/articles/16126517547922-TF1-sur-GOOGLE-TV) · [Directs M6+](https://www.m6.fr/m6plus/direct-m6-f_999) · [Offre de base Molotov](https://aide.molotov.tv/hc/fr/articles/7729126838673-Offre-de-base-de-Molotov-gratuite) · [Rubrique direct Molotov](https://www.molotov.tv/regarder-tv-direct)
+
+| N° | Chaîne | Première destination officielle | Accès à vérifier | Alternatives initiales | Lecture RED / TCL |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | TF1 | [TF1+](https://www.tf1.fr/tf1/direct) | Direct grand public, compte et droits à vérifier | TNT | À vérifier / à vérifier |
+| 2 | France 2 | [Molotov](https://www.molotov.tv/fr_fr/c/19/france-2) | Offre de base, compte | france.tv, TNT | À vérifier / à vérifier |
+| 3 | France 3 | [Molotov](https://www.molotov.tv/fr_fr/c/49/france-3) | Offre de base, compte | france.tv, TNT | À vérifier / à vérifier |
+| 4 | France 4 | [Molotov](https://www.molotov.tv/fr_fr/c/18/france-4) | Offre de base, compte | france.tv, TNT | À vérifier / à vérifier |
+| 5 | France 5 | [Molotov](https://www.molotov.tv/fr_fr/c/42/france-5) | Offre de base, compte | france.tv, TNT | À vérifier / à vérifier |
+| 6 | M6 | [M6+](https://www.m6.fr/m6/direct) | Direct grand public, compte et droits à vérifier | TNT | À vérifier / à vérifier |
+| 7 | ARTE | [Molotov](https://www.molotov.tv/fr_fr/c/34/arte) | Offre de base, compte | TNT | À vérifier / à vérifier |
+| 8 | LCP / Public Sénat | [Molotov](https://www.molotov.tv/fr_fr/c/8/lcp-public-senat) | Offre de base, compte | TNT | À vérifier / à vérifier |
+| 9 | W9 | [M6+](https://www.m6.fr/w9/direct) | Direct grand public, compte et droits à vérifier | TNT | À vérifier / à vérifier |
+| 10 | TMC | [TF1+](https://www.tf1.fr/tmc/direct) | Direct grand public, compte et droits à vérifier | TNT | À vérifier / à vérifier |
+| 11 | TFX | [TF1+](https://www.tf1.fr/tfx/direct) | Direct grand public, compte et droits à vérifier | TNT | À vérifier / à vérifier |
+| 12 | Gulli | [M6+](https://www.m6.fr/gulli/direct) | Direct grand public, compte et droits à vérifier | TNT | À vérifier / à vérifier |
+| 13 | BFMTV | [Molotov](https://www.molotov.tv/fr_fr/c/35/bfm-tv) | Offre de base, compte | TNT | À vérifier / à vérifier |
+| 14 | CNEWS | [Molotov](https://www.molotov.tv/fr_fr/c/2/cnews) | Offre de base, compte | TNT | À vérifier / à vérifier |
+| 15 | LCI | [TF1+](https://www.tf1.fr/lci/direct) | Direct grand public, compte et droits à vérifier | TNT | À vérifier / à vérifier |
+| 16 | Franceinfo | [Molotov](https://www.molotov.tv/fr_fr/c/136/franceinfo) | Offre de base, compte | france.tv, TNT | À vérifier / à vérifier |
+| 17 | CSTAR | [Molotov](https://www.molotov.tv/fr_fr/c/38/cstar) | Offre de base, compte | TNT | À vérifier / à vérifier |
+| 18 | T18 | [Molotov](https://www.molotov.tv/fr_fr/c/2425/t18) | Offre de base, compte | TNT | À vérifier / à vérifier |
+| 19 | NOVO19 | [Molotov](https://www.molotov.tv/fr_fr/c/2430/novo-19) | Offre de base, compte | TNT | À vérifier / à vérifier |
+| 20 | TF1 Séries Films | [TF1+](https://www.tf1.fr/tf1-series-films/direct) | Direct grand public, compte et droits à vérifier | TNT | À vérifier / à vérifier |
+| 21 | L’Équipe | [Molotov](https://www.molotov.tv/fr_fr/c/56/l-equipe) | Offre de base, compte | TNT | À vérifier / à vérifier |
+| 22 | 6ter | [M6+](https://www.m6.fr/6ter/direct) | Direct grand public, compte et droits à vérifier | TNT | À vérifier / à vérifier |
+| 23 | RMC Story | [Molotov](https://www.molotov.tv/fr_fr/c/48/numero-23) | Offre de base, compte | TNT | À vérifier / à vérifier |
+| 24 | RMC Découverte | [Molotov](https://www.molotov.tv/fr_fr/c/12/rmc-decouverte) | Offre de base, compte | TNT | À vérifier / à vérifier |
+| 25 | RMC Life | [Molotov](https://www.molotov.tv/fr_fr/c/2465/rmc-life) | Offre de base, compte | TNT | À vérifier / à vérifier |
+| 26 | Paris Première | [Molotov](https://www.molotov.tv/fr_fr/c/21/paris-premiere) | Offre payante | TNT | À vérifier / à vérifier |
+
+Sur chaque appareil, relever la version installée et la résolution du lien dans Diagnostics → Télévision, puis essayer à froid et à chaud. Noter séparément « application ouverte », « rubrique ouverte », « bonne chaîne en lecture » et « accès refusé par l’offre ». Un programme TV ou une page web ne garantit pas que la version Android TV accepte le lien. [Protocole du foyer](DECODER_REPLACEMENT_CHECKLIST.md)

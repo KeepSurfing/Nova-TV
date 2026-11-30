@@ -1,5 +1,12 @@
 # Privacy
 
+## Télévision, télécommande et guide
+
+Les choix de chaînes, trois derniers identifiants (demande, ouverture, confirmation manuelle), favoris et options sont stockés localement. Le diagnostic des touches exige un démarrage explicite et ne conserve que les touches TV en mémoire le temps du test. Aucune observation d’une application tierce. Le menu Télévision permet d’effacer les dernières sélections. La sauvegarde choisie par l’utilisateur exclut ces sélections, les événements, l’URL du guide, les consentements et les autorisations de lecture des logos.
+
+Le guide de chaînes n’effectue aucune requête réseau par défaut. Un fichier local ou un téléchargement HTTPS expressément autorisé est nécessaire pour XMLTV. Le fournisseur HTTPS voit l’IP de la requête manuelle. Déconnecter retire son autorisation et son adresse. Une action distincte efface le cache. Le fournisseur TV système est lu au premier plan avec les droits déjà disponibles. [Détails et durée du cache](EPG_INTEGRATION.md)
+
+
 ## Diagnostics et diffusion en 0.4
 
 La dernière tentative de lecture reste en mémoire avec l’heure, le paquet, l’action, la famille d’URI et le résultat Android. Le diagnostic omet le chemin, les paramètres, les jetons, les identifiants de contenu et les titres. Les variables de cadrage ne contiennent que dimensions et état. Le diagnostic Netflix compte sur demande les lignes selon leur propriétaire, sans conserver l’historique ni accéder aux sessions protégées. Les règles France utilisent une région de programmation déclarée. L’attribution mondiale Prime réutilise la réponse ESPN déjà autorisée. L’import de saison est local et volontaire. Ouvrir la boutique pour une application absente demande une action distincte.

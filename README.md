@@ -4,6 +4,8 @@ NOVA TV is a French-first, open-source Android TV home screen derived from Plume
 
 ![NOVA TV home rendered from Android 14 Views with local demo content](docs/visual-qa/0.4/v4-balanced.webp)
 
+**NOVA Live 0.5.0** adds the **TV** tab, 26 editable national channels, numeric selection, favorites, provider routing and a local-first programme guide. Install `artifacts/NOVA-TV-0.5.0-debug.apk` over the existing debug installation. In demo mode, open **Réglages → Télévision → Utiliser les données du téléviseur** before testing real broadcasts. [French user guide](docs/NOVA_LIVE.md) · [Channel-by-channel evidence](docs/CHANNEL_PROVIDER_INTEGRATION.md) · [Full HD and UHD gallery](docs/visual-qa/0.5/README.md)
+
 Version 0.2 adds a date-based NBA scoreboard, official app banners and publisher-supplied next episodes. Open **NBA → Activer ESPN** to fetch schedules. In demo mode the consent panel also switches the launcher to TV data. The network opt-in is independent of publisher artwork. See the [NBA source record](docs/NBA_DATA_PROVIDERS.md) and the [RED Connect TV test procedure](docs/RED_CONNECT_TV_COMPATIBILITY.md).
 
 The signed debug build includes a clearly marked offline cinema demo with three original fictional titles. Use **Réglages → Démonstration → Utiliser les données du téléviseur** to switch the debug build to published TV data. Release always uses real sources. An empty or restricted TV Provider displays an explanation.

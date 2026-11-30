@@ -1,5 +1,15 @@
 # RED by SFR Connect TV V3
 
+## NOVA Live 0.5 · essai sans ADB
+
+1. Installer le debug 0.5 en mise à jour par la méthode déjà utilisée sur la RED. Conserver les données et le lanceur d’origine. Si « Démo » est visible, choisir Réglages → Télévision → Utiliser les données du téléviseur.
+2. Depuis Google Play sur la box, vérifier la disponibilité de TF1+, M6+ et Molotov. Installer manuellement les applications souhaitées, puis revenir à NOVA. Noter les versions visibles dans le diagnostic, l’offre du compte et les écrans de connexion sans les photographier.
+3. Dans TV, essayer 1, 6, 2, 15 et 25 par tuile puis par pavé. Distinguer arrivée sur la bonne chaîne en direct, fiche, guide, accueil, demande de compte et absence d’application. Refaire après retour et après redémarrage des applications.
+4. Dans Réglages → Diagnostics → Télécommande, démarrer le test et photographier une pression brève, une pression maintenue et CH±. Revenir dans TV, essayer un numéro avec le pavé, une chaîne cachée et un changement de groupe. Mesurer le temps jusqu’à la première image correcte.
+5. Dans Réglages → Télévision, importer un XMLTV autorisé. Vérifier l’identifiant exact d’une chaîne, ses deux prochains horaires et la possibilité d’ouvrir le direct sans guide. Contrôler le retour à la même sélection, un favori d’application existant et la reprise Prime.
+6. Noter les résultats séparément pour chaque application. Le contrôle local ne nécessite aucune modification du PIN développeur, des services système ou de la sortie HDMI. [Tableau à compléter](CHANNEL_PROVIDER_INTEGRATION.md)
+
+
 ## RED Connect TV V3 · point de contrôle 0.4
 
 Le test physique fourni porte sur la 0.3.0, sous Android 12 sur téléviseur Full HD. Prime publie deux reprises et leurs illustrations fonctionnent. Netflix publie zéro ligne accessible. Prime présente ses profils. Le guide identifie beIN. L’accès développeur reste protégé par PIN. L’installation de la 0.4 se fait manuellement par-dessus la 0.3.

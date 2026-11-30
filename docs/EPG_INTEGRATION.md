@@ -1,0 +1,16 @@
+# Guide des programmes et tuner
+
+| Source | Mise en service | Portée |
+| --- | --- | --- |
+| Tuner et TV Provider Android | Ouvrir TV en mode réel, ou Diagnostics → Télévision → Actualiser la TNT | Lecture au premier plan des entrées tuner système et des chaînes lisibles. Le nom doit correspondre sans ambiguïté, le numéro officiel peut départager plusieurs résultats. Le constructeur décide de l’accès. |
+| XMLTV local | Réglages → Télévision → Importer un guide XMLTV | Fichier UTF-8 ou gzip autorisé par l’utilisateur. Dans Gérer les chaînes, renseigner l’identifiant XMLTV exact pour chaque chaîne concernée. |
+| XMLTV HTTPS | Réglages → Télévision → Guide HTTPS autorisé | Adresse publique de son choix, sans paramètres, identifiants ni redirection. Consentement distinct. Un téléchargement initial à la confirmation puis uniquement sur demande. |
+| Démonstration debug | Témoin Démo visible | Émissions fictives hors ligne. La production ne les compile pas. |
+
+L’identifiant `channel` d’un élément XMLTV `programme` correspond au champ « Identifiant XMLTV » de la chaîne. Les valeurs initiales figurent au catalogue. Les heures XMLTV à quatorze chiffres acceptent un décalage numérique ou Z. Une heure sans suffixe est interprétée en UTC. L’affichage utilise le fuseau du téléviseur. Les limites de l’émission déterminent le programme actuel, sa progression et la suivante, y compris à minuit ou lors d’un changement d’heure. Les informations absentes laissent la chaîne accessible.
+
+Le parseur valide la racine, ignore les identifiants étrangers et les émissions sans titre ou horaires valides, puis limite profondeur, nombre de nœuds, plages de dates et résultats. Les DTD et entités externes sont rejetées. Plafonds de 6 Mio en entrée, 12 Mio après décompression et 16 000 programmes retenus. La résolution et la connexion HTTPS vérifient les adresses publiques, avec délais de connexion et de lecture. L’original accepté est conservé dans le cache privé Android pour remapper un identifiant hors ligne. Il expire après 48 h, puis est retiré à la prochaine lecture. Une importation invalide laisse le cache valide disponible. **Effacer le guide enregistré** le supprime. **Déconnecter le guide HTTPS** retire l’adresse et son autorisation. Un programme XMLTV prioritaire et une entrée tuner du même canal et de même début sont fusionnés.
+
+Aucune grille commerciale n’est préchargée. Une page d’horaires accessible au public ou un agrégateur librement téléchargeable n’établit pas à lui seul un droit de redistribution. L’application laisse le choix d’une source autorisée à son utilisateur. Les horaires du hub NBA et leurs consentements restent indépendants.
+
+Le tuner exige une entrée système de type TUNER et des colonnes accessibles au lanceur. NOVA construit l’URI Android de la chaîne reconnue et demande une activité système exportée. Le diagnostic distingue une entrée absente, un refus, un guide manquant et des chaînes visibles. La réception par antenne, l’accord réel, les logos fournis par l’appareil et la coexistence avec la TV TCL restent à valider sur place. [Android TV Input Framework](https://developer.android.com/training/tv/tif) · [Contrat des chaînes et programmes](https://developer.android.com/reference/android/media/tv/TvContract) · [Format XMLTV](https://github.com/XMLTV/xmltv/blob/master/xmltv.dtd)

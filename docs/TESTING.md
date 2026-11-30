@@ -1,5 +1,20 @@
 # Validation and screenshots
 
+## NOVA Live 0.5.0 · 30 novembre 2026
+
+**Compilation.** Le wrapper du dépôt a recompilé une extraction propre du commit applicatif `b4ae7ce`. Les 123 tâches ont abouti en 3 min 28 s. Les APK debug, production non signée et instrumentation ont été construits. Le certificat et les versions de manifeste ont été vérifiés sur les fichiers APK. [Octets et empreintes](PERFORMANCE.md)
+
+**Tests.** Les rapports XML comptent 350 tests réussis dans 44 suites, zéro échec, erreur ou test ignoré. Les quatre tests de l’installateur ont également réussi. Les 11 nouveaux tests répartis entre NovaLiveTest et NovaLiveViewTest portent sur le registre, le transfert des réglages, la saisie, CH±, le choix du paquet Android et le refus d’une activité non exportée, XMLTV, les changements d’heure, le cache expiré, les erreurs d’import, le tuner et les Views. Les tests de régression couvrent toujours la reprise, les illustrations et la NBA. Le rejeu de la grille NBA de la 0.4 retrouve 94 matchs, dont 14 avec couverture française attribuée dans l’échantillon enregistré.
+
+**Lint.** Zéro erreur et 145 avertissements debug après application du fichier de référence historique qui filtre 7 erreurs et 18 avertissements. Le contrôle Lint vital de production ne signale aucun problème.
+
+**Rendu.** Les tests ont produit 67 rendus des parcours existants et 18 rendus NOVA Live. Les 18 vues de la nouvelle galerie ont été inspectées, dont deux calculées nativement en 3 840 × 2 160. Les dimensions des WebP livrés correspondent aux PNG originaux. [Galerie](visual-qa/0.5/README.md)
+
+**Appareils.** Aucun appareil connecté dans ADB. Le seul AVD enregistré est un téléphone Pixel 9 Pro. Le contrôle d’accélération retourne 6, pilote hyperviseur absent. L’APK d’instrumentation a été compilé, son exécution sur téléviseur reste en attente. Le test hôte utilise des doublures d’applications pour les destinations et le repli. La lecture de la bonne chaîne, le passage d’une application à l’autre, les droits, la latence et la télécommande physique doivent encore être vérifiés sur la RED et sur le TCL. [RED](RED_CONNECT_TV_COMPATIBILITY.md) · [TCL](TCL_COMPATIBILITY.md) · [État de chaque chaîne](CHANNEL_PROVIDER_INTEGRATION.md)
+
+Pour reproduire les vérifications, exécuter `gradlew.bat :app:testDebugUnitTest :app:assembleDebugAndroidTest :app:assembleDebug :app:assembleRelease :app:lintDebug` et `python -B tools/test_nova_install.py`. Les rendus TV se trouvent sous `app/build/reports/nova-live-views/`. Les réponses publiques utilisées pour le rejeu NBA facultatif sont décrites dans la section 0.4 ci-dessous.
+
+
 ## 0.4.0 · livraison du 30 novembre 2026
 
 **Compilation.** Le wrapper a généré le debug signé, la production non signée et l’APK d’instrumentation depuis une extraction propre du commit applicatif `0cef112`. La déclaration de paquet demeure `dev.novatv.launcher`, version 4 / 0.4.0, min 26, cible 36. Le certificat de mise à jour, les permissions et l’isolation des exemples ont été contrôlés dans les fichiers distribués. [Fichiers et empreintes](PERFORMANCE.md)

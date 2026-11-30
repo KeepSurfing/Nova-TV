@@ -1,5 +1,10 @@
 # Milestone record
 
+## 0.5.0 · NOVA Live
+
+Le catalogue national personnalisable, les lancements bornés au diffuseur, les commandes numériques locales, le guide XMLTV et la lecture des entrées tuner sont implémentés. La suite sur hôte et la galerie couvrent l’interface Full HD/UHD. Les prochaines preuves à recueillir sont la lecture exacte chez chaque éditeur, les chaînes indispensables du foyer, les événements de la télécommande TCL et le chemin tuner avec antenne. La portée globale des touches reste suspendue à une distinction fiable entre lecture et saisie sensible chez le diffuseur. [État par chaîne](CHANNEL_PROVIDER_INTEGRATION.md) · [Validation du remplacement](DECODER_REPLACEMENT_CHECKLIST.md)
+
+
 ## 0.4.0 · intégration sur téléviseur
 
 Les observations de la RED en 0.3 distinguent les deux lignes Prime accessibles, les images désormais lisibles, la sélection du profil par Prime et les zéro lignes Netflix. La 0.4 ajoute la trace de lecture, le comptage facultatif des aperçus Netflix, l’attribution NBA Prime par événement, l’import français daté et le repli régional League Pass. Le fond de l’accueil remplit maintenant la fenêtre et suit le focus réel. La vérification des destinations et du cadrage physique sur RED, puis de la surface UHD sur TCL, reste ouverte. [Validation de la livraison](TESTING.md)
