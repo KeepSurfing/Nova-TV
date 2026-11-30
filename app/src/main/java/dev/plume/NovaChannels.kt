@@ -66,14 +66,20 @@ internal object ChannelBook {
             .put("name",c.name).put("routes",JSONArray(c.routes)).put("enabled",c.enabled).put("favorite",c.favorite).put("epg",c.guideId))
         return JSONObject().put("format","nova-tv-channels").put("version",1).put("channels",a).toString().also { require(it.toByteArray().size<=510000) }
     }
-    private val switches=setOf("tv_keys","tv_wrap","tv_zap_favs","tv_skip_missing")
+    private val switches get()=SettingsTransfer.tvSwitches
     fun backup(list:List<LiveChannel>,prefs:Map<String,*>):String {
-        val settings=JSONObject()
-        for(k in switches) settings.put(k,prefs[k] ?: (k=="tv_keys" || k=="tv_wrap"))
-        settings.put("tv_timeout",prefs["tv_timeout"] ?: 900)
-        return JSONObject(encode(list)).put("settings",settings).toString()
+        val values=mutableMapOf<String,Any>("tv_book" to encode(list))
+        for(k in switches) values[k]=prefs[k] ?: (k=="tv_keys" || k=="tv_wrap")
+        values["tv_timeout"]=prefs["tv_timeout"] ?: 900
+        return SettingsTransfer.encode(values).toString(Charsets.UTF_8)
     }
     fun restore(text:String):Pair<List<LiveChannel>,Map<String,Any>> {
+        require(text.length<=SettingsTransfer.TV_LIMIT)
+        if(SettingsTransfer.document(text).optString("format")=="plume-settings") {
+            val values=SettingsTransfer.decode(text.toByteArray())
+            return decode(values["tv_book"] as? String ?: throw IllegalArgumentException()) to
+                values.filterKeys { it in switches || it=="tv_timeout" }
+        }
         val channels=decode(text)
         val settings=JSONObject(text).optJSONObject("settings") ?: return channels to emptyMap()
         val controls=mutableMapOf<String,Any>()
@@ -86,13 +92,7 @@ internal object ChannelBook {
     }
     fun decode(text:String):List<LiveChannel> {
         require(text.length<=512_000)
-        var depth=0;var quoted=false;var escaped=false
-        for(ch in text) {
-            if(quoted) {if(escaped) escaped=false else if(ch=='\\') escaped=true else if(ch=='"') quoted=false}
-            else when(ch) {'"'->quoted=true;'{','['->{depth++;require(depth<=6)};'}',']'->{depth--;require(depth>=0)}}
-        }
-        require(depth==0 && !quoted)
-        val root=JSONObject(text)
+        val root=SettingsTransfer.document(text)
         require(root.getString("format")=="nova-tv-channels" && root.getInt("version")==1)
         val rows=root.getJSONArray("channels");require(rows.length()<=256)
         val edits=(0 until rows.length()).map { i->

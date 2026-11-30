@@ -32,8 +32,8 @@ class NovaLiveTest {
         assertEquals(26,ChannelBook.decode(ChannelBook.encode(restored-custom)).size)
         assertThrows(IllegalArgumentException::class.java){ChannelBook.encode(edited+custom.copy(id="user-other"))}
         assertThrows(IllegalArgumentException::class.java){ChannelBook.encode(defaultChannels+custom.copy(guideId="tf1"))}
-        assertThrows(IllegalArgumentException::class.java){ChannelBook.decode(archive.replace("\"version\":1","\"version\":99"))}
-        assertThrows(IllegalArgumentException::class.java){ChannelBook.restore(archive.replace("\"tv_timeout\":1500","\"tv_timeout\":0"))}
+        assertThrows(IllegalArgumentException::class.java){ChannelBook.restore(archive.replace("\"version\": 1","\"version\": 99"))}
+        assertThrows(IllegalArgumentException::class.java){ChannelBook.restore(archive.replace("\"tv_timeout\": 1500","\"tv_timeout\": 0"))}
         assertThrows(IllegalArgumentException::class.java){ChannelBook.encode(defaultChannels+custom.copy(routes=listOf("intent:arbitrary")))}
     }
     @Test fun numericInputUsesTheEditedCatalogueAndMonotonicDeadline(){

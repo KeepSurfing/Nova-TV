@@ -12,6 +12,7 @@ import java.io.IOException
 /** Version 1 transfers portable preferences only. Missing supported keys return to Plume defaults. */
 internal object SettingsTransfer {
     private const val LIMIT = 65_536
+    internal const val TV_LIMIT = 1_200_000
     private val choices = mapOf(
         "theme" to setOf("light", "dark", "wallpaper", "auto"),
         "glass_style" to setOf("off", "frosted", "clear"),
@@ -27,9 +28,10 @@ internal object SettingsTransfer {
         "wx_unit" to setOf("c", "f"),
     )
     // Backups record the source TV's apps and defaults so row_hidden keeps its meaning on another TV.
-    private val switches = setOf("glass", "colour_icons", "app_anim", "row_drop", "cw_colour", "geo_manual", "extras_moved", "all_apps_mobile")
+    internal val tvSwitches = setOf("tv_keys","tv_wrap","tv_zap_favs","tv_skip_missing")
+    private val switches = tvSwitches + setOf("glass", "colour_icons", "app_anim", "row_drop", "cw_colour", "geo_manual", "extras_moved", "all_apps_mobile")
     private val clockFormats = ClockFormat.entries.associateBy { it.key }
-    private val keys = choices.keys + switches + clockFormats.keys + setOf("order", "row_hidden", "row_extras", "row_apps", "cw_off", "row_name", "top_bar",
+    private val keys = choices.keys + switches + clockFormats.keys + setOf("tv_book", "tv_timeout", "order", "row_hidden", "row_extras", "row_apps", "cw_off", "row_name", "top_bar",
         "wp_every", "geo_city", "geo_lat", "geo_lon", "icon_pack")
     private val pkg = Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+")
 
@@ -56,6 +58,14 @@ internal object SettingsTransfer {
                     value
                 }
                 key in switches -> { require(value is Boolean) { "Invalid $key" }; value }
+                key == "tv_book" -> {
+                    require(value is String)
+                    ChannelBook.encode(ChannelBook.decode(value))
+                }
+                key == "tv_timeout" -> {
+                    require(value is Int && value in setOf(600,900,1200,1500))
+                    value
+                }
                 key == "icon_pack" -> { require(value is String && value.length <= 255 && pkg.matches(value)) { "Invalid $key" }; value }
                 key in clockFormats -> {
                     require(value is String && clockFormats.getValue(key).accepts(value)) { "Invalid $key" }
@@ -93,12 +103,10 @@ internal object SettingsTransfer {
         val settings = JSONObject()
         portable(all).forEach { (key, value) -> settings.put(key, if (value is Set<*>) JSONArray(value.toList()) else value) }
         return JSONObject().put("format", "plume-settings").put("version", 1).put("settings", settings)
-            .toString(2).toByteArray(Charsets.UTF_8).also { require(it.size <= LIMIT) { "Settings file is too large" } }
+            .toString(2).toByteArray(Charsets.UTF_8).also { require(it.size <= if(all.containsKey("tv_book")) TV_LIMIT else LIMIT) { "Settings file is too large" } }
     }
 
-    fun decode(bytes: ByteArray): Map<String, Any> {
-        require(bytes.size <= LIMIT) { "Settings file is too large" }
-        val text = bytes.toString(Charsets.UTF_8)
+    internal fun document(text:String):JSONObject {
         var depth = 0
         var quoted = false
         var escaped = false
@@ -116,8 +124,16 @@ internal object SettingsTransfer {
         val parser = JSONTokener(text)
         val root = parser.nextValue()
         require(root is JSONObject && parser.nextClean() == '\u0000') { "Invalid settings file" }
+        return root
+    }
+
+    fun decode(bytes: ByteArray): Map<String, Any> {
+        require(bytes.size <= TV_LIMIT) { "Settings file is too large" }
+        val text = bytes.toString(Charsets.UTF_8)
+        val root=document(text)
         require(root.opt("format") == "plume-settings" && root.opt("version") == 1) { "Unsupported settings file" }
         val settings = root.getJSONObject("settings")
+        require(bytes.size<=LIMIT || settings.has("tv_book"))
         val values = LinkedHashMap<String, Any?>().apply {
             for (key in settings.keys()) {
                 val value = settings.get(key)
@@ -137,7 +153,7 @@ internal object SettingsTransfer {
     }
 
     fun load(file: File): Map<String, Any> = AtomicFile(file).openRead().use { input ->
-        val bytes = ByteArray(LIMIT + 1)
+        val bytes = ByteArray(TV_LIMIT + 1)
         var size = 0
         while (size < bytes.size) {
             val count = input.read(bytes, size, bytes.size - size)

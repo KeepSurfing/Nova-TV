@@ -153,6 +153,14 @@ internal class NovaLive(val a:NovaHomeActivity) {
         val resolved=link?.let { handler(it,it.getPackage().orEmpty()) }==true
         var strategy=if(route=="TUNER") "tuner" else "page"
         var success=link!=null && resolved && a.launch(link)
+        var actualRoute=route
+        if(!success && route!="TUNER" && "TUNER" in c.routes) {
+            val native=candidate(c,"TUNER")
+            if(native!=null && handler(native,native.getPackage().orEmpty()) && a.launch(native)) {
+                success=true;strategy="tuner";actualRoute="TUNER"
+                toast(t("Ouverture de la chaîne TNT","Opening the tuner channel"))
+            }
+        }
         if(!success && out==TvOutlet.MOLOTOV) {
             val section=Intent(Intent.ACTION_VIEW,Uri.parse("https://www.molotov.tv/regarder-tv-direct")).setPackage(pkg)
             if(handler(section,pkg)) {
@@ -169,7 +177,7 @@ internal class NovaLive(val a:NovaHomeActivity) {
             }
         }
         if(success) prefs.edit().putString("tv_opened",c.id).apply() else strategy="missing"
-        attempt=TvAttempt(c.id,route,strategy,resolved,success,System.currentTimeMillis())
+        attempt=TvAttempt(c.id,actualRoute,strategy,resolved,success,System.currentTimeMillis())
         if(!success) {
             val actions=mutableListOf<Pair<String,()->Unit>>()
             for(alt in c.routes.filter { it!=route && available(c,it) }) actions+=routeName(alt) to { open(c,alt) }
@@ -300,7 +308,7 @@ internal class NovaLive(val a:NovaHomeActivity) {
                 main.post {if(!a.isDestroyed) toast(if(ok)t("Catalogue exporté","Catalogue exported") else t("Échec de l’export","Export failed"))}
             }
         } else if(code==96) worker.execute {
-            val parsed=runCatching { a.contentResolver.openInputStream(uri)!!.use { ChannelBook.restore(boundedTvBytes(it,512000).toString(Charsets.UTF_8)) } }.getOrNull()
+            val parsed=runCatching { a.contentResolver.openInputStream(uri)!!.use { ChannelBook.restore(boundedTvBytes(it,SettingsTransfer.TV_LIMIT).toString(Charsets.UTF_8)) } }.getOrNull()
             main.post {if(!a.isDestroyed) {
                 if(parsed==null) toast(t("Catalogue invalide","Invalid catalogue"))
                 else a.menu(t("Importer le catalogue ?","Import catalogue?"),t("Remplacer les chaînes, numéros et favoris.","Replace channels, numbers and favorites."),listOf(t("Annuler","Cancel") to {},t("Importer","Import") to {val editor=prefs.edit().putString("tv_book",ChannelBook.encode(parsed.first)); for((k,v) in parsed.second) if(v is Boolean) editor.putBoolean(k,v) else editor.putInt(k,v as Int);editor.apply();cancelNumber();refreshMappings();group=0;a.draw(false)}))
