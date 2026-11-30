@@ -28,6 +28,7 @@ class NovaHomeActivity : Activity() {
     private lateinit var host: FrameLayout
     internal lateinit var ui: NovaStage
     internal var page = "home"
+    internal val live by lazy { NovaLive(this) }
     internal val nba by lazy { NovaNbaController(this) }
     internal var lastMediaOriginal:String?=null
     internal var backdropInfo:BackdropInfo?=null
@@ -73,7 +74,8 @@ class NovaHomeActivity : Activity() {
     private var active = false
     private var interruptedArtwork = false
     private var ticket = 0
-    private var dialog: Dialog? = null
+    internal var dialog: Dialog? = null
+        private set
     private var dialogReturn: String? = null
     private fun focusedKey() = if (::ui.isInitialized) ui.findFocus()?.tag as? String else null
     private val refresh = Runnable { read() }
@@ -94,6 +96,7 @@ class NovaHomeActivity : Activity() {
         nba.filter = state?.getString("nbaFilter") ?: "all"
         libraryFilter = state?.getString("libraryFilter") ?: "all"
         libraryQuery = state?.getString("libraryQuery").orEmpty()
+        live.selected=state?.getString("tv_selected") ?: prefs.getString("tv_requested","tf1") ?: "tf1";live.group=state?.getInt("tv_group") ?: 0;live.filter=state?.getBoolean("tv_filter") ?: false
         scenarioFrom(intent)
         host = FrameLayout(this).apply { setBackgroundColor(NovaDesign.obsidian) }
         setContentView(host)
@@ -118,6 +121,7 @@ class NovaHomeActivity : Activity() {
     }
     override fun onResume() {
         super.onResume(); packagesDirty=true; active = true; if (page=="nba") nba.enter()
+        if(page.startsWith("tv")) live.start()
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED)
             addAction(Intent.ACTION_PACKAGE_REPLACED); addAction(Intent.ACTION_PACKAGE_CHANGED); addDataScheme("package")
@@ -194,20 +198,24 @@ class NovaHomeActivity : Activity() {
         }
     }
     override fun onPause() {
-        active = false; probeSignal?.cancel(); main.removeCallbacks(lateRefresh); nba.stop(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
+        active = false; live.pause(); probeSignal?.cancel(); main.removeCallbacks(lateRefresh); nba.stop(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
         interruptedArtwork=art.cancelPending()
         contentResolver.unregisterContentObserver(observer); unregisterReceiver(packages)
         connectivity.unregisterNetworkCallback(networkCallback)
         super.onPause()
     }
-    override fun onDestroy() { dialog?.dismiss(); main.removeCallbacksAndMessages(null); nba.close(); art.close(); io.shutdownNow(); super.onDestroy() }
+    override fun onDestroy() { dialog?.dismiss(); main.removeCallbacksAndMessages(null); nba.close(); live.close(); art.close(); io.shutdownNow(); super.onDestroy() }
     override fun onSaveInstanceState(out: Bundle) {
         out.putString("series",selected?.let { p -> p.seriesId?.let { p.pkg+"/"+it } }); out.putString("artPackage",artPackage); out.putString("nbaDay",nba.day.toString()); out.putString("nbaFilter",nba.filter)
+        out.putString("tv_selected",live.selected);out.putInt("tv_group",live.group);out.putBoolean("tv_filter",live.filter)
         out.putString("libraryFilter",libraryFilter); out.putString("libraryQuery",libraryQuery)
         super.onSaveInstanceState(out); out.putString("page",page); out.putString("selected",selected?.stableKey ?: selectedKey)
         out.putString("focus",focusedKey() ?: focusKey); out.putString("home",homeKey)
     }
     internal fun go(next: String) {
+        if(next!=page) { live.cancelNumber();if(page=="tv:remote"){live.recording=false;live.events.clear()} }
+        if(page.startsWith("tv") && !next.startsWith("tv")) live.pause()
+        if(next.startsWith("tv") && !page.startsWith("tv") && active) live.start()
         if(page=="diag:watch" && page!=next) probeSignal?.cancel()
         if (page == "home") homeKey = focusedKey() ?: homeKey
         if (page == "nba" && next != "nba") nba.stop()
@@ -228,8 +236,9 @@ class NovaHomeActivity : Activity() {
         when(page) {
             "home" -> NovaHomePage(this).also { homePage=it }.show()
             "nba" -> NovaNbaHub(this).also { nbaView=it }.show()
-            else -> if(page.startsWith("diag:")) NovaDiagnostics(this).show() else NovaPanels(this).show()
+            else -> if(page.startsWith("tv")) NovaLivePage(this).show() else if(page.startsWith("diag:")) NovaDiagnostics(this).show() else NovaPanels(this).show()
         }
+        live.restoreBanner()
     }
     internal fun orderedApps(): List<NovaApp> {
         val order=prefs.getString("library_order","").orEmpty().split('|').withIndex().associate { it.value to it.index }
@@ -264,6 +273,7 @@ class NovaHomeActivity : Activity() {
     override fun onActivityResult(request: Int,result: Int,data: Intent?) {
         super.onActivityResult(request,result,data)
         val uri=data?.data?.takeIf { result == RESULT_OK && it.scheme == "content" } ?: return
+        if(request in 94..96) { live.document(request,uri);return }
         if(request == 82) { nba.importMapping(uri); return }
         val pkg = artPackage ?: return
         if(request == 81) try {
@@ -358,9 +368,13 @@ class NovaHomeActivity : Activity() {
     override fun onRequestPermissionsResult(code: Int,permissions: Array<out String>,results: IntArray) {
         super.onRequestPermissionsResult(code,permissions,results); read()
     }
+    override fun dispatchKeyEvent(event:KeyEvent):Boolean {
+        if(active && ::ui.isInitialized && dialog==null && live.key(event)) return true
+        return super.dispatchKeyEvent(event)
+    }
     @Deprecated("Remote Back")
     override fun onBackPressed() {
-        if(page.startsWith("diag:")) go("settings") else if (page != "home") go("home") else if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+        if(page in setOf("tv:pad","tv:guide","tv:manage")) go("tv") else if(page in setOf("tv:status","tv:remote","tv:settings")) go("settings") else if(page.startsWith("diag:")) go("settings") else if (page != "home") go("home") else if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             ui.findViewWithTag<View>("hero")?.requestFocus() ?: ui.findViewWithTag<View>("all")?.requestFocus()
         } else super.onBackPressed()
     }

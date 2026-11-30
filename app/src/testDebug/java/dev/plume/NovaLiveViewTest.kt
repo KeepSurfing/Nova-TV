@@ -1,0 +1,99 @@
+package dev.plume
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.*
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import android.view.KeyEvent
+import android.view.View
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk=[34],qualifiers="fr-w960dp-h540dp-land-television-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class NovaLiveViewTest {
+    private fun render(width:Int,height:Int,block:(NovaHomeActivity,(String)->Unit)->Unit) {
+        RuntimeEnvironment.getApplication().getSharedPreferences("nova.v1",Context.MODE_PRIVATE)
+            .edit().clear().putBoolean("reduced",true).commit()
+        val ctrl=Robolectric.buildActivity(NovaHomeActivity::class.java).setup()
+        try {
+            val a=ctrl.get()
+            val end=System.nanoTime()+TimeUnit.SECONDS.toNanos(15)
+            while(System.nanoTime()<end) {
+                shadowOf(Looper.getMainLooper()).idle()
+                if(a.loaded && a.ui.width==width) break
+                Thread.sleep(15)
+            }
+            fun exact(n:Int)=View.MeasureSpec.makeMeasureSpec(n,View.MeasureSpec.EXACTLY)
+            fun snap(name:String){
+                val stage=a.ui
+                stage.measure(exact(width),exact(height));stage.layout(0,0,width,height)
+                assertEquals(width,stage.width);assertEquals(height,stage.height)
+                val bmp=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
+                val canvas=Canvas(bmp);stage.draw(canvas)
+                a.dialog?.takeIf { it.isShowing && !name.startsWith("number-") }?.let { d->
+                    val v=d.window!!.decorView
+                    v.measure(exact(stage.px(680)),View.MeasureSpec.makeMeasureSpec(height-stage.px(80),View.MeasureSpec.AT_MOST))
+                    val h=v.measuredHeight;v.layout(0,0,stage.px(680),h)
+                    canvas.drawColor(0x66000000);canvas.save();canvas.translate((width-v.width)/2f,(height-h)/2f);v.draw(canvas);canvas.restore()
+                }
+                val folder=File("build/reports/nova-live-views").apply {mkdirs()}
+                File(folder,name+".png").outputStream().use {assertTrue(bmp.compress(Bitmap.CompressFormat.PNG,100,it))}
+                bmp.recycle()
+            }
+            a.go("tv");block(a,::snap)
+        }finally{ctrl.pause().stop().destroy()}
+    }
+
+    @Test fun fullHdGridGuideRemoteAndProviderStates()=render(1920,1080){a,snap->
+        val live=a.live
+        fun close(){a.dialog?.dismiss();shadowOf(Looper.getMainLooper()).idle()}
+        fun click(key:String){assertTrue(a.ui.findViewWithTag<View>(key).performClick())}
+        live.replace(defaultChannels.map {if(it.number in listOf(1,15,21)) it.copy(favorite=true) else it}+
+            LiveChannel("user-gallery",110,"Chaîne locale",listOf("TUNER"),guideId=""))
+        a.draw(false)
+        snap("tv-home")
+        click("tv:next");assertTrue(a.ui.findViewWithTag<View>("station:lci").requestFocus());assertEquals("lci",live.selected)
+        snap("tv-all");click("tv:next");snap("tv-all-final");click("tv:next")
+        click("tv:favorites");snap("favorites")
+        assertTrue(a.ui.findViewWithTag<View>("station:lci").performLongClick());snap("details");close()
+        click("tv:favorites");click("tv:manage");snap("manage")
+        a.go("tv:guide");snap("guide");click("guide:next");assertTrue(live.guideTime>0);click("guide:now")
+        a.go("tv:pad");snap("pad");click("digit:1");assertEquals("1",live.pending);snap("number-1")
+        click("digit:5");assertEquals("lci",live.attempt?.id);snap("number-15");close()
+        click("digit:1");click("digit:1");click("digit:0");assertEquals("user-gallery",live.attempt?.id);snap("number-110");close()
+        assertFalse(a.prefs.contains("tv_requested"))
+        a.go("tv:remote");snap("remote-settings");live.recording=true
+        for(k in listOf(KeyEvent.KEYCODE_NUMPAD_1,KeyEvent.KEYCODE_CHANNEL_UP,KeyEvent.KEYCODE_CHANNEL_DOWN))
+            for(action in listOf(KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP)) live.key(KeyEvent(action,k))
+        snap("remote-test");assertEquals(6,live.events.size)
+        a.prefs.edit().putBoolean("demo",false).commit();a.go("tv:guide");snap("guide-empty")
+        live.open(defaultChannels[5]);assertEquals("missing",live.attempt?.strategy);snap("missing");close()
+        val pkg=TvOutlet.TF1.pkg!!;val app=ApplicationInfo().apply {packageName=pkg;enabled=true}
+        val act=ActivityInfo().apply {packageName=pkg;name=pkg+".Tv";applicationInfo=app;exported=true;enabled=true}
+        val pm=shadowOf(a.packageManager)
+        pm.installPackage(PackageInfo().apply {packageName=pkg;applicationInfo=app;activities=arrayOf(act)})
+        pm.addResolveInfoForIntent(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER).setPackage(pkg),ResolveInfo().apply {activityInfo=act;isDefault=true})
+        live.open(defaultChannels.first());assertEquals("app",live.attempt?.strategy);assertTrue(live.attempt!!.opened)
+        assertFalse(a.prefs.contains("tv_confirmed"));a.go("tv:status");snap("fallback")
+    }
+    @Test @Config(qualifiers="fr-w1920dp-h1080dp-land-television-xhdpi")
+    fun uhdUsesNativeWindowAndKeepsFocusedCardInsideIt()=render(3840,2160){a,snap->
+        assertEquals(3840,a.window.decorView.width);assertTrue(a.ui.findViewWithTag<View>("station:gulli").requestFocus())
+        snap("tv-3840x2160")
+        val focused=a.ui.findFocus();assertTrue(focused.right<a.ui.width && focused.bottom<a.ui.height)
+        a.go("tv:guide");snap("guide-3840x2160")
+    }
+}

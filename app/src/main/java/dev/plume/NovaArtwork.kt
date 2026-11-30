@@ -36,7 +36,7 @@ internal fun artHost(url: URL): Boolean = url.protocol=="https" && url.userInfo=
     url.host.isNotEmpty() && !url.host.endsWith(".local",true) && !url.host.trimEnd('.').equals("localhost",true)
 
 /** Check the actual connected peer before the TLS handshake carries any artwork request. */
-private class PublicTls(private val delegate: SSLSocketFactory): SSLSocketFactory() {
+internal class PublicTls(private val delegate: SSLSocketFactory): SSLSocketFactory() {
     override fun getDefaultCipherSuites()=delegate.defaultCipherSuites
     override fun getSupportedCipherSuites()=delegate.supportedCipherSuites
     override fun createSocket(s: Socket,host: String,port: Int,auto: Boolean): Socket {

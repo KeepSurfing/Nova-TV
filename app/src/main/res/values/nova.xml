@@ -61,4 +61,5 @@
     <string name="n_stock">Ouvrir un autre écran d’accueil</string>
     <string name="n_default_home">Choisir l’accueil par défaut</string>
     <string name="n_system">Réglages du téléviseur</string>
+    <string name="n_tv">TV</string>
 </resources>

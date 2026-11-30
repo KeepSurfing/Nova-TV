@@ -160,7 +160,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
         collect()
         u.setBackgroundColor(NovaDesign.obsidian);val rows=mutableListOf<List<View>>();rows+=novaHeader(a)
         u.place(u,u.label("Diagnostics",62,NovaDesign.pearl,"sans-serif-light"),76,139,760,78)
-        val device="NOVA 0.4.0  ·  Android ${Build.VERSION.RELEASE}"+(if(NovaDemo.available) "  ·  "+Build.MODEL else "")+if(a.demo) "  ·  "+t("Démo","Demo") else ""
+        val device="NOVA 0.5.0  ·  Android ${Build.VERSION.RELEASE}"+(if(NovaDemo.available) "  ·  "+Build.MODEL else "")+if(a.demo) "  ·  "+t("Démo","Demo") else ""
         u.place(u,u.label(device,23,NovaDesign.muted),77,222,1750,40)
         val tabs=labels.mapIndexed { i,(key,label)->u.button(label,"diag:"+key,primary=key==section,lift=false) { a.go("diag:"+key) }.also {
             u.place(u,it,76+i*296,285,282,60)
@@ -179,11 +179,15 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
             if(!a.online && !a.demo) actions+=t("Autoriser les images","Allow images") to { a.artConsent() }
             actions+=t("Réessayer les images","Retry artwork") to { a.retryArt() }
         }
+        if(section=="watch") {
+            actions+=t("Télévision","Television") to {a.go("tv:status")}
+            actions+=t("Télécommande","Remote control") to {a.go("tv:remote")}
+        }
         actions+=t("Copier ce rapport","Copy this report") to {
             val report=device+"\n"+lines.joinToString("\n") { it.first+"   "+it.second }
             a.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("NOVA",report))
         }
-        rows+=actions.mapIndexed { i,(label,fn)->u.button(label,"diag-action:$i",lift=false,click=fn).also { u.place(u,it,76+i*350,366,330,53) } }
+        rows+=actions.mapIndexed { i,(label,fn)->u.button(label,"diag-action:$i",lift=false,click=fn).also { u.place(u,it,76+i*(1768/actions.size).coerceAtMost(350),366,(1768/actions.size).coerceAtMost(350)-16,53) } }
         val panel=LinearLayout(a).apply { orientation=LinearLayout.VERTICAL }
         val scroll=ScrollView(a).apply { isFocusable=false; addView(panel) }
         u.place(u,scroll,76,450,1768,578)

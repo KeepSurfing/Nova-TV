@@ -100,6 +100,8 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
             row(key,t(label),t(if(v) R.string.nova_enabled else R.string.nova_disabled)) { prefs.edit().putBoolean(key,!v).apply(); after() }
         }
         row("diagnostics","Diagnostics") { a.go("diag:watch") }
+        row("television",a.words("Télévision","Television"),"NOVA Live") { a.go("tv:settings") }
+        row("remote",a.words("Télécommande","Remote control")) { a.go("tv:remote") }
         row("language",t(R.string.n_language),if(prefs.getString("language","fr")=="en") "English" else "Français") {
             a.menu(t(R.string.n_language),"",listOf("Français" to { prefs.edit().putString("language","fr").apply(); a.recreate() },
                 "English" to { prefs.edit().putString("language","en").apply(); a.recreate() }))

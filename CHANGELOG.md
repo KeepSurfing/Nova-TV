@@ -14,6 +14,13 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.5.0
+- Open **TV** to browse and manage French television channels.
+- Enter up to three digits or use the number pad.
+- Press the channel keys to move between configured destinations.
+- Import a programme guide and read available tuner schedules.
+- Test the remote control in Settings.
+
 ## 0.4.0
 
 - See full-screen artwork while you select a movie or an episode.

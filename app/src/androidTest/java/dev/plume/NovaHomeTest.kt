@@ -47,6 +47,15 @@ class NovaHomeTest : Instrumentation() {
             runOnMainSync { requireNotNull(home.currentFocus).performLongClick() }; snap("context-menu")
             sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             for(page in listOf("apps","settings","nba")) { runOnMainSync { home.go(page) }; snap(page) }
+            runOnMainSync { home.go("tv") };snap("tv-catalogue")
+            sendKeyDownUpSync(KeyEvent.KEYCODE_1)
+            await { home.live.pending=="1" }
+            sendKeyDownUpSync(KeyEvent.KEYCODE_5)
+            await { home.live.attempt?.id=="lci" }
+            sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            for(page in listOf("tv:pad","tv:guide","tv:remote")) {
+                runOnMainSync {home.go(page)};snap(page.replace(':','-'))
+            }
             for(mode in listOf("empty","missing","offline","denied")) {
                 runOnMainSync { home.toggleDemo(mode) }; await { home.loaded }; snap(mode)
             }

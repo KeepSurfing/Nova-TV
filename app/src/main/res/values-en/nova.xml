@@ -61,4 +61,5 @@
     <string name="n_stock">Open another home screen</string>
     <string name="n_default_home">Choose default home</string>
     <string name="n_system">TV system settings</string>
+    <string name="n_tv">TV</string>
 </resources>

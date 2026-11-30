@@ -219,9 +219,9 @@ internal fun novaHeader(a: NovaHomeActivity): List<View> {
     val word=u.label("NOVA",38,NovaDesign.pearl,"sans-serif-medium").apply { letterSpacing=.20f }
     u.place(u,word,edge+53,41,173,54)
     var x=320
-    val entries=listOf(Triple("home",R.string.n_home,142),Triple("nba",R.string.n_nba,113),Triple("apps",R.string.n_apps,198),Triple("settings",R.string.n_settings,161))
+    val entries=listOf(Triple("home",R.string.n_home,142),Triple("tv",R.string.n_tv,83),Triple("nba",R.string.n_nba,113),Triple("apps",R.string.n_apps,198),Triple("settings",R.string.n_settings,161))
     for ((key,res,w) in entries) {
-        val active=key==a.page
+        val active=key==a.page || key=="tv" && a.page.startsWith("tv:")
         val b=u.label(a.getString(res),26,if(active) NovaDesign.pearl else NovaDesign.muted,if(active) "sans-serif-medium" else "sans-serif").apply {
             gravity=Gravity.CENTER
             if (active) background=u.shape(0x383C4653,12)
