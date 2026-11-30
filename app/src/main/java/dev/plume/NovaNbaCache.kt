@@ -34,7 +34,7 @@ internal class SportsCache(private val root: File): SportsSource {
         signal.setOnCancelListener { conn.disconnect() }
         try {
             conn.instanceFollowRedirects=false; conn.useCaches=false; conn.connectTimeout=4000; conn.readTimeout=5000
-            conn.setRequestProperty("User-Agent","NOVA-TV/0.3")
+            conn.setRequestProperty("User-Agent","NOVA-TV/0.4")
             old?.etag?.takeIf(String::isNotEmpty)?.let { conn.setRequestProperty("If-None-Match",it) }
             old?.modified?.takeIf(String::isNotEmpty)?.let { conn.setRequestProperty("If-Modified-Since",it) }
             val code=conn.responseCode

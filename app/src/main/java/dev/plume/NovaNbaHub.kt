@@ -189,19 +189,32 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
             val secondary=p.clock.ifEmpty { format("EEE d MMM",g.start) }
             if(time.text!=secondary) time.text=secondary
             val offers=n.broadcasts(g)
-            val label=broadcastNames(offers)
+            val label=if(offers.isEmpty() && passAlternative(g)!=null) t("League Pass · Abonnement requis","League Pass · Subscription required") else broadcastNames(offers)
             if(network.text!=label) network.text=label
+            val targets=options(g)
+            val choice=liveChoice(targets,a.prefs.getString("nba_preferred",null))
             val cta=when {
-                g.state!=GameState.LIVE || stale || offers.isEmpty() -> t("Détails  ›","Details  ›")
-                offers.size>1 -> t("Choisir le diffuseur  ›","Choose broadcaster  ›")
-                offers.first().event!=null -> t("Regarder en direct  ›","Watch live  ›")
-                else -> t("Ouvrir le diffuseur  ›","Open broadcaster  ›")
+                g.state!=GameState.LIVE || stale -> t("Détails  ›","Details  ›")
+                choice==null -> t("Choisir  ›","Choose  ›")
+                choice.event!=null || choice.liveChannel!=null -> t("Regarder  ›","Watch  ›")
+                choice.section!=null -> t("Rubrique sport  ›","Sports section  ›")
+                else -> t("Ouvrir l’application  ›","Open app  ›")
             }
             if(action.text!=cta) action.text=cta
             box.contentDescription=listOf(g.away.name,g.home.name,badge,p.center,secondary,label,cta).joinToString(", ")
         }
     }
-    private fun broadcastNames(b: List<Broadcast>)=b.joinToString("  /  ") { if(it.service==NbaService.BEIN && it.channel!=null) it.channel+" · CANAL+" else it.channel ?: it.service.label }.ifEmpty { t("Diffuseur à confirmer","Broadcaster unconfirmed") }
+    private fun offerName(b:Broadcast)=when {
+        b.service==NbaService.BEIN && b.channel!=null -> b.channel+" · CANAL+"
+        b.access==AccessKind.PRIME_INCLUDED -> t("Prime Video · Inclus avec Prime","Prime Video · Included with Prime")
+        b.service==NbaService.PRIME -> t("Prime Video · Offre à vérifier","Prime Video · Check subscription")
+        else -> b.channel ?: b.service.label
+    }
+    private fun broadcastNames(b:List<Broadcast>)=b.joinToString("  /  ",transform=::offerName).ifEmpty { t("Diffuseur non identifié","Broadcaster unidentified") }
+    private fun options(g:NbaGame):List<Broadcast> {
+        val confirmed=n.broadcasts(g)
+        return if(confirmed.all { it.service==NbaService.PASS }) confirmed+listOfNotNull(passAlternative(g)) else confirmed
+    }
     private fun guideConsent() {
         a.menu("TV Sports",t("Synchroniser le calendrier NBA des diffusions françaises toutes les six heures lorsque NBA est ouvert.",
             "Sync the French NBA broadcast calendar every six hours while NBA is open."),listOf(t("Activer","Enable") to {
@@ -223,27 +236,40 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
             a.getString(R.string.n_close) to {}))
     }
     private fun open(g: NbaGame) {
-        val offers=n.broadcasts(g)
-        val exact=offers.singleOrNull()?.takeIf { it.event!=null || it.liveChannel!=null }
-        if(g.state==GameState.LIVE && !n.board.stale && exact!=null) launch(g,exact) else details(g)
+        if(g.state!=GameState.LIVE || n.board.stale) { details(g);return }
+        val targets=options(g)
+        val direct=liveChoice(targets,a.prefs.getString("nba_preferred",null))
+        if(direct!=null) launch(g,direct) else if(targets.isNotEmpty())
+            a.menu(t("Choisir le diffuseur","Choose broadcaster"),"",targets.map { offer->offerName(offer) to { launch(g,offer) } })
+        else details(g)
     }
     private fun launch(g: NbaGame,b: Broadcast) {
         if(a.demo) { a.menu(b.service.label,t("Simulation de diffusion","Simulated viewing option"),listOf(a.getString(R.string.n_close) to {})); return }
         val pkg=b.service.pkg
-        val app=a.apps.find { it.pkg==pkg && it.component!=null }
-        if(app==null) { a.message(R.string.n_unavailable); return }
         if(!n.board.stale) for(url in b.links(g.state)) {
             val intent=Intent(Intent.ACTION_VIEW,Uri.parse(url)).setPackage(pkg)
-            if(intent.resolveActivity(a.packageManager)!=null && a.launch(intent)) return
+            if(intent.resolveActivity(a.packageManager)?.packageName==pkg && a.launch(intent)) return
+        }
+        val pm=a.packageManager
+        if(pm.getLeanbackLaunchIntentForPackage(pkg)==null && pm.getLaunchIntentForPackage(pkg)==null) {
+            if(b.service==NbaService.NBA) {
+                val store=Intent(Intent.ACTION_VIEW,Uri.parse("market://details?id="+pkg)).setPackage("com.android.vending")
+                a.menu("NBA",t("L’application NBA est indisponible sur cet appareil.","The NBA app is unavailable on this device."),
+                    listOfNotNull(if(store.resolveActivity(a.packageManager)!=null) t("Voir sur Google Play","View on Google Play") to { if(!a.launch(store)) a.message(R.string.n_unavailable) } else null,
+                        a.getString(R.string.n_close) to {}))
+            } else a.message(R.string.n_unavailable)
+            return
         }
         android.widget.Toast.makeText(a,t("Ouverture de l’application officielle","Opening the official app"),android.widget.Toast.LENGTH_SHORT).show(); a.launchApp(pkg)
     }
     fun details(g: NbaGame) {
         val b=n.broadcasts(g); val p=gameText(g,n.options,n.zone,fr)
         val body=listOfNotNull(format("EEEE d MMMM · HH:mm",g.start),g.venue,if(n.board.stale) t("Données en cache","Cached data") else p.status,
-            if(g.state==GameState.LIVE || g.state==GameState.FINAL) p.center+"  "+p.clock else null,broadcastNames(b),if(b.any { official(it.source,setOf("tv-sports.fr","www.tv-sports.fr")) }) "Guide · TV Sports" else null).joinToString("\n")
+            if(g.state==GameState.LIVE || g.state==GameState.FINAL) p.center+"  "+p.clock else null,broadcastNames(b),
+            if(b.isEmpty() && passAlternative(g)!=null) t("NBA League Pass · France · Abonnement requis","NBA League Pass · France · Subscription required") else null,
+            if(b.any { it.evidence==Evidence.GLOBAL_PACKAGE }) t("Sélection mondiale Prime · France","Global Prime package · France") else null,if(b.any { official(it.source,setOf("tv-sports.fr","www.tv-sports.fr")) }) "Guide · TV Sports" else null).joinToString("\n")
         val actions=mutableListOf<Pair<String,()->Unit>>()
-        for(offer in b) {
+        for(offer in options(g)) {
             val label=when {
                 !n.board.stale && g.state==GameState.LIVE && offer.event!=null -> t("Ouvrir le match","Open event")
                 !n.board.stale && g.state==GameState.LIVE && offer.liveChannel!=null -> t("Ouvrir la chaîne","Open channel")
@@ -252,9 +278,6 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
                 else -> t("Ouvrir l’application","Open app")
             }
             actions+=("$label · "+(if(offer.service==NbaService.BEIN) "CANAL+" else offer.service.label)) to { launch(g,offer) }
-        }
-        if(b.isEmpty()) NbaService.entries.filter { it.name in n.services }.distinctBy { it.pkg }.forEach { svc ->
-            actions+=(t("Raccourci appli · ","App shortcut · ")+ (a.apps.find { it.pkg==svc.pkg }?.label ?: svc.label)) to { a.launchApp(svc.pkg) }
         }
         actions+=a.getString(R.string.n_close) to {}
         a.menu(g.away.name+"  /  "+g.home.name,body,actions)
@@ -269,6 +292,13 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
         toggle("nba_final",t("Résultats finaux","Final scores"))
         toggle("nba_protect",t("Anti-spoiler intégral","Full spoiler protection"))
         toggle("nba_night",t("Nuit NBA · jusqu’à 08 h","NBA night · until 08:00"))
+        val pref=t("Ouverture en direct","Live opening preference")
+        actions+=pref to { a.menu(pref,"",(listOf("" to t("Choisir en cas de conflit","Ask when several options exist"))+
+            NbaService.entries.map { it.name to it.label }).map { (id,label)->
+            (label+if(id==a.prefs.getString("nba_preferred","")) "  ✓" else "") to {
+                a.prefs.edit().putString("nba_preferred",id).apply();a.draw()
+            }
+        }) }
         actions+=t("Mes équipes","My teams") to { teamPicker() }
         actions+=t("Mes diffuseurs","My services") to { servicePicker() }
         actions+=t("Importer une grille France","Import French listings") to { a.pickDocument(null) }

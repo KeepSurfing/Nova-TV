@@ -167,6 +167,22 @@ class NovaViewTest {
             settle { a.loaded && a.ui.width>0 && a.feed.items.size==3 }
             waitHero()
             a.ui.findViewWithTag<View>("hero").requestFocus(); snap("home")
+            a.rawBackdrop=true;a.draw()
+            a.ui.findViewWithTag<View>("hero").requestFocus();waitHero();snap("v4-raw-home")
+            write(a.ui.getChildAt(0),"v4-raw-layer")
+            write(a.ui.findViewWithTag<View>("art:"+a.selected!!.stableKey),"v4-card-art")
+            a.rawBackdrop=false
+            for(preset in listOf("light","balanced","strong")) {
+                a.prefs.edit().putString("cinema_dim",preset).apply();a.draw()
+                a.ui.findViewWithTag<View>("hero").requestFocus();waitHero();snap("v4-"+preset)
+                if(preset=="balanced") {
+                    val result=Bitmap.createBitmap(a.ui.width,a.ui.height,Bitmap.Config.ARGB_8888)
+                    val c=Canvas(result)
+                    (0..2).forEach { a.ui.getChildAt(it).draw(c) }
+                    File(out,"v4-composited-layer.png").outputStream().use { result.compress(Bitmap.CompressFormat.PNG,100,it) };result.recycle()
+                }
+            }
+            a.prefs.edit().remove("cinema_dim").apply();a.draw()
             val keys=a.feed.items.map { "card:"+it.stableKey }
             keys.forEachIndexed { i,key ->
                 val v=a.ui.findViewWithTag<View>(key)
@@ -185,6 +201,18 @@ class NovaViewTest {
             for((i,pkg) in preferredPackages.withIndex()) {
                 assertTrue(a.ui.findViewWithTag<View>("dock:"+pkg).requestFocus()); snap("dock-"+i)
             }
+            assertNull((a.ui.getChildAt(0) as ImageView).tag)
+            a.ui.findViewWithTag<View>("nav:home").requestFocus();snap("v4-nav-neutral")
+            a.ui.findViewWithTag<View>("card:"+a.selected!!.stableKey).requestFocus();waitHero()
+            a.ui.findViewWithTag<View>("details").requestFocus();waitHero()
+            for(mode in listOf("last","wall")) {
+                a.prefs.edit().putString("cinema_behavior",mode).apply();a.draw()
+                a.ui.findViewWithTag<View>("card:"+a.selected!!.stableKey).requestFocus()
+                if(mode=="last") waitHero() else assertNull(a.ui.getChildAt(0).tag)
+                a.ui.findViewWithTag<View>("all").requestFocus()
+                if(mode=="last") waitHero() else assertNull(a.ui.getChildAt(0).tag)
+            }
+            a.prefs.edit().remove("cinema_behavior").apply()
             a.go("apps"); snap("apps")
             val missing=a.ui.findViewWithTag<View>("app:demo.studio"); missing.requestFocus(); snap("apps-fallback")
             missing.performLongClick(); val appMenu=ShadowDialog.getLatestDialog()
@@ -225,11 +253,11 @@ class NovaViewTest {
             a.ui.findViewWithTag<View>("card:"+next.stableKey).requestFocus(); waitHero(); snap("next-episode")
             for (mode in listOf("empty","denied","missing","offline","long","slow","invalid")) {
                 a.toggleDemo(mode); settle { a.loaded }
-                if (mode!="missing" && a.selected!=null) waitHero()
+                if (mode!="missing" && a.selected!=null) { a.ui.findViewWithTag<View>("hero").requestFocus(); waitHero() }
                 snap(mode)
             }
             a.prefs.edit().putBoolean("glass",true).commit()
-            a.toggleDemo("cinema"); settle { a.loaded }; waitHero(); snap("glass")
+            a.toggleDemo("cinema"); settle { a.loaded }; a.ui.findViewWithTag<View>("hero").requestFocus(); waitHero(); snap("glass")
             val originals=a.feed.items
             val many=(0 until 12).map { i->originals[i%3].copy(contentId="gallery-$i",rowId=i.toString()) }
             a.feed=NovaFeed(many); a.selected=many.first()
@@ -258,9 +286,21 @@ class NovaViewTest {
                 "watch:"+prime.pkg to 1,"eligible:"+prime.pkg to 1,"retained:"+prime.pkg to 1,"type:0" to 3))
             a.selected=prime
             a.prefs.edit().remove("visible_cards").remove("clock_size").apply()
-            a.focusKey=null; a.draw(false); waitHero()
+            a.focusKey=null; a.draw(false); a.ui.findViewWithTag<View>("hero").requestFocus(); waitHero()
             settle { a.ui.findViewWithTag<ImageView>("art:"+prime.stableKey)?.drawable is BitmapDrawable }
             snap("publisher-fixture")
+            val art=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size)
+            val crop=Bitmap.createBitmap(art,(art.width-art.height/2)/2,0,art.height/2,art.height)
+            val portrait=java.io.ByteArrayOutputStream().use { stream->crop.compress(Bitmap.CompressFormat.PNG,100,stream);stream.toByteArray() }
+            crop.recycle();art.recycle()
+            val tall=prime.copy(contentId="portrait",thumbnail=null,poster="content://android.media.tv/nova-portrait")
+            shadowOf(a.contentResolver).registerInputStreamSupplier(android.net.Uri.parse(tall.poster)) { portrait.inputStream() }
+            a.feed=NovaFeed(listOf(tall));a.selected=tall;a.draw(false);a.ui.findViewWithTag<View>("hero").requestFocus()
+            waitHero();snap("v4-portrait-home")
+            a.feed=NovaFeed(listOf(prime)+originals.drop(1));a.selected=prime;a.draw(false);a.ui.findViewWithTag<View>("hero").requestFocus();waitHero()
+            a.resume(prime.copy(resume="https://www.primevideo.com/detail/fixture"))
+            a.go("diag:play");layout(a.ui,1920,1080);write(a.ui,"v4-diag-play")
+
             a.prefs.edit().remove("visible_cards").remove("clock_size").apply()
             for(section in listOf("watch","art","nba")) { a.go("diag:"+section); layout(a.ui,1920,1080); write(a.ui,"diag-"+section) }
             val originalApps=a.apps
@@ -271,6 +311,7 @@ class NovaViewTest {
             a.go("apps"); a.ui.findViewWithTag<View>("app:tv.fixture.stream").requestFocus(); snap("apps-new")
             a.setPins(previousPins)
             a.apps=originalApps
+            a.go("diag:display");layout(a.ui,1920,1080);write(a.ui,"v4-geometry")
             a.go("home")
             val capture=File("../.gradle/nba-qa")
             if(capture.isDirectory) {
@@ -332,6 +373,37 @@ class NovaViewTest {
                 val unknown=a.nba.board.games.first { a.nba.broadcasts(it).isEmpty() }
                 a.ui.findViewWithTag<View>("game:"+unknown.id).performClick(); sheet("nba-unknown")
                 a.go("diag:nba"); layout(a.ui,1920,1080); write(a.ui,"diag-nba")
+            }
+            val current=File("../.gradle/nova4-probe")
+            if(File(current,"guide.ics").exists()) {
+                val cache=SportsCache(File(a.cacheDir,"nba-v2"));val now=System.currentTimeMillis()
+                val cal=File(current,"guide.ics").readBytes()
+                cache.save(FRENCH_CALENDAR,SportsFile(cal,now))
+                val guide=GuideSnapshot(parseGuide(cal.toString(Charsets.UTF_8)),now)
+                val all=current.listFiles().orEmpty().filter { it.extension=="json" }.flatMap { file ->
+                    val bytes=file.readBytes()
+                    cache.save(CueSports.BASE+"/basketball/nba/scoreboard?dates="+file.nameWithoutExtension,SportsFile(bytes,now))
+                    parseNba(bytes.toString(Charsets.UTF_8))
+                }.distinctBy { it.id }
+                val primes=all.filter { primeOffer(it)!=null }
+                val french=all.filter { guide.offers(it,now).isNotEmpty() }
+                File(out.parentFile,"nova4-coverage.txt").printWriter().use { file->
+                    file.println("games="+all.size+" TVSports="+french.size+" globalPrime="+primes.size+" confirmed="+(french+primes).distinctBy { it.id }.size)
+                    for(g in primes.sortedBy { it.start }) file.println(g.id+" "+g.start+" "+g.away.abbr+" @ "+g.home.abbr)
+                }
+                if(a.demo) {a.toggleDemo("real");settle { a.loaded }}
+                a.go("home");a.prefs.edit().putBoolean("nba_guide",true).putBoolean("nba_network",false).apply()
+                val prior=java.util.TimeZone.getDefault()
+                try {
+                    java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/Paris"))
+                    val g=primes.first { it.id=="401910334" }
+                    a.nba.filter="all";a.go("nba");a.nba.select(nbaDay(g.start,a.nba.zone,a.nba.night))
+                    settle { a.nba.board.games.any { it.id==g.id } }
+                    val published=a.nba.board.games.first { it.id==g.id }
+                    assertTrue("Expected Prime: response="+published.listingSaved+" cache="+now+" day="+a.nba.day+" now="+System.currentTimeMillis()+" global="+published.primeGlobal,a.nba.broadcasts(published).any { it.access==AccessKind.PRIME_INCLUDED })
+                    val tile=a.ui.findViewWithTag<View>("game:"+g.id);tile.requestFocus();snap("v4-prime");tile.performLongClick();sheet("v4-prime-details")
+                    a.go("diag:nba");layout(a.ui,1920,1080);write(a.ui,"v4-diag-nba")
+                } finally { java.util.TimeZone.setDefault(prior) }
             }
             val foreign=Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://example.com")).setPackage("other.app").toUri(Intent.URI_INTENT_SCHEME)
             assertNull(safeResume("app.one",foreign))

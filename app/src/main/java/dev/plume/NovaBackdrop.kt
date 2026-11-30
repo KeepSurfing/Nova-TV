@@ -1,0 +1,65 @@
+package dev.plume
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.*
+import android.graphics.drawable.BitmapDrawable
+import android.widget.ImageView
+import java.util.Locale
+
+/** Coordinates are physical pixels of the decoded image and of the measured viewport. */
+internal data class BackdropGeometry(val source:RectF,val destination:RectF,val scale:Float,val dx:Float,val dy:Float,val fit:Boolean)
+internal fun backdropGeometry(sw:Int,sh:Int,w:Int,h:Int):BackdropGeometry {
+    require(minOf(sw,sh,w,h)>0)
+    val fit=sh>sw
+    val sx=w.toFloat()/sw; val sy=h.toFloat()/sh
+    val scale=if(fit) minOf(sx,sy) else maxOf(sx,sy)
+    val dx=(w-sw*scale)*(if(fit) 1f else .5f); val dy=(h-sh*scale)*.5f
+    val dest=RectF(maxOf(dx,0f),maxOf(dy,0f),minOf(w.toFloat(),dx+sw*scale),minOf(h.toFloat(),dy+sh*scale))
+    val src=RectF((dest.left-dx)/scale,(dest.top-dy)/scale,(dest.right-dx)/scale,(dest.bottom-dy)/scale)
+    return BackdropGeometry(src,dest,scale,dx,dy,fit)
+}
+internal data class BackdropInfo(val focus:String,val state:String,val preset:String,val size:String,val source:String,val transform:String,val rects:String,val covers:Boolean)
+internal class NovaBackdrop(context:Context):ImageView(context) {
+    private var current:Bitmap?=null
+    private var previous:Bitmap?=null
+    private var animation:ValueAnimator?=null
+    private var fraction=1f
+    private val paint=Paint(Paint.FILTER_BITMAP_FLAG)
+    private val matrix=Matrix()
+    private var geometry:BackdropGeometry?=null
+    private var previousGeometry:BackdropGeometry?=null
+    init { setBackgroundResource(R.drawable.nova_wall); importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO }
+    private fun geometryOf(b:Bitmap?)=if(b!=null && width>0 && height>0) backdropGeometry(b.width,b.height,width,height) else null
+    private fun measureImages() { geometry=geometryOf(current);previousGeometry=geometryOf(previous) }
+    override fun onSizeChanged(w:Int,h:Int,ow:Int,oh:Int) { super.onSizeChanged(w,h,ow,oh);measureImages() }
+    fun show(b:Bitmap?,motion:Boolean) {
+        if(current===b) return
+        animation?.cancel();previous=current;current=b
+        setImageDrawable(b?.let { BitmapDrawable(resources,it) }); measureImages()
+        if(motion && ValueAnimator.areAnimatorsEnabled() && (previous?.byteCount ?: 0).toLong()+(b?.byteCount ?: 0)<=32L*1024*1024) {
+            fraction=0f
+            animation=ValueAnimator.ofFloat(0f,1f).apply { duration=280
+                addUpdateListener { fraction=it.animatedValue as Float; if(fraction>=1f) {previous=null;previousGeometry=null};invalidate() };start() }
+        } else { previous=null;previousGeometry=null;fraction=1f;invalidate() }
+    }
+    fun release() { animation?.cancel();animation=null;previous=null;current=null;geometry=null;previousGeometry=null;setImageDrawable(null) }
+    override fun onDraw(canvas:Canvas) {
+        fun layer(b:Bitmap?,g:BackdropGeometry?,alpha:Float) {
+            if(b==null || g==null || alpha<=0) return
+            matrix.setScale(g.scale,g.scale);matrix.postTranslate(g.dx,g.dy)
+            paint.alpha=(255*alpha).toInt();canvas.drawBitmap(b,matrix,paint)
+        }
+        val save=canvas.save();canvas.clipRect(0,0,width,height)
+        layer(previous,previousGeometry,if(current==null || geometry?.fit==true) 1-fraction else 1f)
+        layer(current,geometry,fraction);canvas.restoreToCount(save)
+    }
+    fun info(focus:String,state:String,preset:String):BackdropInfo {
+        val g=geometry;val b=current
+        fun n(v:Float)=String.format(Locale.ROOT,"%.2f",v)
+        fun rect(r:RectF)=listOf(r.left,r.top,r.right,r.bottom).joinToString(","){n(it)}
+        return BackdropInfo(focus,state,preset,"${width} × ${height}",if(b==null) "—" else "${b.width} × ${b.height} · "+n(b.width.toFloat()/b.height),
+            if(g==null) "—" else (if(g.fit) "FIT_END" else "CENTER_CROP")+" · ×"+n(g.scale)+" · Δ "+n(g.dx)+", "+n(g.dy),
+            if(g==null) "—" else rect(g.source)+" → "+rect(g.destination),g!=null && !g.fit)
+    }
+}

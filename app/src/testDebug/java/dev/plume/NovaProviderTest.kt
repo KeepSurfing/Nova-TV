@@ -20,6 +20,7 @@ class NovaProviderTest {
         val queries = mutableListOf<Uri>()
         var empty=false
         var unavailable=false
+        var red=false
         var partialSchema=false
         override fun onCreate() = true
         override fun query(uri: Uri,p: Array<out String>?,where: String?,args: Array<out String>?,sort: String?): Cursor {
@@ -33,6 +34,15 @@ class NovaProviderTest {
             fun row(vararg fields: Pair<String,Any?>) {
                 val values=mapOf(*fields)
                 result.addRow(columns.map { values[it] }.toTypedArray())
+            }
+            if(red) {
+                val prime="com.amazon.amazonvideo.livingroom";val netflix="com.netflix.ninja"
+                when(uri.pathSegments.first()) {
+                    "channel"->row("_id" to 12,"package_name" to netflix,"display_name" to "Popular on Netflix")
+                    "watch_next_program"->for(i in 1..2) row("package_name" to prime,"title" to "Entry $i","content_id" to i.toString(),"watch_next_type" to 0,"type" to 0)
+                    "preview_program"->row("package_name" to netflix)
+                }
+                return result
             }
             when (uri.pathSegments.first()) {
                 "channel" -> {
@@ -66,6 +76,19 @@ class NovaProviderTest {
         assertEquals(listOf(row),recovered.items);assertTrue(recovered.stale)
         for(status in listOf(ListingStatus.EMPTY,ListingStatus.RESTRICTED,ListingStatus.PRIVATE))
             assertTrue(NovaFeed(emptyList(),status).recover(previous,emptySet(),12).items.isEmpty())
+    }
+
+    @Test fun netflixRecommendationsAreCountedOnlyOnRequestWhileBothPrimeRowsRemain() {
+        val fake=Listings().apply { red=true }
+        ShadowContentResolver.registerProviderInternal("android.media.tv",fake)
+        val p=NovaProvider(RuntimeEnvironment.getApplication());val data=p.read(emptySet(),CancellationSignal(),12)
+        assertEquals(ListingStatus.READY,data.watchAccess)
+        assertEquals(2,data.items.count { it.pkg=="com.amazon.amazonvideo.livingroom" })
+        assertEquals(0,data.counts["watch:com.netflix.ninja"] ?: 0)
+        assertEquals(1,data.counts["channels:com.netflix.ninja"])
+        assertFalse(fake.queries.any { it.pathSegments.first()=="preview_program" })
+        assertEquals("1",p.netflixPreviews(CancellationSignal()))
+        fake.deny=true;assertEquals("permission",p.netflixPreviews(CancellationSignal()))
     }
 
     @Test fun sameResolverAsLiveHomeReadsAndFiltersBothPublishedSources() {

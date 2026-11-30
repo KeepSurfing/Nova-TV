@@ -1,0 +1,33 @@
+{
+  "format": "nova-prime-fr-v1",
+  "region": "FR",
+  "seasonEnd": 2027,
+  "checked": "2026-11-29T00:00:00Z",
+  "validUntil": "2026-12-14T12:00:00Z",
+  "events": [
+    {
+      "region": "FR",
+      "competition": "NBA",
+      "id": "401910052",
+      "away": "2",
+      "home": "24",
+      "start": "2026-11-29T21:00:00Z",
+      "service": "PRIME",
+      "entitlement": "included",
+      "source": "https://www.primevideo.com/-/fr/detail/0JFX6HKGZP6770VQZVSP7JAT4T?tr=fr",
+      "event": "https://www.primevideo.com/-/fr/detail/0JFX6HKGZP6770VQZVSP7JAT4T?tr=fr"
+    },
+    {
+      "region": "FR",
+      "competition": "NBA",
+      "id": "401910099",
+      "away": "28",
+      "home": "25",
+      "start": "2026-12-13T20:30:00Z",
+      "service": "PRIME",
+      "entitlement": "included",
+      "source": "https://www.primevideo.com/-/fr/detail/0G0IEIB9VRBZVGALSQC49QCMAT?tr=fr",
+      "event": "https://www.primevideo.com/-/fr/detail/0G0IEIB9VRBZVGALSQC49QCMAT?tr=fr"
+    }
+  ]
+}

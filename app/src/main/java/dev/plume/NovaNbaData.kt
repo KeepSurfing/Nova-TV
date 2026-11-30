@@ -11,7 +11,7 @@ import kotlin.math.abs
 internal enum class GameState { LIVE, UPCOMING, FINAL, POSTPONED, SUSPENDED, CANCELLED, DELAYED, UNKNOWN }
 internal data class NbaTeam(val id: String,val name: String,val abbr: String,val logo: String? = null,val color: String? = null)
 internal data class NbaGame(val id: String,val start: Instant,val away: NbaTeam,val home: NbaTeam,val state: GameState,
-    val awayScore: Int? = null,val homeScore: Int? = null,val period: Int? = null,val clock: String? = null,val venue: String? = null)
+    val awayScore: Int? = null,val homeScore: Int? = null,val period: Int? = null,val clock: String? = null,val venue: String? = null,val primeGlobal:Boolean=false,val listingSaved:Long?=null)
 internal data class ScoreOptions(val live: Boolean = true,val final: Boolean = false,val protect: Boolean = false)
 internal data class GameText(val status: String,val center: String,val clock: String)
 internal fun gameText(g: NbaGame,o: ScoreOptions,zone: ZoneId,fr: Boolean): GameText {
@@ -86,7 +86,7 @@ internal fun parseNba(json: String): List<NbaGame> {
         }
         val start=sportsTime(e.field("date").orEmpty()).takeIf { it>0 } ?: continue
         games+=NbaGame(e.field("id") ?: continue,Instant.ofEpochMilli(start),away.first,home.first,state,away.second,home.second,
-            s?.field("period")?.toIntOrNull(),s?.field("displayClock")?.takeIf { it.matches(Regex("[0-9:.]{1,10}")) },c.optJSONObject("venue")?.field("fullName"))
+            s?.field("period")?.toIntOrNull(),s?.field("displayClock")?.takeIf { it.matches(Regex("[0-9:.]{1,10}")) },c.optJSONObject("venue")?.field("fullName"),globalPrimeListing(e,c))
     }
     require(events.length()==0 || games.isNotEmpty()) { "Unrecognized scoreboard" }
     return games.distinctBy { it.id }
@@ -100,7 +100,9 @@ internal enum class NbaService(val label: String,val pkg: String,val hosts: Set<
     NBA("NBA League Pass","com.nbaimd.gametime.nba2011",setOf("www.nba.com","www.watch.nba.com"))
 }
 internal data class Broadcast(val service: NbaService,val channel: String?,val source: String,
-    val event: String?=null,val liveChannel: String?=null,val section: String?=null,val replay: String?=null) {
+    val event: String?=null,val liveChannel: String?=null,val section: String?=null,val replay: String?=null,
+    val access:AccessKind=if(service in setOf(NbaService.PASS,NbaService.NBA)) AccessKind.EXTRA_SUBSCRIPTION else AccessKind.UNSPECIFIED,
+    val evidence:Evidence=Evidence.LISTING) {
     fun links(state: GameState) = when(state) {
         GameState.LIVE -> listOfNotNull(event,liveChannel,section)
         GameState.FINAL -> listOfNotNull(replay,section)
@@ -112,7 +114,7 @@ internal fun official(value: String,hosts: Set<String>): Boolean = runCatching {
     value.length<=2048 && u.scheme=="https" && u.host in hosts && u.port == -1 && u.userInfo==null
 }.getOrDefault(false)
 internal data class BroadcastSlot(val id: String?,val away: String,val home: String,val start: Instant,val broadcast: Broadcast) {
-    fun matches(g: NbaGame) = (id==null || id==g.id) && g.away.id==away && g.home.id==home && abs(Duration.between(start,g.start).toMinutes())<=15
+    fun matches(g: NbaGame) = g.state !in setOf(GameState.CANCELLED,GameState.POSTPONED) && (id==null || id==g.id) && g.away.id==away && g.home.id==home && abs(Duration.between(start,g.start).seconds)<=900
 }
 internal fun broadcastSlots(json: String): List<BroadcastSlot> {
     val array=JSONArray(json); require(array.length()<=300)
@@ -120,11 +122,16 @@ internal fun broadcastSlots(json: String): List<BroadcastSlot> {
         val row=array.getJSONObject(i)
         require(row.getString("region")=="FR" && row.getString("competition")=="NBA")
         val svc=NbaService.valueOf(row.getString("service"))
+        val access=when {
+            svc==NbaService.PRIME && row.optString("entitlement")=="included" -> AccessKind.PRIME_INCLUDED
+            svc in setOf(NbaService.PASS,NbaService.NBA) -> AccessKind.EXTRA_SUBSCRIPTION
+            else -> AccessKind.UNSPECIFIED
+        }
         val source=row.getString("source"); require(official(source,svc.hosts+setOf("www.aboutamazon.fr","www.beinsports.com","www.nba.com")))
         fun link(key: String)=row.field(key)?.also { require(official(it,svc.hosts)) }
         val away=row.getString("away"); val home=row.getString("home")
         require(away.isNotBlank() && home.isNotBlank() && away!=home)
         BroadcastSlot(row.field("id"),away,home,Instant.parse(row.getString("start")),
-            Broadcast(svc,row.field("channel")?.take(60),source,link("event"),link("liveChannel"),link("section"),link("replay")))
+            Broadcast(svc,row.field("channel")?.take(60),source,link("event"),link("liveChannel"),link("section"),link("replay"),access))
     }
 }

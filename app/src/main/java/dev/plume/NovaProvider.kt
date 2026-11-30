@@ -22,7 +22,7 @@ internal fun plumeChannels(resolver: ContentResolver, self: String, signal: Canc
         ?: throw IllegalStateException("TV channels unavailable")
     cursor.use { while (it.moveToNext()) {
         val pkg = it.getString(1) ?: continue
-        val name = it.getString(2) ?: continue
+        val name = it.getString(2).orEmpty()
         if (pkg != self) items += Triple(it.getLong(0), pkg, name)
     } }
     return items
@@ -43,16 +43,22 @@ internal class NovaProvider(private val context: Context) {
         val channels=source {
             val channels=plumeChannels(context.contentResolver,context.packageName,signal)
             counts["channels"]=channels.size
+            counts["channel_access"]=1
             for((id,pkg,name) in channels) {
-                if(name.trim().lowercase(java.util.Locale.ROOT) in setOf("continue watching","watch next","reprendre la lecture","continuer à regarder","reprendre le visionnage")) {
+                counts["channels:$pkg"]=(counts["channels:$pkg"] ?: 0)+1
+                if(name.trim().lowercase(java.util.Locale.ROOT) in setOf("continue watching","watch next","reprendre la lecture","continuer à regarder","reprendre le visionnage","poursuivre la lecture","reprendre la lecture avec netflix","continuer à regarder avec netflix")) {
                     counts["resume_channels"]=(counts["resume_channels"] ?: 0)+1
                     val result=source { readRows(TvContract.buildPreviewProgramsUriForChannel(id),pkg,signal,items,counts) }
-                    if(result!=ListingStatus.READY) status=result
+                    if(result!=ListingStatus.READY) { status=result;counts["preview_error:$pkg"]=1 }
                 }
             }
         }
         val states=listOf(watch,channels,status)
         val error=listOf(ListingStatus.RESTRICTED,ListingStatus.UNAVAILABLE).firstOrNull { it in states }
+        for((watchSource,cols) in supported) {
+            val uri=if(watchSource) TvContract.WatchNextPrograms.CONTENT_URI else TvContract.PreviewPrograms.CONTENT_URI
+            for(col in optionalColumns(uri)-cols.toSet()) counts["unsupported:"+col]=1
+        }
         counts["normalized"]=items.size
         val list=rankedPrograms(items,hidden,System.currentTimeMillis(),retained,counts)
         val access=error ?: ListingStatus.READY
@@ -60,11 +66,30 @@ internal class NovaProvider(private val context: Context) {
             counts,access,watch,System.currentTimeMillis())
     }
 
+    private fun optionalColumns(uri:Uri)=(plumeProgramColumns(uri).toList()+listOf("_id","content_id","internal_provider_id","series_id","short_description",
+        "episode_title","live","logo_uri","thumbnail_aspect_ratio","backdrop_uri")).distinct().filterNot { it=="package_name" || it=="title" }
+
+    /** Count-only, opened explicitly from diagnostics. Ordinary preview channels never enter the home feed. */
+    fun netflixPreviews(signal:CancellationSignal):String {
+        val netflix=preferredPackages.first()
+        return try {
+            val channels=plumeChannels(context.contentResolver,context.packageName,signal).filter { it.second==netflix }
+            var total=0
+            for((id,_,_) in channels) {
+                val uri=TvContract.buildPreviewProgramsUriForChannel(id)
+                context.contentResolver.query(uri,arrayOf("package_name"),null,null,null,signal)?.use { cursor->
+                    while(cursor.moveToNext()) {signal.throwIfCanceled();if(cursor.getString(0)==netflix) total++ }
+                } ?: return "unavailable"
+            }
+            total.toString()
+        } catch(e:OperationCanceledException) { throw e }
+        catch(_:SecurityException) { "permission" } catch(_:RuntimeException) { "unavailable" }
+    }
+
     private fun readRows(uri: Uri, channelPackage: String?, signal: CancellationSignal, out: MutableList<NovaProgram>, counts: MutableMap<String,Int>) {
         val watch=channelPackage==null
         val base=arrayOf("package_name","title")
-        val extras=(plumeProgramColumns(uri).toList()+listOf("_id","content_id","internal_provider_id","series_id","short_description",
-            "episode_title","live","logo_uri","thumbnail_aspect_ratio","backdrop_uri")).distinct().filterNot { it in base }
+        val extras=optionalColumns(uri)
         fun query(cols: Array<String>) = context.contentResolver.query(uri,cols,null,null,null,signal) ?: throw IllegalStateException("TV provider unavailable")
         fun schemaFailure(e: RuntimeException) = e is IllegalArgumentException || e is android.database.sqlite.SQLiteException
         val requested=supported[watch] ?: (base+extras)

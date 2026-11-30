@@ -59,12 +59,23 @@ internal class NovaNbaController(private val a: NovaHomeActivity,
     private fun syncGuide(manual:Boolean=false) { if(!a.demo && guideEnabled) guide.start(connected(),manual) else guide.stop() }
     private var slotsJson=""
     private var localSlots=emptyList<BroadcastSlot>()
+    private var primeJson=""
+    private var importedSeason:PrimeSeason?=null
+    val primeSeason:PrimeSeason? get() {
+        val json=a.prefs.getString("nba_prime_fr","").orEmpty()
+        if(primeJson!=json) { primeJson=json;importedSeason=runCatching { parsePrimeSeason(json) }.getOrNull() }
+        return importedSeason
+    }
     fun broadcasts(game: NbaGame): List<Broadcast> {
         if(a.demo) return NovaDemo.broadcasts(game)
         val json=a.prefs.getString("nba_mappings","").orEmpty()
         if(json!=slotsJson) { slotsJson=json; localSlots=runCatching { broadcastSlots(json) }.getOrDefault(emptyList()) }
-        val automatic=if(guideEnabled) guide.state.offers(game,System.currentTimeMillis()) else emptyList()
-        return (localSlots.filter { it.matches(game) }.map { it.broadcast }+automatic).distinctBy { it.service to it.channel }
+        val now=System.currentTimeMillis()
+        val automatic=if(guideEnabled) guide.state.offers(game,now) else emptyList()
+        val checked=game.listingSaved ?: board.saved
+        val prime=if(checked>0 && now-checked in 0 until GUIDE_TTL) listOfNotNull(primeOffer(game)) else emptyList()
+        return (primeSeason?.offers(game,Instant.ofEpochMilli(now)).orEmpty()+localSlots.filter { it.matches(game) }.map { it.broadcast }+prime+automatic).sortedByDescending { it.access==AccessKind.PRIME_INCLUDED }
+            .distinctBy { it.service to (if(it.service==NbaService.PRIME) null else it.channel) }
             .sortedByDescending { it.service.name in services }
     }
     fun enter() { if(!active) { active=true; syncGuide(); load() } }
@@ -97,7 +108,9 @@ internal class NovaNbaController(private val a: NovaHomeActivity,
             val keys=espnDates(chosen,tz,byNight).map { CueSports.BASE+"/basketball/nba/scoreboard"+sportsQuery("",it.format(DateTimeFormatter.BASIC_ISO_DATE)) }
             var failed=rateLimited; var defer=0L
             fun snapshot(): NbaBoard {
-                val all=batch.values.flatMap { runCatching { parseNba(it.bytes.toString(Charsets.UTF_8)) }.getOrDefault(emptyList()) }
+                val all=batch.values.sortedByDescending { it.saved }.flatMap { file->
+                    runCatching { parseNba(file.bytes.toString(Charsets.UTF_8)).map { it.copy(listingSaved=file.saved) } }.getOrDefault(emptyList())
+                }
                 val games=all.distinctBy { it.id }.filter { nbaDay(it.start,tz,byNight)==chosen }.sortedBy { it.start }
                 val saved=batch.values.minOfOrNull { it.saved } ?: 0L
                 val expired=System.currentTimeMillis()-saved>=nbaInterval(games,Instant.now(),chosen,tz)
@@ -186,12 +199,12 @@ internal class NovaNbaController(private val a: NovaHomeActivity,
                     val buf=CharArray(131073); var used=0
                     while(used<buf.size) { val n=it.read(buf,used,buf.size-used); if(n<0) break; used+=n }
                     require(used<buf.size); String(buf,0,used)
-                }.also { broadcastSlots(it) }
+                }.also { if(it.trimStart().startsWith("{")) parsePrimeSeason(it) else broadcastSlots(it) }
             }.getOrNull()
             main.post {
                 if(!a.isDestroyed) {
                     if(json==null) a.message(R.string.n_unavailable)
-                    else { a.prefs.edit().putString("nba_mappings",json).apply(); a.draw()
+                    else { a.prefs.edit().putString(if(json.trimStart().startsWith("{")) "nba_prime_fr" else "nba_mappings",json).apply(); a.draw()
                         Toast.makeText(a,a.words("Grille française importée","French listings imported"),Toast.LENGTH_SHORT).show() }
                 }
             }

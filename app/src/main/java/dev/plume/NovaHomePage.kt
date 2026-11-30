@@ -12,7 +12,40 @@ import java.util.Locale
 internal class NovaHomePage(private val a: NovaHomeActivity) {
     private val u = a.ui
     private val left = NovaDesign.edge
-    private val hero = u.art()
+    private val hero = NovaBackdrop(a)
+    private var contextFocus="—"
+    private var backgroundState="neutral"
+    private var requested:String?=null
+    private val preset=a.prefs.getString("cinema_dim","balanced") ?: "balanced"
+    private val behavior=a.prefs.getString("cinema_behavior","focus")
+    private fun snapshot() {
+        val info=hero.info(contextFocus,backgroundState,preset);a.backdropInfo=info
+        if(info.state=="media" && info.rects!="—") {
+            a.lastMediaGeometry=info
+            a.lastMediaOriginal=a.art.traces.get(requested+"|hero")?.original
+        }
+    }
+    private fun focusBackground(tag:String?) {
+        val media=tag?.startsWith("card:")==true || tag in listOf("hero","details") && a.selected!=null
+        contextFocus=when { media -> if(tag?.startsWith("card:")==true) "card" else "action"; tag?.startsWith("dock:")==true || tag=="all"->"dock";tag?.startsWith("nav:")==true->"navigation";else->"other" }
+        val p=a.selected
+        if(media && p!=null) a.lastBackdropKey=p.stableKey
+        val show=p!=null && behavior!="wall" && (media || behavior=="last" && a.lastBackdropKey==p.stableKey)
+        val key=if(show) p?.stableKey else null
+        if(requested==key) { snapshot();return }
+        requested=key;val generation=++heroVersion;heroRequest?.cancel();heroRequest=null
+        if(!show || p==null) {
+            backgroundState="neutral";hero.tag=null;hero.show(null,u.motion);snapshot();return
+        }
+        backgroundState="loading";hero.tag=null;snapshot()
+        heroRequest=a.art.program(p,true,a.online,maxOf(hero.width,a.window.decorView.width,u.px(1920))) { bitmap ->
+            if(a.ui===u && generation==heroVersion && requested==p.stableKey) {
+                hero.tag=p.stableKey;backgroundState=if(bitmap==null) "fallback" else "media"
+                hero.show(bitmap,u.motion);snapshot()
+            }
+        }
+        if(backgroundState=="loading") hero.show(null,false)
+    }
     private val title = u.label("",82,NovaDesign.pearl,"sans-serif-light")
     private val eyebrow = u.label("",23,NovaDesign.accent,"sans-serif-medium")
     private val metadata = u.label("",27)
@@ -44,16 +77,19 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
             thumbs[i]=a.art.program(p,false,a.online,u.px(width)) { if(it!=null && a.ui===u) img.setImageBitmap(it) }
         }
     }
-    fun dispose() { heroRequest?.cancel(); thumbs.values.forEach { it.cancel() }; thumbs.clear() }
+    fun dispose() { snapshot(); ++heroVersion; heroRequest?.cancel(); hero.release(); thumbs.values.forEach { it.cancel() }; thumbs.clear() }
     private fun t(id: Int) = a.getString(id)
     fun show() {
         u.clipChildren = false
         u.setBackgroundColor(NovaDesign.obsidian)
-        hero.setImageResource(R.drawable.nova_wall); u.place(u,hero,0,0,1920,645)
-        val horizontal = View(a).apply { background=u.fade(0xEC080B11.toInt(),0x9E080B11.toInt(),0x00080B11,horizontal=true) }
-        u.place(u,horizontal,0,0,1580,645)
-        u.place(u,View(a).apply { background=u.fade(0x62080B11,0x00080B11) },0,0,1920,160)
-        u.place(u,View(a).apply { background=u.fade(0x00080B11,0x45080B11,NovaDesign.obsidian) },0,280,1920,366)
+        u.addView(hero,FrameLayout.LayoutParams(-1,-1))
+        hero.addOnLayoutChangeListener { _,_,_,_,_,_,_,_,_->snapshot() }
+        if(!NovaDemo.available || !a.rawBackdrop) {
+            val lower=when(preset) { "light"->0x65080b11; "strong"->0xcb080b11.toInt(); else->0x97080b11.toInt() }
+            val side=when(preset) { "light"->0xa5080b11.toInt(); "strong"->0xea080b11.toInt(); else->0xc5080b11.toInt() }
+            u.addView(View(a).apply { background=u.fade(side,0x69080b11,0x08080b11,horizontal=true) },FrameLayout.LayoutParams(-1,-1))
+            u.addView(View(a).apply { background=u.fade(0x57080b11,0x08080b11,lower) },FrameLayout.LayoutParams(-1,-1))
+        }
         val nav = novaHeader(a)
         eyebrow.letterSpacing=.16f
         u.place(u,eyebrow,left,137,1100,36)
@@ -89,7 +125,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
                 val opt=u.button(a.words("Activer les illustrations","Enable artwork"),"enable_art") { a.artConsent() }
                 u.place(u,opt,810,419,335,61); actions+=opt
             }
-            bind(a.selected!!,false)
+            bind(a.selected!!)
         } else {
             more.visibility=View.VISIBLE; more.text=a.words("Diagnostic","Diagnostics")
             more.setOnClickListener { a.go("diag:watch") }; actions+=more
@@ -119,9 +155,14 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         more.nextFocusDownId=cards.firstOrNull { it.tag == "card:"+a.selected?.stableKey }?.id ?: dock.first().id
         val fallback=if (a.selected == null) dock.first() else if (a.focusKey?.startsWith("card:") == true)
             cards.firstOrNull { it.tag == "card:"+a.selected?.stableKey } ?: play else play
+        (nav+actions+dock).forEach { v->
+            val original=v.onFocusChangeListener
+            v.setOnFocusChangeListener { view,on->original?.onFocusChange(view,on); if(on) focusBackground(view.tag as? String) }
+        }
         u.focus(a.focusKey, fallback)
+        focusBackground(u.findFocus()?.tag as? String)
     }
-    private fun bind(p: NovaProgram, animate: Boolean) {
+    private fun bind(p: NovaProgram) {
         a.selected=p
         val platform=a.platform(p)
         eyebrow.text=listOfNotNull(platform.uppercase(Locale.ROOT),p.genre?.uppercase(Locale.ROOT)).joinToString("   /   ")
@@ -137,21 +178,6 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         val playWidth = if (p.isEpisodeOffer && exact) 410 else if (!exact) 310 else 222
         play.layoutParams = (play.layoutParams as FrameLayout.LayoutParams).apply { width = u.px(playWidth) }
         more.layoutParams = (more.layoutParams as FrameLayout.LayoutParams).apply { leftMargin = u.px(left+playWidth+21) }
-        val version=++heroVersion
-        heroRequest?.cancel()
-        heroRequest=a.art.program(p,true,a.online,u.px(1920)) { bm ->
-            if (a.ui !== u || version != heroVersion) return@program
-            hero.tag=p.stableKey
-            hero.scaleType=if(bm!=null && bm.height>bm.width) ImageView.ScaleType.FIT_END else ImageView.ScaleType.CENTER_CROP
-            hero.background=a.getDrawable(R.drawable.nova_wall)
-            val next=bm?.let { BitmapDrawable(a.resources,it) } ?: a.getDrawable(R.drawable.nova_wall)!!
-            // Always crossfade from a single layer; rapid repeats never chain transitions.
-            val prev=hero.drawable.let { if (it is TransitionDrawable) it.getDrawable(it.numberOfLayers-1) else it }
-            if (animate && (bm?.byteCount ?: 0) < 16*1024*1024 && u.motion && ValueAnimator.areAnimatorsEnabled() && prev != null)
-                hero.setImageDrawable(TransitionDrawable(arrayOf(prev,next)).apply { isCrossFadeEnabled=true; startTransition(NovaDesign.heroMs) })
-            else hero.setImageDrawable(next)
-        }
-        if(hero.tag!=p.stableKey) { hero.setImageResource(R.drawable.nova_wall); hero.tag=null }
     }
     private fun card(p: NovaProgram,w: Int,index:Int): FrameLayout {
         val h=w*9/16
@@ -177,7 +203,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
             dock.getOrNull(index.coerceAtMost(dock.lastIndex))?.nextFocusUpId=box.id
             play.nextFocusDownId=box.id; more.nextFocusDownId=box.id
         }
-        bind(p,true) }) { a.resume(p) }
+        bind(p); focusBackground("card:"+p.stableKey) }) { a.resume(p) }
         box.setOnLongClickListener { a.itemMenu(p); true }
         return box
     }

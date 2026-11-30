@@ -125,6 +125,23 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
                 a.menu(name,"",options.map { (id,label) -> label to { prefs.edit().putString(key,id).apply(); a.art.clear(); a.draw(); if(key=="history_limit") a.read() } })
             }
         }
+        val appearance=a.words("Apparence","Appearance")
+        val behavior=a.words("Comportement du fond dynamique","Dynamic background behavior")
+        val intensity=a.words("Intensité du fond cinématographique","Cinematic dimming")
+        fun appearanceChoice(key:String,label:String,values:List<Pair<String,String>>) {
+            val current=prefs.getString(key,values.first().first)
+            a.menu(label,"",values.map { (id,text)->(text+if(id==current) "  ✓" else "") to {
+                prefs.edit().putString(key,id).apply();a.go("home")
+                a.ui.findViewWithTag<View>("hero")?.requestFocus()
+            } })
+        }
+        row("appearance",appearance) { a.menu(appearance,"",listOf(
+            behavior to { appearanceChoice("cinema_behavior",behavior,listOf(
+                "focus" to a.words("Pendant la sélection d’un contenu","While selecting content"),
+                "last" to a.words("Conserver le dernier contenu sélectionné","Keep the last selection"),
+                "wall" to a.words("Toujours utiliser mon fond d’écran","Always use wallpaper"))) },
+            intensity to { appearanceChoice("cinema_dim",intensity,listOf("balanced" to a.words("Équilibré","Balanced"),
+                "light" to a.words("Léger","Light"),"strong" to a.words("Prononcé","Strong"))) })) }
         choices("clock_size",a.words("Taille de l’horloge","Clock size"),listOf("large" to a.words("Grande","Large"),"normal" to "Normal","xl" to "XL"))
         row("clock_date",a.words("Afficher la date","Show date"),if(prefs.getBoolean("clock_date",true)) "✓" else "○") {
             prefs.edit().putBoolean("clock_date",!prefs.getBoolean("clock_date",true)).apply(); a.draw()

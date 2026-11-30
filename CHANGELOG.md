@@ -14,6 +14,14 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.4.0
+
+- See full-screen artwork while you select a movie or an episode.
+- Choose the backdrop behavior and dimming level.
+- See which link Android opened for your last playback attempt.
+- Open a live game's preferred broadcaster with one press.
+- Find Prime broadcasts and an NBA League Pass alternative.
+
 ## 0.3.0
 
 - Inspect provider rows and artwork failures from your television.

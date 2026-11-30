@@ -34,6 +34,7 @@ internal object NovaDesign {
 /** Fixed composition in reference units, fitted to the measured window. Never requests a panel mode. */
 internal class NovaStage(c: Context, val unit: Float, val motion: Boolean) : FrameLayout(c) {
     val glass = c.getSharedPreferences("nova.v1", Context.MODE_PRIVATE).getBoolean("glass", false)
+    var insetX=0; var insetY=0
     fun px(n: Int) = (n * unit).roundToInt()
     fun frame() = FrameLayout(context).apply { clipChildren = false; clipToPadding = false }
     fun roundedFrame(radius: Int) = object : FrameLayout(context) {
@@ -47,7 +48,7 @@ internal class NovaStage(c: Context, val unit: Float, val motion: Boolean) : Fra
         }
     }
     fun place(parent: FrameLayout, v: View, x: Int, y: Int, w: Int, h: Int) {
-        parent.addView(v, LayoutParams(px(w), px(h)).apply { leftMargin = px(x); topMargin = px(y) })
+        parent.addView(v, LayoutParams(px(w), px(h)).apply { leftMargin = px(x)+(if(parent===this@NovaStage) insetX else 0); topMargin = px(y)+(if(parent===this@NovaStage) insetY else 0) })
     }
     fun label(value: String, size: Int, color: Int = NovaDesign.pearl, face: String = "sans-serif", lines: Int = 1) =
         TextView(context).apply {

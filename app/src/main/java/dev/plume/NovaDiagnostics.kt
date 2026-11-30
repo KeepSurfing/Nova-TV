@@ -16,7 +16,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
     private fun whenAt(ms:Long)=if(ms<=0) "—" else DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.MEDIUM,a.resources.configuration.locales[0]).format(Date(ms))
     private fun yes(v:Boolean)=if(v) t("Oui","Yes") else t("Non","No")
     private val labels=listOf("watch" to t("Continuer à regarder","Continue watching"),"art" to t("Illustrations","Artwork"),
-        "nba" to "NBA","display" to t("Affichage","Display"),"apps" to t("Applications","Apps"))
+        "play" to t("Lecture","Playback"),"nba" to "NBA","display" to t("Affichage","Display"),"apps" to t("Applications","Apps"))
     private val section=a.page.substringAfter(':')
     private val counts=a.feed.counts
     private fun count(k:String)=counts[k] ?: 0
@@ -26,7 +26,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
         ListingStatus.PRIVATE -> t("Historique masqué","History hidden"); ListingStatus.OFFLINE -> t("Hors ligne","Offline")
     }
     private fun reason(k:String)=when(k) {
-        "opt_in"->t("Consentement requis","Consent needed");"io","network"->t("Erreur réseau ou lecture","Network or read error")
+        "unavailable"->t("Fournisseur indisponible","Provider unavailable");"opt_in"->t("Consentement requis","Consent needed");"io","network"->t("Erreur réseau ou lecture","Network or read error")
         "permission","owner"->t("Accès refusé","Access denied");"absent"->t("Champ absent","Missing field")
         "format","decode","mime"->t("Format illisible","Unreadable format")+" ($k)";"destination","scheme","redirect"->t("Adresse refusée","Address rejected")+" ($k)"
         "too_large","dimensions"->t("Image trop grande","Oversized image");"ok"->"OK";"unreadable"->t("Source illisible","Unreadable source")
@@ -53,11 +53,33 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                 val packages=(counts.keys.filter { it.startsWith("watch:") || it.startsWith("preview:") }.map { it.substringAfter(':') }+
                     a.apps.filter { it.label.contains("Netflix",true) || it.label.contains("Prime Video",true) }.map { it.pkg }+preferredPackages.take(2)).distinct()
                 packages.filter { it.matches(Regex("[a-zA-Z0-9_.]{1,180}")) }.forEach { pkg->
+                    val preview=if(count("channel_access")==1 && count("preview_error:$pkg")==0) count("preview:$pkg").toString() else "?"
                     val watch=if(!a.demo && f.watchAccess==ListingStatus.READY) count("watch:$pkg").toString() else "?"
-                    add(pkg,t("Brut WN / aperçu / admissible / retenu","Raw WN / preview / eligible / retained")+"   $watch / ${count("preview:$pkg")} / ${count("eligible:$pkg")} / ${count("retained:$pkg")}")
+                    add(pkg,t("Brut WN / aperçu / admissible / retenu","Raw WN / preview / eligible / retained")+"   $watch / $preview / ${count("eligible:$pkg")} / ${count("retained:$pkg")}")
                     counts.filterKeys { it.startsWith("why:$pkg:") }.forEach { (k,v)->add("    "+reason(k.substringAfterLast(':')),v) }
                 }
+                val netflix=preferredPackages.first()
+                add(t("Version de Netflix","Netflix version"),runCatching { a.packageManager.getPackageInfo(netflix,0).versionName }.getOrNull() ?: "—")
+                add(t("Chaînes Netflix / programmes de reprise","Netflix channels / resume programs"),
+                    if(count("channel_access")==1) "${count("channels:"+netflix)} / "+(if(count("preview_error:"+netflix)==0) count("preview:"+netflix).toString() else "?") else "? / ?")
+                add(t("Tous les aperçus Netflix (inspection)","All Netflix previews (inspection)"),reason(a.netflixPreviewResult))
+                add(t("Colonnes facultatives refusées","Unsupported optional columns"),counts.keys.filter { it.startsWith("unsupported:") }.joinToString { it.substringAfter(':') }.ifEmpty { "—" })
                 counts.filterKeys { it.startsWith("reject:") }.forEach { (k,v)->add(reason(k.substringAfter(':')),v) }
+            }
+            "play"->{
+                val p=a.lastPlayback
+                if(p==null) add(t("Dernière tentative","Last attempt"),"—") else {
+                    add(t("Application / destination","Application / destination"),p.pkg)
+                    add(t("Tentative","Attempt"),whenAt(p.at))
+                    add(t("Lien fourni / analysé","Link supplied / parsed"),yes(p.supplied)+" / "+yes(p.parsed))
+                    add(t("Action / protocole","Action / scheme"),p.action+" / "+p.scheme)
+                    add(t("Lien résolu / ouvert","Link resolved / opened"),yes(p.resolved)+" / "+yes(p.usedLink))
+                    add(t("Ouverture de l’application","App fallback"),yes(p.fallback)+" · "+when(p.reason) {
+                        "missing"->t("Lien absent","Missing link");"invalid"->t("Lien illisible","Invalid link");"policy"->t("Lien refusé","Link rejected")
+                        "unresolved"->t("Destination introuvable","Unresolved");"manual_app"->t("Choix manuel","Manual choice");"launch_failed"->t("Échec du lien","Link launch failed");else->"OK" })
+                    add(t("Ouverture acceptée par Android","Android accepted launch"),yes(p.launched))
+                    add(t("Lecture dans l’application","Playback inside app"),t("Non observable","Unobservable"))
+                }
             }
             "art"->{
                 add(t("Illustrations HTTPS","HTTPS artwork"),yes(a.online))
@@ -68,7 +90,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                     for(role in listOf("card","hero")) {
                         val r=traces[p.stableKey+"|"+role]
                         add(if(role=="hero") t("Fond cinéma","Hero") else t("Carte","Card"),r?.let {
-                            listOfNotNull(it.scheme,reason(it.result),it.size,if(it.cache) "cache" else null,it.previous?.let(::reason)).joinToString(" · ")
+                            listOfNotNull(it.field,it.scheme,reason(it.result),it.original+" → "+it.size,if(it.cache) "cache" else null,it.previous?.let(::reason)).joinToString(" · ")
                         } ?: t("Pas encore demandé","Not requested yet"))
                     }
                 }
@@ -79,8 +101,17 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                 add("ESPN",yes(n.consent)+" · "+whenAt(n.board.saved)+" · "+if(n.board.failed) t("Erreur","Error") else if(n.board.stale) "cache" else "—")
                 add("TV Sports · France",yes(n.guideEnabled)+" · "+reason(g.status)); add(t("Dernière grille / fraîche","Last guide / fresh"),whenAt(g.saved)+" · "+yes(g.fresh(now)))
                 add(t("Émissions / entrées identifiées","Listings / identified entries"),"${g.data.total} / ${g.data.entries.size}")
+                n.primeSeason?.let { season->
+                    add(t("Grille Prime importée · saison","Imported Prime schedule · season"),"${season.endYear-1}/${season.endYear} · ${season.entries.size}")
+                    add(t("Vérifiée / valable jusqu’au","Verified / valid until"),whenAt(season.checked.toEpochMilli())+" / "+whenAt(season.validUntil.toEpochMilli()))
+                }
                 val found=n.board.games.count { n.broadcasts(it).isNotEmpty() }
-                add(t("Matchs / confirmés / sans diffusion","Games / matched / unresolved"),"${n.board.games.size} / $found / ${n.board.games.size-found}")
+                add(t("Matchs / confirmés / diffuseur non identifié","Games / matched / unresolved"),"${n.board.games.size} / $found / ${n.board.games.size-found}")
+                add(t("Prime inclus · lot mondial / grilles FR","Included with Prime · global package / FR listings"),
+                    n.board.games.count { game->n.broadcasts(game).any { it.evidence==Evidence.GLOBAL_PACKAGE } }.toString()+" / "+
+                    n.board.games.count { game->n.broadcasts(game).any { it.access==AccessKind.PRIME_INCLUDED && it.evidence==Evidence.LISTING } })
+                add(t("Alternative League Pass · règle France","League Pass alternative · France rule"),
+                    n.board.games.count { game->n.broadcasts(game).isEmpty() && passAlternative(game)!=null })
                 add(t("Correspondance","Matching"),when { a.demo->t("Simulation","Fixture"); !n.guideEnabled->t("Guide désactivé","Guide disabled")
                     !g.fresh(now)->t("Grille absente ou expirée","Missing or expired feed"); g.data.entries.isEmpty()->t("Aucune affiche identifiable","No identifiable fixtures")
                     else->t("Deux équipes + horaire à 15 min près","Both teams + tipoff within 15 min") })
@@ -90,6 +121,16 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                 add(t("Mode actif","Active mode"),"${m.physicalWidth} × ${m.physicalHeight} · ${m.refreshRate} Hz")
                 add(t("Écran logique","Logical display"),"${metrics.widthPixels} × ${metrics.heightPixels} · ${metrics.densityDpi} dpi")
                 add(t("Fenêtre / racine","Window / root"),"${a.window.decorView.width} × ${a.window.decorView.height} / ${u.px(1920)} × ${u.px(1080)}")
+                if(NovaDemo.available) a.backdropInfo?.let { info->
+                    add(t("Dernier accueil · focus / fond","Last home · focus / backdrop"),info.focus+" / "+info.state)
+                    val geometry=if(info.rects=="—") a.lastMediaGeometry ?: info else info
+                    add(t("Image d’origine","Original artwork"),a.lastMediaOriginal ?: "—")
+                    add(t("Dernière image décodée / proportions","Last decoded image / aspect"),geometry.source)
+                    add(t("Vue de fond / intensité","Backdrop view / dimming"),info.size+" / "+info.preset)
+                    add(t("Mode / échelle / translation X,Y","Mode / scale / translation X,Y"),geometry.transform)
+                    add(t("Rectangle source → destination","Source → destination rectangle"),geometry.rects)
+                    add(t("Image couvre la fenêtre / parallaxe","Image fills viewport / parallax"),yes(geometry.covers)+" / "+yes(false))
+                }
                 add(t("Qualité / densité","Quality / layout"),a.prefs.getString("quality","auto")+" / "+a.prefs.getString("layout","cinema"))
             }
             else->{
@@ -102,15 +143,21 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
         collect()
         u.setBackgroundColor(NovaDesign.obsidian);val rows=mutableListOf<List<View>>();rows+=novaHeader(a)
         u.place(u,u.label("Diagnostics",62,NovaDesign.pearl,"sans-serif-light"),76,139,760,78)
-        val device="NOVA 0.3.0  ·  Android ${Build.VERSION.RELEASE}"+(if(NovaDemo.available) "  ·  "+Build.MODEL else "")+if(a.demo) "  ·  "+t("Démo","Demo") else ""
+        val device="NOVA 0.4.0  ·  Android ${Build.VERSION.RELEASE}"+(if(NovaDemo.available) "  ·  "+Build.MODEL else "")+if(a.demo) "  ·  "+t("Démo","Demo") else ""
         u.place(u,u.label(device,23,NovaDesign.muted),77,222,1750,40)
         val tabs=labels.mapIndexed { i,(key,label)->u.button(label,"diag:"+key,primary=key==section,lift=false) { a.go("diag:"+key) }.also {
-            u.place(u,it,76+i*354,285,336,60)
+            u.place(u,it,76+i*296,285,282,60)
         } }; rows+=tabs
         val actions=mutableListOf<Pair<String,()->Unit>>()
         actions+=t("Actualiser","Refresh") to { if(section=="nba") a.go("nba") else a.read() }
         if(section=="watch" && !a.demo && a.checkSelfPermission("android.permission.READ_TV_LISTINGS")!=PackageManager.PERMISSION_GRANTED)
             actions+=t("Autoriser l’accès TV","Grant TV permission") to { a.requestPermissions(arrayOf("android.permission.READ_TV_LISTINGS"),1) }
+        if(section=="watch" && !a.demo && !a.prefs.getBoolean("private",false))
+            actions+=t("Inspecter Netflix","Inspect Netflix") to { a.inspectNetflix() }
+        if(section=="display" && NovaDemo.available) actions+=
+            (if(a.rawBackdrop) t("Rétablir les dégradés","Restore overlays") else t("Inspecter le fond brut","Inspect raw backdrop")) to {
+                a.rawBackdrop=!a.rawBackdrop;a.go("home");a.ui.findViewWithTag<View>("hero")?.requestFocus()
+            }
         if(section=="art") {
             if(!a.online && !a.demo) actions+=t("Autoriser les images","Allow images") to { a.artConsent() }
             actions+=t("Réessayer les images","Retry artwork") to { a.retryArt() }

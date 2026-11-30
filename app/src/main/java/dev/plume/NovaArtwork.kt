@@ -17,8 +17,9 @@ import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLSocketFactory
 
 internal class ArtFailure(val category: String): IOException()
-internal data class ArtResult(val image: Bitmap?,val result: String,val scheme: String,val cache: Boolean=false,val previous: String?=null)
-internal data class ArtTrace(val pkg: String,val role: String,val result: String,val scheme: String,val size: String,val cache: Boolean,val previous: String?)
+private data class DecodedArt(val bitmap:Bitmap,val original:String)
+internal data class ArtResult(val image: Bitmap?,val result: String,val scheme: String,val cache: Boolean=false,val previous: String?=null,val original:String="—")
+internal data class ArtTrace(val pkg: String,val role: String,val result: String,val scheme: String,val size: String,val cache: Boolean,val previous: String?,val original:String,val field:String)
 internal class ArtRequest {
     var cancelCurrent: ()->Unit = {}
     var cancelled=false
@@ -57,8 +58,8 @@ internal class NovaArtwork(private val context: Context,
     private val io=ThreadPoolExecutor(2,2,0L,TimeUnit.MILLISECONDS,ArrayBlockingQueue(24))
     private val main=Handler(Looper.getMainLooper())
     private val lowRam=context.getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice==true
-    private val cache=object:LruCache<String,Bitmap>((Runtime.getRuntime().maxMemory()/6).coerceIn(6L shl 20,48L shl 20).toInt()) {
-        override fun sizeOf(key:String,value:Bitmap)=value.byteCount
+    private val cache=object:LruCache<String,DecodedArt>((Runtime.getRuntime().maxMemory()/6).coerceIn(6L shl 20,48L shl 20).toInt()) {
+        override fun sizeOf(key:String,value:DecodedArt)=value.bitmap.byteCount
     }
     private class Pending {
         val clients=mutableListOf<(ArtResult)->Unit>()
@@ -74,8 +75,9 @@ internal class NovaArtwork(private val context: Context,
         val ticket=ArtRequest()
         val role=if(hero) "hero" else "card"
         val keys=p.images(hero)
-        fun done(r:ArtResult) {
-            traces.put(p.stableKey+"|"+role,ArtTrace(p.pkg,role,r.result,r.scheme,r.image?.let { "${it.width}×${it.height}" } ?: "—",r.cache,r.previous))
+        fun done(r:ArtResult,key:String?=null) {
+            val field=when(key) { null->"—";p.backdrop->"backdrop";p.thumbnail->"thumbnail";p.poster->"poster";else->"artwork" }
+            traces.put(p.stableKey+"|"+role,ArtTrace(p.pkg,role,r.result,r.scheme,r.image?.let { "${it.width}×${it.height}" } ?: "—",r.cache,r.previous,r.original,field))
             apply(r.image)
         }
         fun attempt(i:Int,prior:String?) {
@@ -85,7 +87,7 @@ internal class NovaArtwork(private val context: Context,
             val cancel=request(key,p.pkg,online,width,p.source==NovaProgram.Source.DEMO) { r ->
                 if(!ticket.cancelled) {
                     if(r.image==null && i<keys.lastIndex) attempt(i+1,r.result)
-                    else done(r.copy(previous=prior))
+                    else done(r.copy(previous=prior),key)
                 }
             }
             if(cancel!=null) ticket.cancelCurrent=cancel
@@ -103,7 +105,7 @@ internal class NovaArtwork(private val context: Context,
         val high=cache.maxSize()>=(40 shl 20) && (quality=="quality" || quality=="auto" && !lowRam)
         val width=target.coerceIn(128,if(high) 3840 else 1920)
         val id="$pkg|$width|$key"
-        cache.get(id)?.let { apply(ArtResult(it,"ok",scheme,true)); return null }
+        cache.get(id)?.let { apply(ArtResult(it.bitmap,"ok",scheme,true,original=it.original)); return null }
         failures.get(id)?.takeIf { it.first>SystemClock.elapsedRealtime() }?.let { apply(ArtResult(null,it.second,scheme)); return null }
         val task=pending[id] ?: Pending().also { fresh ->
             pending[id]=fresh
@@ -128,8 +130,8 @@ internal class NovaArtwork(private val context: Context,
                             context.contentResolver.openInputStream(uri)?.use(::readArt)
                         }
                     } ?: throw ArtFailure("unreadable")
-                    val bm=decode(bytes,width,cache.maxSize())
-                    ArtResult(bm,"ok",scheme)
+                    val image=decodedArt(bytes,width,cache.maxSize())
+                    ArtResult(image.bitmap,"ok",scheme,original=image.original)
                 } catch(e: Exception) {
                     ArtResult(null,when(e) { is ArtFailure->e.category; is SecurityException->"permission"; is FileNotFoundException->"unreadable"
                         is SocketTimeoutException->"timeout"; is javax.net.ssl.SSLException->"tls"; else->"io" },scheme)
@@ -137,7 +139,7 @@ internal class NovaArtwork(private val context: Context,
                 main.post {
                     if(pending[id]===fresh) {
                         pending.remove(id)
-                        if(r.image!=null) cache.put(id,r.image) else failures.put(id,(SystemClock.elapsedRealtime()+30000) to r.result)
+                        if(r.image!=null) cache.put(id,DecodedArt(r.image,r.original)) else failures.put(id,(SystemClock.elapsedRealtime()+30000) to r.result)
                         fresh.clients.toList().forEach { it(r) }
                     }
                 }
@@ -155,16 +157,19 @@ internal class NovaArtwork(private val context: Context,
     fun clear() { cancelPending(); cache.evictAll(); failures.evictAll(); traces.evictAll() }
     fun close() { clear(); io.shutdownNow() }
     companion object {
-        internal fun decode(bytes:ByteArray,target:Int,budget:Int):Bitmap {
+        internal fun decode(bytes:ByteArray,target:Int,budget:Int):Bitmap=decodedArt(bytes,target,budget).bitmap
+        private fun decodedArt(bytes:ByteArray,target:Int,budget:Int):DecodedArt {
             val o=BitmapFactory.Options().apply { inJustDecodeBounds=true }
             BitmapFactory.decodeByteArray(bytes,0,bytes.size,o)
             if(o.outWidth<=0 || o.outHeight<=0 || o.outMimeType !in setOf("image/webp","image/jpeg","image/png","image/gif","image/heif","image/avif","image/bmp")) throw ArtFailure("format")
+            val original="${o.outWidth}×${o.outHeight}"
             val pixels=o.outWidth.toLong()*o.outHeight
             if(o.outWidth>12000 || o.outHeight>12000 || pixels>48_000_000) throw ArtFailure("dimensions")
             o.inJustDecodeBounds=false; o.inSampleSize=1
             val limit=minOf(budget/4L,target.toLong()*target*9/8)
             while(maxOf(o.outWidth,o.outHeight)/o.inSampleSize>=target*2 || pixels/o.inSampleSize/o.inSampleSize>limit) o.inSampleSize*=2
-            return BitmapFactory.decodeByteArray(bytes,0,bytes.size,o) ?: throw ArtFailure("decode")
+            val bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.size,o) ?: throw ArtFailure("decode")
+            return DecodedArt(bitmap,original)
         }
     }
 }

@@ -51,14 +51,24 @@ internal fun validResumeUri(pkg: String, uri: java.net.URI): Boolean {
     }
 }
 
-/** Rebuild from the publisher's URI. Never inherit extras, components, grant flags or selectors. */
-internal fun safeResume(pkg: String, raw: String?): Intent? {
-    if (raw.isNullOrBlank() || raw.length > 8192) return null
+internal data class PublisherLink(val intent:Intent?,val parsed:Boolean,val action:String,val scheme:String,val reason:String)
+internal data class PlaybackAttempt(val pkg:String,val supplied:Boolean,val parsed:Boolean,val action:String,val scheme:String,
+    val resolved:Boolean,val usedLink:Boolean,val fallback:Boolean,val reason:String,val launched:Boolean,val at:Long)
+
+internal fun publisherLink(pkg:String,raw:String?):PublisherLink {
+    if(raw.isNullOrBlank() || raw.length>8192) return PublisherLink(null,false,"—","—",if(raw.isNullOrBlank()) "missing" else "invalid")
     return try {
-        val parsed = if (raw.startsWith("intent:")) Intent.parseUri(raw, Intent.URI_INTENT_SCHEME) else Intent(Intent.ACTION_VIEW, Uri.parse(raw))
-        val data = parsed.data ?: return null
-        if (parsed.action != Intent.ACTION_VIEW || parsed.selector != null || parsed.component?.packageName?.let { it != pkg } == true ||
-            parsed.`package`?.let { it != pkg } == true || !validResumeUri(pkg, java.net.URI(data.toString()))) return null
-        Intent(Intent.ACTION_VIEW, data).setPackage(pkg)
-    } catch (_: Exception) { null }
+        val p=if(raw.startsWith("intent:")) Intent.parseUri(raw,Intent.URI_INTENT_SCHEME) else Intent(Intent.ACTION_VIEW,Uri.parse(raw))
+        val data=p.data
+        val scheme=data?.scheme?.lowercase(Locale.ROOT)?.takeIf { it in setOf("https","http","aiv","primevideo","netflix","nflx","content") } ?: "—"
+        val valid=p.action==Intent.ACTION_VIEW && p.selector==null && (p.component==null || p.component?.packageName==pkg) &&
+            (p.`package`==null || p.`package`==pkg) && data!=null && validResumeUri(pkg,java.net.URI(data.toString()))
+        val safe=if(valid) Intent(Intent.ACTION_VIEW,data).setPackage(pkg).also { rebuilt->
+            if(pkg==preferredPackages[1]) for(key in listOf("asin","contentId")) {
+                p.getStringExtra(key)?.takeIf { it.matches(Regex("[a-zA-Z0-9._:-]{1,128}")) }?.let { rebuilt.putExtra(key,it) }
+            }
+        } else null
+        PublisherLink(safe,true,if(p.action==Intent.ACTION_VIEW) "VIEW" else "—",scheme,if(valid) "ok" else "policy")
+    } catch(_:Exception) { PublisherLink(null,false,"—","—","invalid") }
 }
+internal fun safeResume(pkg:String,raw:String?)=publisherLink(pkg,raw).intent
