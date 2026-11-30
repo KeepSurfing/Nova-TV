@@ -1,5 +1,13 @@
 # RED by SFR Connect TV V3
 
+## RED Connect TV V3 · point de contrôle 0.4
+
+Le test physique fourni porte sur la 0.3.0, sous Android 12 sur téléviseur Full HD. Prime publie deux reprises et leurs illustrations fonctionnent. Netflix publie zéro ligne accessible. Prime présente ses profils. Le guide identifie beIN. L’accès développeur reste protégé par PIN. L’installation de la 0.4 se fait manuellement par-dessus la 0.3.
+
+Après installation, vérifier la version dans Diagnostics, ouvrir successivement deux cartes Prime puis leur menu et leur application source. Comparer le décor de la même carte en mode brut, équilibré et depuis le dock. Vérifier le haut, le bas et le retour à la même carte. Pour la NBA, essayer un direct beIN, une affiche Prime, un match sans diffuseur identifié et l’appui long. Noter ce qu’ouvre effectivement chaque application et la présence éventuelle de l’écran de profils. Aucun résultat physique 0.4 n’est encore enregistré. [Pas à pas Prime et Netflix](CONTINUE_WATCHING.md) · [Correspondances NBA](BROADCASTER_INTEGRATION.md)
+
+## Historique avant la 0.3
+
 Le propriétaire a installé NOVA sur un téléviseur Full HD et validé le style de l’accueil. Après autorisation TV, de vraies séries Prime Video apparaissent. Les affiches et le fond manquaient, Netflix était absent et le diffuseur NBA restait à confirmer. Ces observations concernent la version précédente. La box protège le mode développeur par un code SFR. La 0.3 se teste avec la télécommande et la méthode d’installation déjà utilisée.
 
 ## Essai de la 0.3 en cinq minutes

@@ -1,5 +1,16 @@
 # Performance
 
+## Fichiers 0.4.0 · 30 novembre 2026
+
+Compilation propre du commit applicatif `0cef112`. Les champs du manifeste et les fichiers distribués ont été contrôlés avec les outils du SDK Android 36. Le debug signé en v2 accepte le même certificat que la 0.3, SHA-256 `863a4e8bb9c2e81e58b3ea5d6a412bcedb7402519da211bac8fb863e00df5fb0`. Les deux variantes contiennent quatre permissions et une seule activité. La production contient zéro WebP et aucun des marqueurs de démonstration contrôlés dans le DEX.
+
+| Fichier distribué | Octets | SHA-256 |
+| --- | ---: | --- |
+| `artifacts/NOVA-TV-0.4.0-debug.apk` | 2 643 341 | `2f9a185d182483fa7888c1266654744b026c12803115e50b717e4fce6b53f1b9` |
+| `artifacts/NOVA-TV-0.4.0-release-unsigned.apk` | 142 190 | `78806cde43f5b56c8b4f92705021bded29934d4699718277b4e0a09595c017b6` |
+
+L’APK d’instrumentation compilé pèse 122 292 octets. L’archive des sources et les deux APK figurent dans le relevé local `artifacts/SHA256SUMS`. Le budget des bitmaps reste de 6 à 48 Mio selon le tas disponible. Le fondu de 280 ms garde au plus deux images et se désactive au-delà de 32 Mio pour la paire. La navigation stable ne lance aucune boucle de dessin. Les mesures PSS et de cadence sur RED et TCL attendent un essai physique.
+
 The upstream 1.8 debug APK measured **1,861,075 bytes** at b911f064. The NOVA debug package includes three local WebP stills, testable fictional metadata and unminified upstream classes. Production uses R8 and resource shrinking. APK byte counts below are compressed files on disk, not installed sizes or memory measurements. See the milestone figures in the build record at the end of this document.
 
 Home draws at the Android UI surface resolution using native Views. The hero and thumbnails request independently sampled sizes. A heap-budgeted 6–48 MiB LRU, two decode workers, a bounded work queue, coalesced requests, a brief failure retry interval, a 6 MiB encoded limit and sampled decoding cap artwork cost. Obsolete provider queries are canceled. The screens do not request live blur or video decoding.

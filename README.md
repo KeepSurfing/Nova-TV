@@ -2,13 +2,13 @@
 
 NOVA TV is a French-first, open-source Android TV home screen derived from Plume Launcher. Focus a movie or episode to see its artwork, remaining time and available actions. Open official streaming apps from the favorites dock.
 
-![NOVA TV home rendered from Android 14 Views with local demo content](docs/visual-qa/home.webp)
+![NOVA TV home rendered from Android 14 Views with local demo content](docs/visual-qa/0.4/v4-balanced.webp)
 
 Version 0.2 adds a date-based NBA scoreboard, official app banners and publisher-supplied next episodes. Open **NBA → Activer ESPN** to fetch schedules. In demo mode the consent panel also switches the launcher to TV data. The network opt-in is independent of publisher artwork. See the [NBA source record](docs/NBA_DATA_PROVIDERS.md) and the [RED Connect TV test procedure](docs/RED_CONNECT_TV_COMPATIBILITY.md).
 
 The signed debug build includes a clearly marked offline cinema demo with three original fictional titles. Use **Réglages → Démonstration → Utiliser les données du téléviseur** to switch the debug build to published TV data. Release always uses real sources. An empty or restricted TV Provider displays an explanation.
 
-The local 0.3.0 update is `artifacts/NOVA-TV-0.3.0-debug.apk`. The [test record and before/after gallery](docs/TESTING.md) document the clean build, test matrix and physical checks still pending.
+The local 0.4.0 update is `artifacts/NOVA-TV-0.4.0-debug.apk`. It adds full-window artwork, focus-aware wallpaper, direct NBA viewing actions and playback diagnostics. The [test record and before/after gallery](docs/TESTING.md) document the clean build, test matrix and physical checks still pending.
 
 ## Build and run
 

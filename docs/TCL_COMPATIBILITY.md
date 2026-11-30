@@ -1,5 +1,9 @@
 # TCL 65C89L validation
 
+## Essais 0.4 à la livraison
+
+Le TCL 65C89L reste à tester. Photographier le mode de sortie, la taille de la fenêtre et le cadrage brut sur la même image 16:9. Vérifier la composition des coins et du centre, la restauration du paysage depuis le dock, les différents niveaux de contraste, la fluidité lors de pressions rapides et le retour de veille. Refaire les essais de publication Netflix, de sélection de profil Prime et de destination beIN / Prime / NBA. La suite hôte a un rendu natif 3 840 × 2 160. La résolution réellement accordée par le firmware à la fenêtre NOVA se mesure sur le téléviseur.
+
 Hardware is pending delivery. Record the firmware, Android version, reported UI surface size/density, available RAM and remote model before testing. The expected Android 14 version is unconfirmed.
 
 - [ ] Open NOVA from Apps, optionally choose it through the system Home picker and return to the original home. Test recovery before changing the default.

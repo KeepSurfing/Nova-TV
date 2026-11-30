@@ -5,6 +5,8 @@ The exported entry point is `dev.plume.NovaHomeActivity` inside `dev.novatv.laun
 | Boundary | Runtime responsibility |
 | --- | --- |
 | NovaHomeActivity | Foreground lifecycle, package broadcasts, TV content observers, permissions, language, selection, dialogs and package-bound playback actions |
+| NovaBackdrop | Measured full-window bitmap matrix, portrait composition, two-layer transition and numeric debug inspection |
+| NovaViewingOptions | Event-scoped Prime package, validated regional season import, subscription evidence and regional League Pass fallback |
 | NovaDesign, NovaHomePage, NovaPanels | Window-relative layouts, focus graph, hero and cards, app grid and settings |
 | NovaProvider, NovaContent | Narrow TV Provider projections, eligible channels, nullable metadata, source-aware filtering, deterministic ranking, content deduplication and episode-offer suppression |
 | NovaApps | Shared Plume activity discovery, installed labels, activity/application banners, logos, icons, safe reconstruction of ACTION_VIEW |

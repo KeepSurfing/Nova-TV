@@ -1,5 +1,9 @@
 # Privacy
 
+## Diagnostics et diffusion en 0.4
+
+La dernière tentative de lecture reste en mémoire avec l’heure, le paquet, l’action, la famille d’URI et le résultat Android. Le diagnostic omet le chemin, les paramètres, les jetons, les identifiants de contenu et les titres. Les variables de cadrage ne contiennent que dimensions et état. Le diagnostic Netflix compte sur demande les lignes selon leur propriétaire, sans conserver l’historique ni accéder aux sessions protégées. Les règles France utilisent une région de programmation déclarée. L’attribution mondiale Prime réutilise la réponse ESPN déjà autorisée. L’import de saison est local et volontaire. Ouvrir la boutique pour une application absente demande une action distincte.
+
 The default launcher performs no Internet requests. It needs no account or backend. Android's TV Provider and package manager supply local listings, launch intents, optional progress and artwork. Android may restrict listings or publishers may publish nothing. The clock and local network-state indicator work without connecting to a service.
 
 Settings → Privacy → Movie and series artwork grants consent to fetch an image URL supplied by an app. A request discloses the device IP and the requested image to its host, which may identify the program. Requests use HTTPS, short timeouts, a 6 MiB encoded limit and at most three individually checked HTTPS redirects. Local publisher-owned content URIs can load without this option. Image data and complete URLs remain in memory. NOVA never submits title searches or sends a list of viewing history.

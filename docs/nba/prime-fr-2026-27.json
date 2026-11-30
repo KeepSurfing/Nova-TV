@@ -14,8 +14,8 @@
       "start": "2026-11-29T21:00:00Z",
       "service": "PRIME",
       "entitlement": "included",
-      "source": "https://www.primevideo.com/-/fr/detail/0JFX6HKGZP6770VQZVSP7JAT4T?tr=fr",
-      "event": "https://www.primevideo.com/-/fr/detail/0JFX6HKGZP6770VQZVSP7JAT4T?tr=fr"
+      "source": "https://www.primevideo.com/-/fr/region/na/detail/0JFX6HKGZP6770VQZVSP7JAT4T?jic=20%7CCgVQcmltZRIEc3ZvZA%3D%3D&tr=fr",
+      "event": "https://www.primevideo.com/-/fr/region/na/detail/0JFX6HKGZP6770VQZVSP7JAT4T?jic=20%7CCgVQcmltZRIEc3ZvZA%3D%3D&tr=fr"
     },
     {
       "region": "FR",
@@ -26,8 +26,8 @@
       "start": "2026-12-13T20:30:00Z",
       "service": "PRIME",
       "entitlement": "included",
-      "source": "https://www.primevideo.com/-/fr/detail/0G0IEIB9VRBZVGALSQC49QCMAT?tr=fr",
-      "event": "https://www.primevideo.com/-/fr/detail/0G0IEIB9VRBZVGALSQC49QCMAT?tr=fr"
+      "source": "https://www.primevideo.com/-/fr/region/na/detail/0G0IEIB9VRBZVGALSQC49QCMAT?jic=20%7CCgVQcmltZRIEc3ZvZA%3D%3D&tr=fr",
+      "event": "https://www.primevideo.com/-/fr/region/na/detail/0G0IEIB9VRBZVGALSQC49QCMAT?jic=20%7CCgVQcmltZRIEc3ZvZA%3D%3D&tr=fr"
     }
   ]
 }

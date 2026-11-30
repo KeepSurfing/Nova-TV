@@ -1,5 +1,9 @@
 # Milestone record
 
+## 0.4.0 · intégration sur téléviseur
+
+Les observations de la RED en 0.3 distinguent les deux lignes Prime accessibles, les images désormais lisibles, la sélection du profil par Prime et les zéro lignes Netflix. La 0.4 ajoute la trace de lecture, le comptage facultatif des aperçus Netflix, l’attribution NBA Prime par événement, l’import français daté et le repli régional League Pass. Le fond de l’accueil remplit maintenant la fenêtre et suit le focus réel. La vérification des destinations et du cadrage physique sur RED, puis de la surface UHD sur TCL, reste ouverte. [Validation de la livraison](TESTING.md)
+
 ## First milestone · 0.1.0 historical baseline
 
 | Phase | Implemented or observed | Open work |

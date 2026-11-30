@@ -13,3 +13,5 @@ NOVA is a local-first Android TV launcher derived from GPLv3 Plume. Read the mil
 - Keep third-party notices and the full corresponding source when distributing a build. The manifest's application ID and the Kotlin namespace differ intentionally.
 
 - Preserve a single local configuration. Keep provider and artwork diagnostics free of titles, complete URLs and private history exports.
+
+- Keep backdrop placement independent of gradients. Verify the complete source and zero translation for matching 16:9 artwork. Keep League Pass regional availability distinct from event-specific broadcaster confirmation.
