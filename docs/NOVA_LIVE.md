@@ -1,5 +1,11 @@
 # NOVA Live · 0.5.0
 
+## Ouvrir le catalogue en 0.5.2
+
+L’entrée par l’onglet TV, y compris un nouvel appui sur cet onglet, montre la première page et donne le focus à la première chaîne active du filtre courant. Après le lancement réussi d’un diffuseur depuis le catalogue, le retour à ce catalogue applique la même règle. Avec le catalogue d’origine, TF1 est sélectionnée. Si TF1 est désactivée, ou si le filtre des favoris est actif, NOVA choisit la première chaîne admissible. Un filtre vide laisse les commandes accessibles.
+
+En 0.5.1, l’ouverture recalculait le numéro de page à partir de la chaîne sélectionnée. Celle-ci pouvait venir d’une demande numérique ou de la dernière demande enregistrée au démarrage. La 0.5.2 conserve séparément la dernière demande pour CH± et le raccourci de dernière chaîne, la dernière destination ouverte, et la page du catalogue. Exemple : après 21 puis retour à TV, la grille s’ouvre sur la page 1 et CH+ continue depuis 21. Les rafraîchissements du guide, de l’horloge et des images laissent la page en cours. Le retour interne du guide restaure la page et la chaîne du catalogue. Le curseur temporel du guide reste indépendant.
+
 ## Utiliser le guide et vérifier un direct en 0.5.1
 
 1. Dans le debug, choisir les données du téléviseur. Ouvrir **TV → Guide TV → Source du guide**, activer **EPGShare France**, puis autoriser. La grille et la progression se remplissent pour les chaînes couvertes. Le nom de la chaîne reste sélectionnable en l’absence de programme.

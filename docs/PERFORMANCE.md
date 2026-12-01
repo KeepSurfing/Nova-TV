@@ -1,5 +1,14 @@
 # Performance
 
+## 0.5.2 · livraison et mémoire des reprises
+
+| Fichier | Octets | SHA-256 |
+| --- | ---: | --- |
+| NOVA-TV-0.5.2-debug.apk | 3 399 515 | `5eb3daedd1305d04257f2a39a50c97d0339437a6a1939ad1ebc21ba39bed482b` |
+| NOVA-TV-0.5.2-release-unsigned.apk | 779 397 | `3d885d2a74451471d909bd7a4cd40de8b499e16f75629bc3a69fdcfe87380ba3` |
+
+L’outil de signature du SDK confirme le même certificat debug v2 que celui de la 0.5.1. La production est livrée sans signature. Le SDK retrouve le paquet `dev.novatv.launcher`, le code 7, les API minimum 26 et cible 36, les quatre permissions et l’unique activité exportée. Les 26 logos de chaîne sont présents dans les deux APK. La production exclut les neuf illustrations de démonstration et les marqueurs de fiction contrôlés. La mémoire des reprises contient au maximum 48 observations textuelles. Les images du fournisseur utilisent le cache d’illustrations existant de 32 Mio. Les performances GPU, CPU et mémoire sur le TCL restent à mesurer. [Validation](TESTING.md)
+
 ## 0.5.1 · APK vérifiés et mesures sur hôte
 
 | Fichier | Octets | SHA-256 |

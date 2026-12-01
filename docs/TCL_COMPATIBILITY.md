@@ -1,5 +1,19 @@
 # TCL 65C89L validation
 
+## Réception du TCL 65C89L · campagne 0.5.2
+
+| Contrôle sur la configuration d’origine | À relever |
+| --- | --- |
+| Système et matériel | Version Android/Google TV, micrologiciel, modèle exact de télécommande, taille de fenêtre de NOVA et mode vidéo de sortie |
+| Télécommande | Entrée locale mono/multichiffre, CH±, Home et Back. Dans une application tierce, noter qui reçoit les touches, ainsi que l’éventuel changement de chaîne permis par la TV |
+| Chaînes | Disponibilité sur Play de TF1+ et M6+, liens de direct pour chaque chaîne requise, version et destination de Molotov à froid et à chaud, réception tuner et choix d’entrée |
+| NBA | Installation de CANAL+, accès autorisé du foyer, appuis court/long vers beIN, Prime et League Pass |
+| Reprise | Lignes Netflix accessibles, comparaison Prime A/B/A, choix du profil Prime à chaud, suppression des reprises locales |
+| Écran et ressources | Qualité UHD des fonds, cadre et bord des tuiles, délai première image, fluidité et occupation CPU/GPU/mémoire en usage prolongé |
+| Cycle de vie | Veille/réveil, HDMI, retour des applications, page 1 du catalogue et conservation de CH± |
+
+Toutes ces mesures sont en attente du téléviseur. L’interception globale des touches reste hors de l’application livrée. Relever le comportement du système au premier essai. La modification des applications système relève d’une décision ultérieure.
+
 ## Campagne 0.5.1 à réception
 
 TCL 65C89L de 65 pouces encore attendu. Relever le micrologiciel, Android TV, la résolution de fenêtre, la sortie vidéo et les versions des applications proposées par Play. Refaire sur ce téléviseur les essais Molotov, TF1+, M6+, CANAL+ et NBA. Contrôler la lisibilité à distance, le délai de première image en UHD, la mémoire en défilement, l’antenne et les changements HDMI. La galerie contient une fenêtre Android native de 3 840 × 2 160. La résolution d’affichage effective de NOVA sur ce modèle reste à mesurer. [Campagne de réception](DECODER_REPLACEMENT_CHECKLIST.md)

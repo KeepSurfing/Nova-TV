@@ -1,5 +1,27 @@
 # Continuer à regarder
 
+## 0.5.2 · comparer deux publications Prime
+
+Une lecture réussie de la 0.5.1 remplaçait la collection affichée. NOVA lisait tous les éditeurs visibles, puis filtrait les contenus admissibles, dédoublonnait par éditeur et identité et appliquait la limite d’affichage. Des épisodes avec des identifiants de contenu distincts restent distincts. En l’absence d’identifiant de contenu publié, le numéro de ligne appartient à la publication courante. Il ne suffit pas pour archiver un épisode. Les données observées sur RED ne précisent pas si Prime remplace les lignes, réutilise leurs numéros ou cesse de les publier après un changement de profil. Android prévoit aussi la mise à jour ou le retrait lorsque le contenu est terminé ou qu’un épisode suivant devient disponible. [Contrat Watch Next](https://developer.android.com/reference/android/media/tv/TvContract.WatchNextPrograms) · [Consignes aux éditeurs](https://developer.android.com/training/tv/discovery/guidelines-app-developers)
+
+Le diagnostic **Réglages → Diagnostics → Continuer à regarder** compare deux lectures complètes réussies du fournisseur TV. Il compte par application les lignes normalisées, les ajouts, les retraits et les modifications de métadonnées. Le numéro de ligne, isolé par paquet et source, sert à comparer deux publications. Un remplacement de ligne peut donc apparaître comme un retrait et un ajout. L’heure de la dernière lecture complète et le dernier changement restent lisibles après une nouvelle lecture identique, y compris si aucune ligne ne subsiste. Un échec temporaire ne constitue pas un relevé vide. Les comparaisons restent en mémoire.
+
+1. Dans Prime avec le profil A, interrompre un épisode identifiable. Revenir avec Home, actualiser le diagnostic, relever les compteurs Prime et l’heure de réussite.
+2. Choisir le profil B dans Prime, interrompre un épisode différent, puis refaire le même relevé. Noter les ajouts, retraits et mises à jour.
+3. Revenir au profil A et répéter. Comparer les compteurs aux épisodes que le foyer reconnaît visuellement sur l’accueil. Les captures du diagnostic peuvent omettre tout écran de profil ou de contenu.
+
+### Reprises précédemment détectées
+
+**Réglages → Accueil → Continuer à regarder → Reprises précédemment détectées** permet d’activer la conservation locale. Elle est désactivée à l’installation. Une seule configuration couvre tous les services et profils visibles. Le délai initial est de 14 jours, réglable à 7, 14 ou 30 jours. Le stockage privé garde au plus 48 titres admissibles possédant un identifiant de contenu éditeur. Les publications actuelles occupent d’abord les places de la rangée configurée. Les places restantes peuvent présenter une **Dernière reprise connue**.
+
+Un titre historique conserve le nom, l’application, la saison et l’épisode disponibles, des empreintes d’identité et la date de dernière observation. La carte ne réaffiche ni barre ni position anciennes. Les images et liens de lecture ne sont pas archivés. Une publication actuelle correspondante prend la priorité. Sinon, OK ouvre l’application officielle. Une disparition seule reste de cause inconnue. Une fin attestée, un retrait explicite, une entrée de liste à voir ou un épisode suivant numéroté de la même série écartent l’historique concerné. Sans preuve d’ordre, NOVA conserve le libellé historique.
+
+Un appui long retire un ancien titre. Le réglage permet d’effacer les titres conservés ou de désactiver et effacer. Si la conservation reste active, de futures lectures réussies peuvent de nouveau enregistrer les contenus effectivement publiés. Le mode privé, le refus d’accès et la désinstallation donnent lieu à un nettoyage. [Règles de confidentialité](PRIVACY.md)
+
+### Dernière vérification du lancement Prime
+
+À froid comme à chaud, le chemin du code est identique. NOVA reconstruit ACTION_VIEW à partir du lien publié, cible le paquet Prime et conserve uniquement les identifiants de contenu autorisés. Le lien reconstruit ne demande ni effacement ni recréation de la tâche. Si le lien manque, est refusé ou échoue, NOVA utilise l’activité de lancement fournie par Android, avec ses propres drapeaux effectifs. Le diagnostic distingue ces chemins. La RED reprend le contenu après le choix du profil. Le sélecteur présenté à chaud reste une limite observée de l’interaction avec Prime ; sa cause interne et sa présence sur TCL restent inconnues. Le rapport 0.5.1 confirme le retour à NOVA depuis les applications. Netflix conserve ses compteurs nuls sur la RED ; l’essai sur TCL reste ouvert.
+
 ## Prime et Netflix sur la RED · 0.5.1
 
 Le lien de reprise Prime publié est reconstruit en ACTION_VIEW et ciblé sur le paquet de Prime. Seuls les identifiants de contenu compatibles sont repris. Le diagnostic affiche les drapeaux effectifs et distingue l’ouverture du contenu de celle de l’application. La RED a repris à froid après choix du profil. À chaud, Prime a de nouveau présenté le sélecteur. Refaire le même titre et la même session en photographiant les deux traces de NOVA. Le choix du profil et de la tâche à reprendre appartient à Prime.

@@ -1,5 +1,9 @@
 # Milestone record
 
+## 0.5.2 · stabilisation
+
+La 0.5.1 livrée à `1a07afa` a obtenu 36 réussites sur 37 contrôles applicables exécutés sur RED, dont quatre directs Molotov. La 0.5.2 sépare l’ouverture de la première page TV de la mémoire de zapping. Elle compare les publications du fournisseur et permet de conserver localement des titres déjà observés, avec statut explicite, échéance et effacement. La campagne suivante porte sur les applications et le système d’origine du TCL. [Navigation](NOVA_LIVE.md) · [Protocole Prime](CONTINUE_WATCHING.md) · [Validation](TESTING.md)
+
 ## 0.5.1 · intégration télévision et reprise
 
 Base livrée 0.5.0, commits locaux `6ad776c`, `2f7c8cd`, `b4ae7ce` et `5cd32ab`. La saisie numérique mono et multichiffre et l’ouverture de Molotov ont été observées sur RED. Cette version relie les 26 identités au guide français et aux logos locaux, ajoute les essais de destination par version d’application et prépare les fonds cinéma avant le focus. La validation du direct et du temps de première image sur la RED précède la décision de remplacement du décodeur sur TCL. [États par chaîne](CHANNEL_PROVIDER_INTEGRATION.md) · [Preuves de livraison](TESTING.md)

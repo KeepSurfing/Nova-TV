@@ -1,5 +1,11 @@
 # RED by SFR Connect TV V3
 
+## Acceptation physique 0.5.1
+
+Le propriétaire a effectué 40 contrôles sur RED Connect TV V3, Android 12 et dalle Full HD. 36 réussites, un échec, deux sans objet et un non testé, soit 36/37 (97,3 %) sur les essais applicables exécutés. France 2, ARTE, BFMTV et Franceinfo ont démarré exactement en direct dans Molotov. La version installée de Molotov n’a pas été communiquée. Le pavé, les numéros à plusieurs chiffres et CH± disponibles, les logos, le guide EPGShare (horaires, progression, lendemain, lancement et persistance), le cache cinéma après redémarrage, la navigation rapide et le fond neutre ont fonctionné. Le cadre blanc Netflix est lisible et la tuile sélectionnée reste entière. Les actions courte/longue NBA, les replis CANAL+/League Pass, la reprise Prime et le retour à NOVA ont fonctionné. Aucun plantage ni ralentissement significatif observé.
+
+L’unique échec applicable est le sélecteur de profil Prime à chaud. La reprise fonctionne après choix du profil. Le testeur de destination, la sauvegarde de liens personnalisés, la perception de l’agrandissement et les autres chaînes Molotov restent à essayer. TF1+ et M6+ sont indisponibles sur cette RED, CANAL+ est absent. Les essais de la 0.5.2 et du TCL constituent des campagnes distinctes.
+
 ## Résultats physiques communiqués avant la 0.5.1
 
 RED Connect TV V3, Android 12, écran Full HD. En 0.4.0, le propriétaire a réalisé **38 contrôles, dont 26 réussis, 8 en échec et 4 sans objet**. Plusieurs échecs portent sur une même interaction ou sur le comportement d’une application externe. Installation, réglages, fond plein écran, synchronisation du focus, données et images Prime, reprise à froid après le profil, calendrier et diffuseurs NBA, navigation et utilisation prolongée ont été validés. Le premier fond arrivait tard, le cadre Netflix blanc se distinguait mal, Prime redemandait le profil à chaud et le clic NBA ouvrait la fiche. Netflix ne publiait aucune reprise accessible.

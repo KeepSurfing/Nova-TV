@@ -1,5 +1,11 @@
 # Architecture
 
+## Entrées actives en 0.5.2
+
+À l’ouverture de l’onglet TV, `NovaHomeActivity` initialise la page et la sélection du catalogue. Le retour depuis une sous-page TV utilise la sélection interne. `NovaLive` lit séparément la dernière chaîne demandée pour CH±. La position du guide possède ses propres champs.
+
+`NovaProvider` normalise les données Android pendant une lecture de premier plan. Une lecture complète fournit une empreinte par ligne à `PublicationComparison`. Seul le résultat de la requête encore active peut remplacer la comparaison en mémoire. Avec l’accord de l’utilisateur, `ObservedHistory` rapproche ensuite les publications actuelles et les titres déjà observés avant de composer la rangée. Son stockage privé est indépendant du transfert de configuration. [Conservation et diagnostic](CONTINUE_WATCHING.md)
+
 ## Chemins actifs en 0.5.1
 
 `StationLinks` reconstruit les destinations publiques permises avant la résolution Android. `NovaLive` associe le verdict au canal, au diffuseur et à sa version. Le parseur XMLTV partage le travail hors interface entre la source France et les imports, avec budgets et caches distincts. `NovaStationArt` fournit les identités locales et le contraste. `NovaArtDisk` mutualise les octets compressés entre variantes de carte et de fond. `NovaHomePage` prépare les fonds voisins dans la fenêtre de navigation. Les clés et la géométrie du média sélectionné sont conservées au rafraîchissement.

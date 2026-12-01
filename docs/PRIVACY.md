@@ -1,5 +1,11 @@
 # Privacy
 
+## Mémoire locale des reprises en 0.5.2
+
+L’option « Reprises précédemment détectées » demande une activation sur ce téléviseur et démarre désactivée. Un fichier de préférences privé contient jusqu’à 48 observations pendant 7, 14 ou 30 jours. Seuls le paquet éditeur, le titre, les numéros d’épisode disponibles, la date et les empreintes des identifiants de contenu et de série sont conservés. Une ancienne suggestion ouvre l’application officielle si le fournisseur n’a plus de destination actuelle. Le cache d’images de 32 Mio reste indépendant.
+
+Un appui long retire une observation. Effacer l’historique supprime les titres locaux et laisse le choix de conservation actif. Désactiver supprime les titres et arrête l’enregistrement. La perte d’autorisation ou le mode privé efface les observations. Les applications désinstallées sont retirées au signal Android ou au contrôle suivant des paquets. Les sauvegardes Android et le transfert de configuration excluent les observations. Le diagnostic de comparaison montre des nombres et des noms de paquets. Les numéros de ligne servent à observer des changements de publication, sans attribution à un profil.
+
 ## Guide, images et observations locales en 0.5.1
 
 Activer le guide France autorise une requête HTTPS vers EPGShare au premier plan. Le serveur reçoit l’adresse IP du téléviseur. Ce choix est indépendant des images éditeur et des sources NBA. Les caches XMLTV et images sont privés à Android. Les fichiers d’images compressées utilisent des clés hachées par paquet et adresse. Durée de validité de 24 h, limite de 72 fichiers et de 32 Mio. Désactiver les images réseau déclenche la purge de leur cache. Les diagnostics d’image montrent dimensions, source et durées. Le verdict d’un test de chaîne et sa date sont conservés sur l’appareil avec la version de l’application. La sauvegarde du catalogue exclut observations, consentements et dernières sélections. [Conditions du guide](EPG_INTEGRATION.md)

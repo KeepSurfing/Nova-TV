@@ -1,5 +1,21 @@
 # Validation and screenshots
 
+## NOVA TV 0.5.2 · stabilisation du 1er décembre 2026
+
+**Base physique.** Sur la RED Connect TV V3, la 0.5.1 a réussi 36 des 37 contrôles applicables exécutés. Le sélecteur Prime à chaud a été l’unique échec. La base locale était propre à `1a07afa`. Les confirmations de direct Molotov concernent France 2, ARTE, BFMTV et Franceinfo. [Procès-verbal RED](RED_CONNECT_TV_COMPATIBILITY.md)
+
+**Compilation et régressions.** Le wrapper a compilé les APK debug, production non signée et instrumentation (122 880 octets) depuis une extraction propre du commit applicatif `6b14877`. Les 360 tests Android/JVM ont réussi dans 46 suites, sans échec, erreur ni test ignoré. Les quatre tests séparés de l’installateur ont réussi. Les 94 rendus Android ont été inspectés, dont 71 pour les parcours généraux et 23 pour NOVA Live, jusqu’en 3 840 × 2 160. [APK et empreintes](PERFORMANCE.md)
+
+**Lint.** Les analyses complètes debug et production donnent chacune zéro erreur et 145 avertissements après application du fichier de référence historique. Celui-ci filtre 7 erreurs et 18 avertissements dans chaque variante. Le contrôle des problèmes critiques de production (`lintVitalRelease`) ne signale aucun problème.
+
+Le rejeu du guide France du 30 novembre retrouve les 48 918 programmes du fichier et 25 chaînes avec émission en cours et suivante, sur 26. Le rejeu NBA retrouve 94 matchs et 14 avec une couverture française identifiée. Ces résultats portent sur les fichiers de référence datés.
+
+**Navigation.** Le test ouvre 21 depuis l’accueil, entre puis revient dans l’onglet TV, change de page, revient du guide, déclenche un lien de chaîne et simule le retour du diffuseur. Il vérifie la première chaîne active avec TF1 désactivée, l’indépendance du curseur du guide et la conservation de la demande 21 pour CH±. Le rendu de référence montre le catalogue d’origine sur sa première page. [Catalogue](visual-qa/0.5.2/catalogue.webp)
+
+**Reprises.** Les tests suivent l’activation à la télécommande, deux épisodes distincts, leur remplacement dans le fournisseur, le repli vers l’application, la republication et la suppression. Les scénarios couvrent aussi la fin de lecture, le retrait explicite, l’épisode suivant publié simultanément, les délais de conservation, la limite de 48 titres, la révocation, la désinstallation et l’exclusion du transfert de réglages. Le diagnostic garde le dernier changement entre deux relevés vides. Les rendus montrent la carte historique avec son contour entier et les actions disponibles. [Carte historique](visual-qa/0.5.2/observed.webp) · [Menu à l’appui long](visual-qa/0.5.2/actions.webp)
+
+**Essai sur téléviseur.** ADB n’a signalé aucun appareil. Le seul émulateur configuré est un Pixel 9 Pro et le pilote d’accélération est absent (code 6). L’installation manuelle de la 0.5.2, le parcours Prime A/B/A et la réception du TCL restent à vérifier sur matériel. [Protocole Prime](CONTINUE_WATCHING.md) · [Feuille de réception TCL](TCL_COMPATIBILITY.md)
+
 ## NOVA TV 0.5.1 · livraison du 1er décembre 2026
 
 **Compilation.** Extraction Git propre de `1955827`, après le commit applicatif `7cdc0cc`. Le wrapper a exécuté 123 tâches en 2 min 49 s. Les APK debug, production non signée et instrumentation ont été générés. Le SDK a vérifié l’identité, la signature du debug et les 26 ressources de chaîne dans chacun des deux APK applicatifs. [Fichiers et empreintes](PERFORMANCE.md)

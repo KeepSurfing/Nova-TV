@@ -21,3 +21,6 @@ NOVA is a local-first Android TV launcher derived from GPLv3 Plume. Read the mil
 - Require independent opt-in for manual HTTPS XMLTV. Bound compressed and expanded input, reject document types and use explicit guide IDs. Treat device tuner data as read-only.
 
 - Bind manually confirmed live destinations to the channel and installed publisher version. Keep sanitized artwork timing, separate guide-cache budgets and per-logo notices with the build.
+
+- Keep fresh TV catalogue entry separate from last requested/opened channel and guide position. Preserve catalogue focus through ordinary refresh.
+- Keep optional observed history off by default, bounded, local and erasable. Give current publications priority, never archive playback URLs, and distinguish unknown disappearance from provider-confirmed completion. Never infer a streaming profile from provider IDs.

@@ -1,6 +1,10 @@
 # Compatibilité des chaînes et des diffuseurs
 
-## 0.5.1 · état du 30 novembre 2026
+## Après acceptation 0.5.1 sur RED
+
+Le propriétaire confirme le démarrage du bon direct pour France 2, ARTE, BFMTV et Franceinfo. La version installée de Molotov et le détail du lien finalement résolu n’ont pas été communiqués. Le testeur de destination et la sauvegarde personnalisée restent à valider. La 0.5.2 conserve les destinations de la 0.5.1. Les autres chaînes restent candidates. [Bilan physique](RED_CONNECT_TV_COMPATIBILITY.md)
+
+## Destinations du catalogue
 
 La version 0.5.0 essayait un ACTION_VIEW HTTPS ciblé, éventuellement la chaîne tuner correspondante, puis l’application officielle. Elle n’essayait pas le protocole Molotov historiquement rapporté. La RED a ouvert l’accueil de Molotov. La trace nécessaire pour attribuer cette arrivée à un lien accepté par Molotov ou à un repli explicite n’a pas été relevée. Le paquet attendu est `tv.molotov.app`. La version installée et ses activités publiques sont vérifiées par NOVA au moment de l’essai. [Discussion d’origine, novembre 2023](https://community.home-assistant.io/t/android-tv-remote-app-links-deep-linking-guide/567921?page=10) · [Molotov sur Google Play](https://play.google.com/store/apps/details?id=tv.molotov.app) · [Page actuelle France 2](https://www.molotov.tv/fr_fr/c/19/france-2)
 
@@ -9,21 +13,21 @@ La colonne « Candidat » décrit une destination publique à essayer. Les douze
 | Chaîne | Application sur RED | Candidat | Résolution physique | Bonne fiche ouverte | Direct exact physique | Repli application |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 · TF1 | TF1+ · indisponible sur RED | Page HTTPS | S.O. sur RED | S.O. sur RED | À tester sur TCL | Si installée |
-| 2 · France 2 | Molotov · présente | URI 2023 n° 19 + HTTPS | À tester | À tester | À tester | Prévu¹ |
+| 2 · France 2 | Molotov · présente | URI 2023 n° 19 + HTTPS | Stratégie non relevée | Étape intermédiaire non relevée | Confirmé sur RED 0.5.1 | Prévu¹ |
 | 3 · France 3 | Molotov · présente | URI 2023 n° 49 + HTTPS | À tester | À tester | À tester | Prévu¹ |
 | 4 · France 4 | Molotov · présente | URI 2023 n° 18 + HTTPS | À tester | À tester | À tester | Prévu¹ |
 | 5 · France 5 | Molotov · présente | URI 2023 n° 42 + HTTPS | À tester | À tester | À tester | Prévu¹ |
 | 6 · M6 | M6+ · indisponible sur RED | Page HTTPS | S.O. sur RED | S.O. sur RED | À tester sur TCL | Si installée |
-| 7 · ARTE | Molotov · présente | URI 2023 n° 34 + HTTPS | À tester | À tester | À tester | Prévu¹ |
+| 7 · ARTE | Molotov · présente | URI 2023 n° 34 + HTTPS | Stratégie non relevée | Étape intermédiaire non relevée | Confirmé sur RED 0.5.1 | Prévu¹ |
 | 8 · LCP / Public Sénat | Molotov · présente | Page HTTPS | À tester | À tester | À tester | Prévu¹ |
 | 9 · W9 | M6+ · indisponible sur RED | Page HTTPS | S.O. sur RED | S.O. sur RED | À tester sur TCL | Si installée |
 | 10 · TMC | TF1+ · indisponible sur RED | Page HTTPS | S.O. sur RED | S.O. sur RED | À tester sur TCL | Si installée |
 | 11 · TFX | TF1+ · indisponible sur RED | Page HTTPS | S.O. sur RED | S.O. sur RED | À tester sur TCL | Si installée |
 | 12 · Gulli | M6+ · indisponible sur RED | Page HTTPS | S.O. sur RED | S.O. sur RED | À tester sur TCL | Si installée |
-| 13 · BFMTV | Molotov · présente | URI 2023 n° 35 + HTTPS | À tester | À tester | À tester | Prévu¹ |
+| 13 · BFMTV | Molotov · présente | URI 2023 n° 35 + HTTPS | Stratégie non relevée | Étape intermédiaire non relevée | Confirmé sur RED 0.5.1 | Prévu¹ |
 | 14 · CNEWS | Molotov · présente | URI 2023 n° 2 + HTTPS | À tester | À tester | À tester | Prévu¹ |
 | 15 · LCI | TF1+ · indisponible sur RED | Page HTTPS | S.O. sur RED | S.O. sur RED | À tester sur TCL | Si installée |
-| 16 · Franceinfo | Molotov · présente | URI 2023 n° 136 + HTTPS | À tester | À tester | À tester | Prévu¹ |
+| 16 · Franceinfo | Molotov · présente | URI 2023 n° 136 + HTTPS | Stratégie non relevée | Étape intermédiaire non relevée | Confirmé sur RED 0.5.1 | Prévu¹ |
 | 17 · CSTAR | Molotov · présente | URI 2023 n° 38 + HTTPS | À tester | À tester | À tester | Prévu¹ |
 | 18 · T18 | Molotov · présente | Page HTTPS | À tester | À tester | À tester | Prévu¹ |
 | 19 · NOVO19 | Molotov · présente | Page HTTPS | À tester | À tester | À tester | Prévu¹ |
@@ -38,7 +42,6 @@ La colonne « Candidat » décrit une destination publique à essayer. Les douze
 ¹ Le propriétaire a observé l’accueil de Molotov sur RED en 0.5.0. Les essais n’établissent pas un résultat individuel pour chaque chaîne. Le test intégré distingue refus, absence de gestionnaire, ouverture Android, verdict « accueil », bonne fiche et lecture directe. La mémorisation est locale à la chaîne et à la version testée. Une application absente présente les autres destinations configurées et Google Play si le magasin répond.
 
 ## Pages et offres du catalogue 0.5.0
-
 
 Vérification documentaire du 30 novembre 2026. Chaque lien renvoie à la page officielle précise essayée en priorité. Les sites Molotov et M6 exposent ces pages dans leur catalogue. Les adresses TF1+ sont publiquement indexées, le site a refusé la consultation automatisée directe pendant la recherche. Les liens Android exacts garantissant le démarrage d’une chaîne restent à confirmer pour les 26 lignes. Les tests avec un paquet simulé couvrent une activité acceptant la page, une activité non exportée, une ouverture générique et une application manquante. Aucun compte, droit, profil, niveau de qualité ou démarrage réel RED/TCL n’a été observé pour cette version.
 

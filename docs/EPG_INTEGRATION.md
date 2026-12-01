@@ -1,5 +1,9 @@
 # Guide des programmes et tuner
 
+## Validation physique sur RED
+
+Le contrôle 0.5.1 confirme l’activation d’EPGShare France, l’émission en cours et la suivante, la progression, les horaires, le lendemain, la navigation et la sélection d’une chaîne depuis une émission en cours. Le guide est resté disponible après redémarrage. L’absence de programme pour LCI concernait le fichier du 30 novembre. Le fournisseur, ses associations et son cache sont conservés en 0.5.2. [Mesures de la source](#mesure-du-30-novembre-2026)
+
 ## Source française en 0.5.1
 
 La 0.5.0 proposait une importation locale et une adresse HTTPS manuelle. Une installation vierge sans grille tuner n’avait donc aucun programme. **TV → Guide TV → Source du guide** permet désormais d’autoriser EPGShare France en une fois. Le service fournit sa grille gratuitement pour un usage légal. Chaque appareil télécharge le fichier France compressé directement auprès du service. L’APK et les sources sont distribués sans copie de la grille. [Conditions de l’éditeur](https://epgshare01.online/) · [Fichier France](https://epgshare01.online/epgshare01/epg_ripper_FR1.xml.gz)

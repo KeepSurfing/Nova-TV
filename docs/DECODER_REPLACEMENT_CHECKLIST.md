@@ -1,5 +1,9 @@
 # Remplacement du décodeur RED
 
+## État après la RED 0.5.1
+
+Le foyer a confirmé les directs Molotov de France 2, ARTE, BFMTV et Franceinfo, le zapping possible avec sa télécommande et le guide EPGShare après redémarrage. Les autres chaînes du foyer, les droits du compte, TF1+, M6+, la réception antenne et les commandes hors de NOVA doivent être vérifiés sur le TCL avant la décision de remplacement. [Tableau par chaîne](CHANNEL_PROVIDER_INTEGRATION.md) · [Campagne TCL](TCL_COMPATIBILITY.md)
+
 ## Décision pour le foyer · 0.5.1
 
 La RED a confirmé le pavé physique et l’ouverture de Molotov. Le direct exact reste à vérifier chaîne par chaîne avec le compte du foyer. Sur le TCL, confirmer les applications réellement proposées, leurs droits de lecture, la disponibilité en direct des chaînes indispensables, le tuner, les retours Home, la veille et les entrées HDMI. L’EPG apporte des horaires indépendamment du droit à regarder une émission. Garder la décision de résiliation ouverte jusqu’à ces essais. [Résultats et cases à renseigner](CHANNEL_PROVIDER_INTEGRATION.md)
