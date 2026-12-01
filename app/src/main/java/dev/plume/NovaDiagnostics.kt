@@ -60,7 +60,8 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                 }
                 fun delta(d:PublicationDelta)="${d.previous} → ${d.current}   ·   +${d.added} / −${d.removed} / Δ${d.updated}"
                 val snapshot=a.comparison
-                if(snapshot.latest.isNotEmpty()){
+                if(snapshot.refreshedAt>0) add(t("Dernière lecture complète","Last complete read"),whenAt(snapshot.refreshedAt))
+                if(snapshot.hasComparison){
                     val values=snapshot.latest.values
                     add(t("Total des publications","Total publications"),delta(PublicationDelta(values.sumOf {it.previous},values.sumOf {it.current},
                         values.sumOf {it.added},values.sumOf {it.removed},values.sumOf {it.updated})))

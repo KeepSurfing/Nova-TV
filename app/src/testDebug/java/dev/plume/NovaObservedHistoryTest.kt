@@ -83,6 +83,10 @@ class NovaObservedHistoryTest {
         assertEquals(PublicationDelta(1,0,0,1,0),comparison.latest[other.pkg])
         comparison.accept(latest,300)
         assertEquals(PublicationDelta(2,2,0,0,0),comparison.latest[first.pkg]);assertEquals(200L,comparison.changedAt)
-        comparison.clear();assertTrue(comparison.lastChange.isEmpty())
+        comparison.accept(Publication(emptyList()),400)
+        comparison.accept(Publication(emptyList()),500)
+        assertTrue(comparison.hasComparison);assertTrue(comparison.latest.isEmpty())
+        assertEquals(500L,comparison.refreshedAt);assertEquals(400L,comparison.changedAt)
+        comparison.clear();assertTrue(comparison.lastChange.isEmpty());assertFalse(comparison.hasComparison)
     }
 }

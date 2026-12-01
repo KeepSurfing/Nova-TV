@@ -22,6 +22,10 @@ internal data class PublicationDelta(val previous:Int,val current:Int,val added:
 
 internal class PublicationComparison {
     private var previous:Map<String,Map<String,String>>?=null
+    var refreshedAt=0L
+        private set
+    var hasComparison=false
+        private set
     var latest=emptyMap<String,PublicationDelta>()
         private set
     var lastChange=emptyMap<String,PublicationDelta>()
@@ -33,7 +37,9 @@ internal class PublicationComparison {
         val current=publication.signatures
         val old=previous
         previous=current
+        refreshedAt=at
         if(old==null) return
+        hasComparison=true
         latest=(old.keys+current.keys).associateWith { pkg->
             val a=old[pkg].orEmpty();val b=current[pkg].orEmpty()
             PublicationDelta(a.size,b.size,(b.keys-a.keys).size,(a.keys-b.keys).size,b.count {(id,v)->id in a && v!=a[id]})
@@ -41,7 +47,7 @@ internal class PublicationComparison {
         if(latest.values.any {it.added+it.removed+it.updated>0}) { lastChange=latest;changedAt=at }
     }
 
-    fun clear(){previous=null;latest=emptyMap();lastChange=emptyMap();changedAt=0}
+    fun clear(){previous=null;latest=emptyMap();lastChange=emptyMap();changedAt=0;refreshedAt=0;hasComparison=false}
 }
 
 internal class ObservedHistory(private val prefs:SharedPreferences) {
