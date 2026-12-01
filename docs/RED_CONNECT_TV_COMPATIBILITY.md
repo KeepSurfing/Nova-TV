@@ -1,5 +1,14 @@
 # RED by SFR Connect TV V3
 
+## Résultats physiques communiqués avant la 0.5.1
+
+RED Connect TV V3, Android 12, écran Full HD. En 0.4.0, le propriétaire a réalisé **38 contrôles, dont 26 réussis, 8 en échec et 4 sans objet**. Plusieurs échecs portent sur une même interaction ou sur le comportement d’une application externe. Installation, réglages, fond plein écran, synchronisation du focus, données et images Prime, reprise à froid après le profil, calendrier et diffuseurs NBA, navigation et utilisation prolongée ont été validés. Le premier fond arrivait tard, le cadre Netflix blanc se distinguait mal, Prime redemandait le profil à chaud et le clic NBA ouvrait la fiche. Netflix ne publiait aucune reprise accessible.
+
+En 0.5.0, les chiffres 1–9, les numéros à plusieurs chiffres, l’onglet TV et les associations de diffuseurs fonctionnaient. Molotov ouvrait son accueil. L’utilisateur ne disposait pas d’une trace de la stratégie Android sur cette version. Les logos et les programmes étaient insuffisants. Sur cette RED, TF1+ et M6+ sont indisponibles et CANAL+ est absent.
+
+En 0.5.1, relever la version Molotov, lancer le candidat de France 2 puis celui d’ARTE, consigner le résultat de chaque essai et refaire l’essai par numéro. Vérifier le guide, puis refaire le même parcours hors connexion avec le cache. Comparer les temps du premier et du second focus sur la même carte Prime. ADB reste inaccessible sur la box. [Tableau par chaîne](CHANNEL_PROVIDER_INTEGRATION.md)
+
+
 ## NOVA Live 0.5 · essai sans ADB
 
 1. Installer le debug 0.5 en mise à jour par la méthode déjà utilisée sur la RED. Conserver les données et le lanceur d’origine. Si « Démo » est visible, choisir Réglages → Télévision → Utiliser les données du téléviseur.

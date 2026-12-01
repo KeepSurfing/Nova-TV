@@ -1,5 +1,10 @@
 # Architecture
 
+## Chemins actifs en 0.5.1
+
+`StationLinks` reconstruit les destinations publiques permises avant la résolution Android. `NovaLive` associe le verdict au canal, au diffuseur et à sa version. Le parseur XMLTV partage le travail hors interface entre la source France et les imports, avec budgets et caches distincts. `NovaStationArt` fournit les identités locales et le contraste. `NovaArtDisk` mutualise les octets compressés entre variantes de carte et de fond. `NovaHomePage` prépare les fonds voisins dans la fenêtre de navigation. Les clés et la géométrie du média sélectionné sont conservées au rafraîchissement.
+
+
 ## Entrées NOVA Live · 0.5.0
 
 `NovaHomeActivity` possède le contrôleur `NovaLive`, sélectionne `NovaLivePage` pour les routes TV et transmet les touches locales quand la fenêtre est active. Le catalogue est indexé par identifiants stables. `NovaChannels` valide les modifications, recompose les valeurs par défaut et interprète les préfixes numériques avec une horloge injectable. Les options sont dans le même fichier nova.v1 que le reste de NOVA. Le transfert de réglages versionné accepte le catalogue et ses commandes portables.

@@ -1,5 +1,10 @@
 # Catalogue TNT de NOVA Live
 
+## Identité en 0.5.1
+
+Les 26 chaînes du catalogue possèdent un dessin local identifié individuellement. Les marques nationales, le numéro choisi, la destination d’application et l’identifiant XMLTV appartiennent à des champs distincts. La grille garde France 3 nationale séparée des éditions régionales. RMC Life garde son nom courant et utilise l’identifiant historique de la source. Un logo privé, une plaque claire ou sombre et un identifiant guide personnalisé se règlent depuis la fiche. [Provenance des 26 fichiers](CHANNEL_ARTWORK.md) · [Grille et comparaison des horaires](EPG_INTEGRATION.md)
+
+
 Les 26 services nationaux de métropole suivent la numérotation de l’Arcom. Paris Première au numéro 26 est payante. Les chaînes locales occupent, selon la zone, des numéros partagés de 30 à 38. Pour en ajouter une, ouvrir TV → Gérer les chaînes → Ajouter une chaîne, attribuer un numéro libre et sélectionner sa destination ou son tuner. NOVA ne déduit pas la région de l’utilisateur. [Numérotation nationale et locale de l’Arcom](https://www.arcom.fr/television-et-video-la-demande/la-numerotation-des-chaines)
 
 | N° initial | Chaîne | Identifiant stable et XMLTV initial | Destination initiale |

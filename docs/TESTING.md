@@ -1,5 +1,22 @@
 # Validation and screenshots
 
+## NOVA TV 0.5.1 · livraison du 1er décembre 2026
+
+**Compilation.** Extraction Git propre de `1955827`, après le commit applicatif `7cdc0cc`. Le wrapper a exécuté 123 tâches en 2 min 49 s. Les APK debug, production non signée et instrumentation ont été générés. Le SDK a vérifié l’identité, la signature du debug et les 26 ressources de chaîne dans chacun des deux APK applicatifs. [Fichiers et empreintes](PERFORMANCE.md)
+
+**Régressions.** 354 tests Android/JVM réussis dans 45 suites, zéro erreur, échec ou test ignoré. Les quatre tests de l’installateur ont réussi séparément. Les contrôles incluent les chiffres et CH± historiques, le changement de version de Molotov, le rejet des destinations non autorisées, la confirmation manuelle, les identités régionales et UHD, le passage à l’heure d’hiver, le cache partagé, corrompu et expiré, le contraste des logos et les appuis NBA courts, répétés, maintenus et annulés. Le rejeu des données NBA de référence retrouve 94 matchs, dont 14 avec une couverture française identifiée.
+
+**Lint.** Debug donne zéro erreur et 145 avertissements. Le fichier de référence historique filtre séparément 7 erreurs et 18 avertissements. Lint vital de production donne zéro problème.
+
+**Intégrations réelles.** Le client compilé de NOVA a reçu l’archive France par HTTPS, puis HTTP 304. Les octets décomprimés sont identiques à ceux utilisés pour la comparaison indépendante et le rejeu par le lecteur XMLTV. À 20 h 05, le rejeu conserve 2 396 émissions après fenêtrage et dédoublonnage, 25 chaînes avec émission en cours et 25 avec une suivante. Lecture du cache, analyse et remise du résultat aux Views ont pris 562 ms sur cet hôte. Cette durée inclut l’attente du banc de test. L’activation réseau sur la RED et le TCL reste à essayer. [Sources, échantillon et limites](EPG_INTEGRATION.md)
+
+**Images.** 69 rendus des parcours généraux et 23 de NOVA Live, dont des fenêtres natives Full HD et UHD. La galerie livre 22 scènes de cette version et renvoie à la référence 0.5.0. Contrôles visuels sur la sélection Netflix blanche jusqu’au bord de la première colonne, la lisibilité des marques, l’overlay numérique, les programmes réels, la géométrie cinéma, la fiche NBA et le test de destination. [Galerie de comparaison](visual-qa/0.5.1/README.md)
+
+**Appareils.** APK d’instrumentation compilé (122 988 octets). Aucun appareil ADB connecté. Le seul AVD déclaré est un Pixel 9 Pro et le pilote d’accélération de l’émulateur est absent (code 6). L’instrumentation sur téléviseur et l’installation physique de la 0.5.1 restent à faire. La RED a été essayée par le propriétaire avec les versions 0.4.0 et 0.5.0. Le TCL reste à réceptionner. [RED](RED_CONNECT_TV_COMPATIBILITY.md) · [TCL](TCL_COMPATIBILITY.md)
+
+Pour répéter le rejeu exact, placer l’archive France du relevé sous `.gradle/share-051.gz` et exécuter `gradlew.bat :app:testDebugUnitTest`. Vérifier l’empreinte du XML décomprimé donnée dans le dossier EPG. La grille du jour évolue. Sans ce fichier local, les tests de régression autonomes restent exécutables et les rendus complémentaires du guide téléchargé sont omis.
+
+
 ## NOVA Live 0.5.0 · 30 novembre 2026
 
 **Compilation.** Le wrapper du dépôt a recompilé une extraction propre du commit applicatif `b4ae7ce`. Les 123 tâches ont abouti en 3 min 28 s. Les APK debug, production non signée et instrumentation ont été construits. Le certificat et les versions de manifeste ont été vérifiés sur les fichiers APK. [Octets et empreintes](PERFORMANCE.md)

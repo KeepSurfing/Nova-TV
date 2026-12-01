@@ -1,5 +1,10 @@
 # Privacy
 
+## Guide, images et observations locales en 0.5.1
+
+Activer le guide France autorise une requête HTTPS vers EPGShare au premier plan. Le serveur reçoit l’adresse IP du téléviseur. Ce choix est indépendant des images éditeur et des sources NBA. Les caches XMLTV et images sont privés à Android. Les fichiers d’images compressées utilisent des clés hachées par paquet et adresse. Durée de validité de 24 h, limite de 72 fichiers et de 32 Mio. Désactiver les images réseau déclenche la purge de leur cache. Les diagnostics d’image montrent dimensions, source et durées. Le verdict d’un test de chaîne et sa date sont conservés sur l’appareil avec la version de l’application. La sauvegarde du catalogue exclut observations, consentements et dernières sélections. [Conditions du guide](EPG_INTEGRATION.md)
+
+
 ## Télévision, télécommande et guide
 
 Les choix de chaînes, trois derniers identifiants (demande, ouverture, confirmation manuelle), favoris et options sont stockés localement. Le diagnostic des touches exige un démarrage explicite et ne conserve que les touches TV en mémoire le temps du test. Aucune observation d’une application tierce. Le menu Télévision permet d’effacer les dernières sélections. La sauvegarde choisie par l’utilisateur exclut ces sélections, les événements, l’URL du guide, les consentements et les autorisations de lecture des logos.

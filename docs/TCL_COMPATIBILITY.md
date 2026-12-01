@@ -1,5 +1,10 @@
 # TCL 65C89L validation
 
+## Campagne 0.5.1 à réception
+
+TCL 65C89L de 65 pouces encore attendu. Relever le micrologiciel, Android TV, la résolution de fenêtre, la sortie vidéo et les versions des applications proposées par Play. Refaire sur ce téléviseur les essais Molotov, TF1+, M6+, CANAL+ et NBA. Contrôler la lisibilité à distance, le délai de première image en UHD, la mémoire en défilement, l’antenne et les changements HDMI. La galerie contient une fenêtre Android native de 3 840 × 2 160. La résolution d’affichage effective de NOVA sur ce modèle reste à mesurer. [Campagne de réception](DECODER_REPLACEMENT_CHECKLIST.md)
+
+
 ## NOVA Live 0.5 · à la réception du TCL
 
 1. Relever le modèle exact et le micrologiciel du téléviseur et de la télécommande. Photographier la taille de la fenêtre NOVA et le mode de sortie depuis Diagnostics → Affichage. Une sortie vidéo UHD peut héberger une interface Full HD.

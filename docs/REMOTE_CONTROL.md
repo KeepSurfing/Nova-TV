@@ -1,5 +1,10 @@
 # Télécommande de NOVA Live
 
+## Télécommande et retour en 0.5.1
+
+Les touches numériques restent traitées dans la fenêtre NOVA. La même résolution s’applique au pavé, aux favoris, aux tuiles, à CH± et à l’émission en cours. Les pressions simples et les numéros supérieurs à 9 ont fonctionné sur la RED en 0.5.0. Hors de NOVA, le diffuseur décide du traitement de Back. Home appelle l’accueil choisi par le système et permet de revenir consigner un résultat de destination. [Protocole sans ADB](RED_CONNECT_TV_COMPATIBILITY.md)
+
+
 Dans **Réglages → Télécommande**, choisir « NOVA uniquement » ou désactiver les touches TV. Le clavier numérique virtuel reste utilisable depuis **TV → Pavé numérique**. Un délai de 900 ms par défaut peut être réglé à 600, 900, 1 200 ou 1 500 ms. Le compteur utilise l’horloge monotone. Un préfixe ambigu attend, un numéro unique s’ouvre immédiatement. OK confirme une saisie physique et Retour l’annule. Sur le pavé, OK presse la touche à l’écran qui a le focus.
 
 | Action à essayer | Résultat attendu |

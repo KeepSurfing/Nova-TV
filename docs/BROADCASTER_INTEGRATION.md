@@ -1,5 +1,10 @@
 # French NBA broadcasts
 
+## Action télécommande en 0.5.1
+
+La 0.5.0 réservait l’ouverture courte au seul état en direct. Un match à venir allait systématiquement à la fiche. En 0.5.1, OK sur un match à venir ou en cours essaie le diffuseur unique ou préféré. Plusieurs offres pertinentes ouvrent le choix du diffuseur. Un appui maintenu garde la fiche. Les événements terminés et les données expirées gardent la consultation des détails. La feuille d’application absente propose Google Play si le magasin répond et une autre offre du match quand son application est installée. Les observations RED établissent l’identification de beIN, Prime et du repli League Pass. Vérifier séparément la destination effectivement ouverte dans chaque application. [Diffusion française par événement](NBA_DATA_PROVIDERS.md)
+
+
 ## Attribution France en 0.4.0
 
 Le 29 novembre à 20 h 59, le propriétaire a relevé sur RED six matchs, une diffusion identifiée et cinq diffuseurs non identifiés. ESPN et TV Sports étaient opérationnels au premier plan. Le guide donnait huit émissions, dont cinq identifiables.

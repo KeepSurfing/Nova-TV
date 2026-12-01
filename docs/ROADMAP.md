@@ -1,5 +1,10 @@
 # Milestone record
 
+## 0.5.1 · intégration télévision et reprise
+
+Base livrée 0.5.0, commits locaux `6ad776c`, `2f7c8cd`, `b4ae7ce` et `5cd32ab`. La saisie numérique mono et multichiffre et l’ouverture de Molotov ont été observées sur RED. Cette version relie les 26 identités au guide français et aux logos locaux, ajoute les essais de destination par version d’application et prépare les fonds cinéma avant le focus. La validation du direct et du temps de première image sur la RED précède la décision de remplacement du décodeur sur TCL. [États par chaîne](CHANNEL_PROVIDER_INTEGRATION.md) · [Preuves de livraison](TESTING.md)
+
+
 ## 0.5.0 · NOVA Live
 
 Le catalogue national personnalisable, les lancements bornés au diffuseur, les commandes numériques locales, le guide XMLTV et la lecture des entrées tuner sont implémentés. La suite sur hôte et la galerie couvrent l’interface Full HD/UHD. Les prochaines preuves à recueillir sont la lecture exacte chez chaque éditeur, les chaînes indispensables du foyer, les événements de la télécommande TCL et le chemin tuner avec antenne. La portée globale des touches reste suspendue à une distinction fiable entre lecture et saisie sensible chez le diffuseur. [État par chaîne](CHANNEL_PROVIDER_INTEGRATION.md) · [Validation du remplacement](DECODER_REPLACEMENT_CHECKLIST.md)

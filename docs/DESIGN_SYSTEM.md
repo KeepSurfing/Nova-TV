@@ -1,5 +1,10 @@
 # Cinematic Obsidian
 
+## Focus et identité des chaînes en 0.5.1
+
+Dans le dock, la bibliothèque et le catalogue TV, une bordure sombre de 9 unités de conception encadre un second trait clair de 4 unités. La tuile active atteint 108 % et passe devant les voisines. Le mode mouvements réduits applique immédiatement la taille finale. Le ratio du logo reste intact. La luminance des pixels visibles détermine une plaque claire ou sombre et l’utilisateur peut la choisir dans la fiche. Les tuiles, favoris, diagnostic, fiches, clavier numérique et guide emploient la même identité de chaîne. [Sources des marques](CHANNEL_ARTWORK.md) · [Rendus](visual-qa/0.5.1/README.md)
+
+
 ## Écrans de télévision
 
 Le catalogue est composé dans une scène de référence 1 920 × 1 080. Un bandeau lié au focus porte le numéro en chiffres tabulaires, l’éditeur, l’émission et une ligne de progression. Les cartes de chaîne utilisent quatre colonnes et trois rangées, des noms lisibles et un contour de focus. Une illustration choisie ou un logo lisible du tuner peut compléter le nom. Le guide montre six lignes et deux heures. Les largeurs correspondent aux durées, la ligne verticale suit l’heure locale. Le pavé 3 × 4 reste utilisable sans touche numérique. Le panneau de saisie reste dans la fenêtre NOVA et se ferme après validation. [Rendus des Views](visual-qa/0.5/README.md)

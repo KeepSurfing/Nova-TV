@@ -1,5 +1,13 @@
 # NOVA Live · 0.5.0
 
+## Utiliser le guide et vérifier un direct en 0.5.1
+
+1. Dans le debug, choisir les données du téléviseur. Ouvrir **TV → Guide TV → Source du guide**, activer **EPGShare France**, puis autoriser. La grille et la progression se remplissent pour les chaînes couvertes. Le nom de la chaîne reste sélectionnable en l’absence de programme.
+2. Pour France 2, ouvrir **Réglages → Diagnostics → Télévision → Tester une destination** et choisir France 2 puis Molotov. Essayer le candidat historique, appuyer sur Home pour revenir et consigner le résultat. Essayer ensuite la page officielle si nécessaire.
+3. Après avoir reconnu le direct ou la bonne fiche, choisir **Utiliser cette destination** et confirmer. La préférence s’applique aux numéros, favoris, programmes en cours, tuiles et CH±. Après mise à jour de l’application du diffuseur, refaire la vérification.
+4. Un appui long sur une chaîne donne accès à son logo personnel et à sa présentation. Les programmes, le numéro de la chaîne et le nom de l’application sont indépendants. [Mode d’emploi du guide](EPG_INTEGRATION.md) · [Crédits des logos](CHANNEL_ARTWORK.md)
+
+
 Ouvrir **TV** dans la barre supérieure. La chaîne sélectionnée donne son numéro, sa destination et, quand un guide fournit des horaires, le programme en cours, sa progression et le suivant. Les flèches parcourent douze chaînes par page. OK ouvre la destination préférée. Un appui long ouvre la fiche, les autres destinations et le favori. Les deux chevrons donnent accès au reste du catalogue.
 
 **Sur l’APK debug**, le témoin « Démo » indique des émissions fictives et des ouvertures simulées. Pour essayer TF1+, M6+, Molotov ou la TNT, passer par **Réglages → Télévision → Utiliser les données du téléviseur**. La production utilise les données réelles. NOVA laisse la connexion au compte, le profil, les éventuelles publicités et la lecture au diffuseur.

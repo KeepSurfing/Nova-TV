@@ -1,5 +1,12 @@
 # Continuer à regarder
 
+## Prime et Netflix sur la RED · 0.5.1
+
+Le lien de reprise Prime publié est reconstruit en ACTION_VIEW et ciblé sur le paquet de Prime. Seuls les identifiants de contenu compatibles sont repris. Le diagnostic affiche les drapeaux effectifs et distingue l’ouverture du contenu de celle de l’application. La RED a repris à froid après choix du profil. À chaud, Prime a de nouveau présenté le sélecteur. Refaire le même titre et la même session en photographiant les deux traces de NOVA. Le choix du profil et de la tâche à reprendre appartient à Prime.
+
+Netflix 13.2.3 sur cette RED a fourni zéro entrée de reprise accessible. NOVA continue de lire les publications compatibles de tous les éditeurs et conserve une liste vide quand le fournisseur est vide. Back suit la pile propre à Netflix et peut rester dans Netflix. Home demande au système son accueil configuré. Le rôle d’accueil de NOVA et les règles de la box déterminent la destination. [Contrat Watch Next](https://developer.android.com/training/tv/discovery/watch-next-add-programs)
+
+
 **Relevé RED Connect TV V3, Android 12, 29 novembre 2026 à 20 h 56.** La lecture a réussi avec l’autorisation TV. Deux entrées Watch Next CONTINUE de Prime Video ont franchi chaque étape, de la normalisation à l’affichage. Netflix a fourni zéro ligne Watch Next accessible. Sur 272 chaînes, la recherche ciblée a trouvé zéro programme de reprise. Aucun rejet, doublon ou épisode différé. Le propriétaire confirme que les illustrations Prime s’affichent désormais sur sa TV Full HD.
 
 ## Contrôle sur téléviseur en 0.4

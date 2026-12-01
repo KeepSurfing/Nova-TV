@@ -1,5 +1,8 @@
 # NOVA TV
 
+**NOVA TV 0.5.1** se met à jour sur la 0.5.0 avec l’APK debug de même signature. En mode réel, ouvrir **TV → Guide TV → Source du guide → Activer EPGShare France** pour afficher les horaires. Pour vérifier France 2 sur la RED, ouvrir **Réglages → Diagnostics → Télévision → Tester une destination**. Au retour de Molotov, consigner l’écran obtenu. La lecture exacte dépend de la version de son application. [Résultats et galerie](docs/TESTING.md) · [Compatibilité par chaîne](docs/CHANNEL_PROVIDER_INTEGRATION.md)
+
+
 NOVA TV is a French-first, open-source Android TV home screen derived from Plume Launcher. Focus a movie or episode to see its artwork, remaining time and available actions. Open official streaming apps from the favorites dock.
 
 ![NOVA TV home rendered from Android 14 Views with local demo content](docs/visual-qa/0.4/v4-balanced.webp)

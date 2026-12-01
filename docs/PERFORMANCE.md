@@ -1,5 +1,23 @@
 # Performance
 
+## 0.5.1 · APK vérifiés et mesures sur hôte
+
+| Fichier | Octets | SHA-256 |
+| --- | ---: | --- |
+| NOVA-TV-0.5.1-debug.apk | 3 379 939 | `1af74638141f849d010ae490abccbd3f30d5717cdd905b19aeb1a9f117c92e68` |
+| NOVA-TV-0.5.1-release-unsigned.apk | 769 949 | `444376a5cbb3329178c609b3b2ee06c055dbad89d5749c2532eb7fcdc18033aa` |
+
+Application `dev.novatv.launcher`, code 6, API minimum 26 et cible 36. Certificat debug Android v2 identique à la 0.5.0 (SHA-256 `863a4e8bb9c2e81e58b3ea5d6a412bcedb7402519da211bac8fb863e00df5fb0`). Le SDK confirme l’absence de signature de production. Une activité exportée et les quatre permissions historiques. Les deux APK comprennent les crédits des chaînes. La production exclut les neuf WebP debug et les marqueurs de fiction contrôlés dans le DEX.
+
+Sur le banc Android, une source image de test de 1 599 × 900 pixels a produit un décodage de 400 × 225 pixels (360 000 octets en mémoire). Première lecture de 101 986 octets comprimés, décodée en 12 ms. Deuxième lecture en mémoire sans décodage. Après vidage mémoire, lecture sur disque décodée en 8 ms. Un seul transfert simulé pour l’image valide. Les durées du réseau réel des éditeurs et le délai de présentation sur la RED/TCL restent à mesurer. La valeur de zéro du compteur de présentation du banc virtuel ne représente pas une latence de téléviseur.
+
+### Préparation du fond
+
+En 0.5.0, les miniatures disposaient de leur propre taille en mémoire et le fond de la carte était demandé au focus. Une première visite pouvait donc attendre l’ouverture de la source, le transfert et le décodage. La trace de la RED ne permet pas de répartir son délai entre ces étapes.
+
+Le premier chargement de la rangée prépare le fond de la sélection restaurée et les premiers médias visibles, en fonction du nombre de cartes et de la largeur réelle. Maximum trois préparations de fond en Full HD et deux en UHD. Les miniatures incluent la voisine de la fenêtre. La mémoire décodée est partagée avec un budget de 6 à 48 Mio. Deux travailleurs chargent les images. Pour HTTPS, les requêtes simultanées d’une même image partagent le fichier privé comprimé entre les tailles. Le cache sur disque comprend au plus 72 fichiers, 32 Mio et 24 h. Les traces montrent séparément l’origine, la préparation, le transfert, le décodage et la durée jusqu’à la remise du bitmap. Le téléviseur et sa première présentation GPU restent à chronométrer. [Mesures de la livraison](TESTING.md)
+
+
 ## NOVA Live 0.5.0 · 30 novembre 2026
 
 Le SDK Android a vérifié `dev.novatv.launcher`, version 5 / 0.5.0, minimum API 26, cible 36. Le debug utilise le même certificat v2 que la 0.4.0, empreinte SHA-256 `863a4e8bb9c2e81e58b3ea5d6a412bcedb7402519da211bac8fb863e00df5fb0`. Les deux manifestes contiennent quatre permissions et une activité exportée. L’APK de production ne contient aucun WebP de démonstration. Les marqueurs de fiction du cinéma et de NOVA Live recherchés sont absents de son DEX. Le répertoire artifacts conserve les fichiers des versions précédentes.

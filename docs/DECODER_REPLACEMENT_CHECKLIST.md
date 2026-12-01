@@ -1,5 +1,10 @@
 # Remplacement du décodeur RED
 
+## Décision pour le foyer · 0.5.1
+
+La RED a confirmé le pavé physique et l’ouverture de Molotov. Le direct exact reste à vérifier chaîne par chaîne avec le compte du foyer. Sur le TCL, confirmer les applications réellement proposées, leurs droits de lecture, la disponibilité en direct des chaînes indispensables, le tuner, les retours Home, la veille et les entrées HDMI. L’EPG apporte des horaires indépendamment du droit à regarder une émission. Garder la décision de résiliation ouverte jusqu’à ces essais. [Résultats et cases à renseigner](CHANNEL_PROVIDER_INTEGRATION.md)
+
+
 **Décision au 30 novembre 2026 — conserver le décodeur et le service actuel.** La liste des chaînes indispensables du foyer, les droits OTT, les lecteurs des trois applications et la télécommande TCL n’ont pas encore été validés ensemble.
 
 | Essai essentiel | Comment rendre le résultat vérifiable | État |
