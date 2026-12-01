@@ -91,6 +91,45 @@ class NovaProviderTest {
         fake.deny=true;assertEquals("permission",p.netflixPreviews(CancellationSignal()))
     }
 
+    @Test @Config(qualifiers="fr-w960dp-h540dp-land-television-xhdpi")
+    fun settingsConsentAndProviderRefreshDriveTheHistoricalCardAndRemoval() {
+        val fake=Listings().apply {red=true}
+        ShadowContentResolver.registerProviderInternal("android.media.tv",fake)
+        val app=RuntimeEnvironment.getApplication()
+        val prime=preferredPackages[1]
+        val info=android.content.pm.ApplicationInfo().apply {packageName=prime;enabled=true}
+        org.robolectric.Shadows.shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply {
+            packageName=prime;applicationInfo=info
+        })
+        val ctrl=org.robolectric.Robolectric.buildActivity(NovaHomeActivity::class.java,Intent().putExtra("nova_scenario","real")).setup()
+        try {
+            val a=ctrl.get()
+            fun waitFor(condition:()->Boolean) {
+                val end=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(8)
+                while(System.nanoTime()<end){
+                    org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                    if(condition())return
+                    Thread.sleep(10)
+                }
+                assertTrue(condition())
+            }
+            fun option(i:Int) {assertTrue(a.dialog!!.window!!.decorView.findViewWithTag<android.view.View>("menu:"+i).performClick())}
+            waitFor {a.loaded && a.feed.items.size==2}
+            a.go("settings");a.ui.findViewWithTag<android.view.View>("home").performClick();option(0);option(2);option(0)
+            waitFor {a.history.packages().contains(prime)}
+            fake.empty=true;a.read()
+            waitFor {a.feed.items.size==2 && a.feed.items.all {it.observedAt!=null}}
+            val old=a.feed.items.first()
+            assertTrue(a.meta(old).contains("Dernière reprise connue"));assertNull(old.resume)
+            a.resume(old);assertEquals("observed_app",a.lastPlayback!!.reason);assertFalse(a.lastPlayback!!.usedLink)
+            a.itemMenu(old);option(1);assertEquals(1,a.feed.items.size)
+            fake.empty=false;a.read();waitFor {a.feed.items.size==2 && a.feed.items.all {it.observedAt==null}}
+            fake.deny=true;a.read()
+            waitFor {a.feed.watchAccess==ListingStatus.RESTRICTED}
+            assertTrue(a.history.packages().isEmpty());assertTrue(a.comparison.latest.isEmpty())
+        } finally {ctrl.pause().stop().destroy()}
+    }
+
     @Test fun sameResolverAsLiveHomeReadsAndFiltersBothPublishedSources() {
         val fake=Listings()
         ShadowContentResolver.registerProviderInternal("android.media.tv",fake)

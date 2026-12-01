@@ -26,6 +26,7 @@ internal data class NovaProgram(
     val episodeTitle: String? = null,
     val thumbnail: String? = null, val poster: String? = null, val logo: String? = null,
     val thumbAspect: Int? = null, val posterAspect: Int? = null, val backdrop: String? = null,
+    val observedAt: Long? = null,
 ) {
     enum class Source { WATCH_NEXT, CHANNEL, DEMO }
     enum class State { IN_PROGRESS, NEXT_EPISODE, NEW_EPISODE, COMPLETED, WATCHLIST, UNKNOWN }
@@ -48,23 +49,29 @@ internal data class NovaProgram(
         }.distinct()
     }
     val isEpisodeOffer get() = state == State.NEXT_EPISODE || state == State.NEW_EPISODE
-    val hiddenKey: String get() = hash(stableKey)
-    val previousHiddenKey: String get() = if(contentId!=null) hiddenKey else hash(pkg+"/"+listOf(title,season,episode).joinToString("|"))
-    private fun hash(key: String) = MessageDigest.getInstance("SHA-256").digest(key.toByteArray())
-        .joinToString("") { "%02x".format(it) }
+    val hiddenKey: String get() = if(observedAt!=null) rowId else mediaDigest(stableKey)
+    val previousHiddenKey: String get() = if(contentId!=null) hiddenKey else mediaDigest(pkg+"/"+listOf(title,season,episode).joinToString("|"))
+
     val progress: Float? get() = if (!isEpisodeOffer && duration != null && duration > 0 && position != null && position in 0..duration)
         (position.toDouble() / duration).toFloat() else null
     val minutesLeft: Long? get() = if (progress != null) ((duration!! - position!!) / 60000.0).let { kotlin.math.ceil(it).toLong() } else null
 }
 
+private val hex="0123456789abcdef".toCharArray()
+internal fun mediaDigest(value:String):String {
+    val bytes=MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8))
+    return buildString(bytes.size*2) { for(byte in bytes) {val n=byte.toInt() and 255;append(hex[n ushr 4]);append(hex[n and 15])} }
+}
+
 internal enum class ListingStatus { READY, EMPTY, RESTRICTED, UNAVAILABLE, PRIVATE, OFFLINE }
 internal data class NovaFeed(val items: List<NovaProgram>, val status: ListingStatus = ListingStatus.READY,
     val counts: Map<String, Int> = emptyMap(), val access: ListingStatus = status,
-    val watchAccess: ListingStatus = access, val checked: Long = 0, val stale: Boolean = false)
+    val watchAccess: ListingStatus = access, val checked: Long = 0, val stale: Boolean = false,
+    val publication:Publication? = null)
 
 internal fun NovaFeed.recover(previous:NovaFeed,hidden:Set<String>,limit:Int):NovaFeed {
     if(status!=ListingStatus.UNAVAILABLE || access==ListingStatus.RESTRICTED || watchAccess==ListingStatus.RESTRICTED) return this
-    val retained=previous.items.filter { it.source!=NovaProgram.Source.DEMO && it.hiddenKey !in hidden && it.previousHiddenKey !in hidden }.take(limit.coerceIn(1,24))
+    val retained=previous.items.filter { it.observedAt==null && it.source!=NovaProgram.Source.DEMO && it.hiddenKey !in hidden && it.previousHiddenKey !in hidden }.take(limit.coerceIn(1,24))
     return if(retained.isEmpty()) this else copy(items=retained,stale=true)
 }
 

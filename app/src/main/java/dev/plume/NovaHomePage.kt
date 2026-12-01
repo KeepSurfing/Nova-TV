@@ -122,6 +122,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
             }.apply { isHorizontalScrollBarEnabled=false; isFocusable=false }
             val strip=u.frame()
             val total=a.feed.items.size*(width+gap)-gap+40
+            strip.minimumWidth=u.px(total)
             rail.addView(strip,FrameLayout.LayoutParams(u.px(total),u.px(width*9/16+36)))
             u.place(u,rail,left-20,542,1920-2*left+40,width*9/16+36)
             for ((i,p) in a.feed.items.withIndex()) {
@@ -235,7 +236,7 @@ internal fun novaHeader(a: NovaHomeActivity): List<View> {
             gravity=Gravity.CENTER
             if (active) background=u.shape(0x383C4653,12)
         }
-        u.interactive(b,"nav:"+key,12) { a.go(key) }
+        u.interactive(b,"nav:"+key,12) { a.go(key,fromTab=true) }
         u.place(u,b,x,39,w,57); nav+=b; x+=w+8
         if (active) u.place(u,View(a).apply { background=u.shape(NovaDesign.accent,2) },x-w/2-24,94,32,3)
     }

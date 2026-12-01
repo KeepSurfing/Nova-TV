@@ -34,12 +34,13 @@ internal class NovaProvider(private val context: Context) {
         var status = ListingStatus.EMPTY
         var watch = ListingStatus.EMPTY
         val items = mutableListOf<NovaProgram>()
+        val dismissed=mutableSetOf<String>()
         val counts = mutableMapOf<String,Int>()
         fun source(block: () -> Unit): ListingStatus = try { block(); ListingStatus.READY }
             catch (e: OperationCanceledException) { throw e }
             catch (_: SecurityException) { ListingStatus.RESTRICTED }
             catch (_: RuntimeException) { ListingStatus.UNAVAILABLE }
-        watch=source { readRows(TvContract.WatchNextPrograms.CONTENT_URI,null,signal,items,counts) }
+        watch=source { readRows(TvContract.WatchNextPrograms.CONTENT_URI,null,signal,items,counts,dismissed) }
         val channels=source {
             val channels=plumeChannels(context.contentResolver,context.packageName,signal)
             counts["channels"]=channels.size
@@ -48,7 +49,7 @@ internal class NovaProvider(private val context: Context) {
                 counts["channels:$pkg"]=(counts["channels:$pkg"] ?: 0)+1
                 if(name.trim().lowercase(java.util.Locale.ROOT) in setOf("continue watching","watch next","reprendre la lecture","continuer à regarder","reprendre le visionnage","poursuivre la lecture","reprendre la lecture avec netflix","continuer à regarder avec netflix")) {
                     counts["resume_channels"]=(counts["resume_channels"] ?: 0)+1
-                    val result=source { readRows(TvContract.buildPreviewProgramsUriForChannel(id),pkg,signal,items,counts) }
+                    val result=source { readRows(TvContract.buildPreviewProgramsUriForChannel(id),pkg,signal,items,counts,dismissed) }
                     if(result!=ListingStatus.READY) { status=result;counts["preview_error:$pkg"]=1 }
                 }
             }
@@ -63,7 +64,7 @@ internal class NovaProvider(private val context: Context) {
         val list=rankedPrograms(items,hidden,System.currentTimeMillis(),retained,counts)
         val access=error ?: ListingStatus.READY
         return NovaFeed(list,if(list.isNotEmpty()) ListingStatus.READY else error ?: ListingStatus.EMPTY,
-            counts,access,watch,System.currentTimeMillis())
+            counts,access,watch,System.currentTimeMillis(),publication=if(access==ListingStatus.READY) Publication(items,dismissed) else null)
     }
 
     private fun optionalColumns(uri:Uri)=(plumeProgramColumns(uri).toList()+listOf("_id","content_id","internal_provider_id","series_id","short_description",
@@ -86,7 +87,7 @@ internal class NovaProvider(private val context: Context) {
         catch(_:SecurityException) { "permission" } catch(_:RuntimeException) { "unavailable" }
     }
 
-    private fun readRows(uri: Uri, channelPackage: String?, signal: CancellationSignal, out: MutableList<NovaProgram>, counts: MutableMap<String,Int>) {
+    private fun readRows(uri: Uri, channelPackage: String?, signal: CancellationSignal, out: MutableList<NovaProgram>, counts: MutableMap<String,Int>, dismissed:MutableSet<String>) {
         val watch=channelPackage==null
         val base=arrayOf("package_name","title")
         val extras=optionalColumns(uri)
@@ -118,6 +119,8 @@ internal class NovaProvider(private val context: Context) {
                 val source=if(watch) "watch" else "preview"
                 count(source); if(pkg!=null) count("$source:$pkg")
                 if(watch) count("type:"+(str("watch_next_type") ?: "?"))
+                val content=str("content_id") ?: str("internal_provider_id")
+                if(pkg!=null && content!=null && (watch || channelPackage==pkg) && str("browsable")=="0") dismissed+=mediaDigest(pkg+"/"+content)
                 val reason=when {
                     pkg==null || title==null -> "missing_identity"
                     channelPackage!=null && channelPackage!=pkg -> "owner"
@@ -127,7 +130,7 @@ internal class NovaProvider(private val context: Context) {
                 if(reason!=null) { count("reject:"+reason); if(pkg!=null) count("why:"+pkg+":"+reason); continue }
                 val p = NovaProgram(requireNotNull(pkg), str("_id").orEmpty(), requireNotNull(title),
                     if (channelPackage == null) NovaProgram.Source.WATCH_NEXT else NovaProgram.Source.CHANNEL,
-                    contentId = str("content_id") ?: str("internal_provider_id"), seriesId = str("series_id"),
+                    contentId = content, seriesId = str("series_id"),
                     season = displayNumber(str("season_display_number")), episode = displayNumber(str("episode_display_number")),
                     episodeTitle = str("episode_title"), description = str("short_description"), thumbnail=str("thumbnail_uri"), poster=str("poster_art_uri"), backdrop=str("backdrop_uri"), logo=str("logo_uri"),
                     thumbAspect=str("thumbnail_aspect_ratio")?.toIntOrNull(), posterAspect=str("poster_art_aspect_ratio")?.toIntOrNull(), resume = str("intent_uri"),

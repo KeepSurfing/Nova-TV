@@ -46,7 +46,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                 add(t("Watch Next brut / chaînes / programmes de reprise","Raw Watch Next / channels / resume programs"),"${count("watch")}   /   ${count("channels")}   /   ${count("preview")}")
                 add("CONTINUE   /   NEXT   /   NEW   /   WATCHLIST",(0..3).joinToString("   /   "){ count("type:"+it).toString() })
                 add(t("Normalisés / admissibles / retenus / visibles","Normalized / eligible / retained / visible"),
-                    listOf(count("normalized"),count("eligible"),f.items.size,minOf(f.items.size,visibleCards(a.prefs.getString("visible_cards","auto"),a.prefs.getString("layout","cinema")))).joinToString("  /  "))
+                    listOf(count("normalized"),count("eligible"),f.items.count {it.observedAt==null},minOf(f.items.size,visibleCards(a.prefs.getString("visible_cards","auto"),a.prefs.getString("layout","cinema")))).joinToString("  /  "))
                 add(t("Rejets / doublons / suivants différés","Rejected / duplicates / deferred next"),
                     listOf(counts.filterKeys { it.startsWith("reject:") }.values.sum(),count("duplicates"),count("pending_next")).joinToString("  /  "))
                 if(f.stale) add(t("Historique","History"),t("Dernière lecture en mémoire","Last successful data in memory"))
@@ -57,6 +57,19 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                     val watch=if(!a.demo && f.watchAccess==ListingStatus.READY) count("watch:$pkg").toString() else "?"
                     add(pkg,t("Brut WN / aperçu / admissible / retenu","Raw WN / preview / eligible / retained")+"   $watch / $preview / ${count("eligible:$pkg")} / ${count("retained:$pkg")}")
                     counts.filterKeys { it.startsWith("why:$pkg:") }.forEach { (k,v)->add("    "+reason(k.substringAfterLast(':')),v) }
+                }
+                fun delta(d:PublicationDelta)="${d.previous} → ${d.current}   ·   +${d.added} / −${d.removed} / Δ${d.updated}"
+                val snapshot=a.comparison
+                if(snapshot.latest.isNotEmpty()){
+                    val values=snapshot.latest.values
+                    add(t("Total des publications","Total publications"),delta(PublicationDelta(values.sumOf {it.previous},values.sumOf {it.current},
+                        values.sumOf {it.added},values.sumOf {it.removed},values.sumOf {it.updated})))
+                    add(t("Publications successives","Consecutive publications"),t("Avant → après · ajouts / retraits / modifications","Before → after · added / removed / updated"))
+                    snapshot.latest.toSortedMap().forEach { (pkg,d)->add(pkg,delta(d)) }
+                    if(snapshot.changedAt>0) {
+                        add(t("Dernier changement","Last change"),whenAt(snapshot.changedAt))
+                        snapshot.lastChange.filterValues {it.added+it.removed+it.updated>0}.forEach { (pkg,d)->add(pkg,delta(d)) }
+                    }
                 }
                 val netflix=preferredPackages.first()
                 add(t("Version de Netflix","Netflix version"),runCatching { a.packageManager.getPackageInfo(netflix,0).versionName }.getOrNull() ?: "—")
@@ -77,7 +90,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                     add(t("Lien résolu / ouvert","Link resolved / opened"),yes(p.resolved)+" / "+yes(p.usedLink))
                     add(t("Ouverture de l’application","App fallback"),yes(p.fallback)+" · "+when(p.reason) {
                         "missing"->t("Lien absent","Missing link");"invalid"->t("Lien illisible","Invalid link");"policy"->t("Lien refusé","Link rejected")
-                        "unresolved"->t("Destination introuvable","Unresolved");"manual_app"->t("Choix manuel","Manual choice");"launch_failed"->t("Échec du lien","Link launch failed");else->"OK" })
+                        "unresolved"->t("Destination introuvable","Unresolved");"observed_app"->t("Ancienne reprise · application","Previously observed · app");"manual_app"->t("Choix manuel","Manual choice");"launch_failed"->t("Échec du lien","Link launch failed");else->"OK" })
                     add(t("Ouverture acceptée par Android","Android accepted launch"),yes(p.launched))
                     add(t("Lecture dans l’application","Playback inside app"),t("Non observable","Unobservable"))
                 }
@@ -162,7 +175,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
         collect()
         u.setBackgroundColor(NovaDesign.obsidian);val rows=mutableListOf<List<View>>();rows+=novaHeader(a)
         u.place(u,u.label("Diagnostics",62,NovaDesign.pearl,"sans-serif-light"),76,139,760,78)
-        val device="NOVA 0.5.1  ·  Android ${Build.VERSION.RELEASE}"+(if(NovaDemo.available) "  ·  "+Build.MODEL else "")+if(a.demo) "  ·  "+t("Démo","Demo") else ""
+        val device="NOVA 0.5.2  ·  Android ${Build.VERSION.RELEASE}"+(if(NovaDemo.available) "  ·  "+Build.MODEL else "")+if(a.demo) "  ·  "+t("Démo","Demo") else ""
         u.place(u,u.label(device,23,NovaDesign.muted),77,222,1750,40)
         val tabs=labels.mapIndexed { i,(key,label)->u.button(label,"diag:"+key,primary=key==section,lift=false) { a.go("diag:"+key) }.also {
             u.place(u,it,76+i*296,285,282,60)

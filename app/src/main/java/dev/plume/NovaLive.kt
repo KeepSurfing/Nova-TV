@@ -38,9 +38,9 @@ internal class NovaLive(val a:NovaHomeActivity) {
     var selected="tf1"
     var filter=false
     var group=0
-    fun revealSelected() {
-        val index=channels.filter { it.enabled && (!filter || it.favorite) }.indexOfFirst { it.id==selected }
-        if(index>=0) group=index/12
+    fun firstCataloguePage() {
+        group=0
+        selected=channels.firstOrNull { it.enabled && (!filter || it.favorite) }?.id.orEmpty()
     }
     var guideTime:Long=0
     var guideGroup=0
@@ -269,7 +269,10 @@ internal class NovaLive(val a:NovaHomeActivity) {
                 success=a.launch(it)
             }
         }
-        if(success) prefs.edit().putString("tv_opened",c.id).apply() else strategy="missing"
+        if(success) {
+            prefs.edit().putString("tv_opened",c.id).apply()
+            if(a.page=="tv") a.returnToFirstChannel=true
+        } else strategy="missing"
         attempt=TvAttempt(c.id,actualRoute,strategy,resolved,success,System.currentTimeMillis(),reason)
         if(!success) {
             val actions=mutableListOf<Pair<String,()->Unit>>()

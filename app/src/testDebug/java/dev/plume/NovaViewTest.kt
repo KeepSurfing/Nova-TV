@@ -275,6 +275,17 @@ class NovaViewTest {
             a.prefs.edit().putBoolean("glass",true).commit()
             a.toggleDemo("cinema"); settle { a.loaded }; a.ui.findViewWithTag<View>("hero").requestFocus(); waitHero(); snap("glass")
             val originals=a.feed.items
+            val old=NovaProgram(preferredPackages[1],"local-fixture","Les Profondeurs",NovaProgram.Source.WATCH_NEXT,
+                season="1",episode="3",observedAt=1700000000000)
+            a.feed=NovaFeed(listOf(originals.first(),old));a.selected=old;a.focusKey="card:"+old.stableKey;a.draw(false)
+            assertTrue(a.ui.findViewWithTag<View>("card:"+old.stableKey).requestFocus())
+            assertTrue(a.meta(old).contains("Dernière reprise connue"));assertNull(old.progress)
+            snap("v52-observed")
+            val historicalCard=a.ui.findViewWithTag<View>("card:"+old.stableKey)
+            assertTrue("The last card needs space for its focus outline",
+                (historicalCard.parent as View).width-historicalCard.right>=a.ui.px(18))
+            a.ui.findViewWithTag<View>("card:"+old.stableKey).performLongClick()
+            sheet("v52-observed-actions")
             val many=(0 until 12).map { i->originals[i%3].copy(contentId="gallery-$i",rowId=i.toString()) }
             a.feed=NovaFeed(many); a.selected=many.first()
             for(n in 3..6) {

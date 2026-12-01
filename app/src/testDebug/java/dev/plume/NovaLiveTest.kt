@@ -136,6 +136,42 @@ class NovaLiveTest {
             assertEquals("m6",a.prefs.getString("tv_requested",null));assertEquals("tf1",a.prefs.getString("tv_opened",null))
         }finally{controller.pause().stop().destroy()}
     }
+    @Test fun catalogueEntryAndReturnKeepTheFirstEnabledChannelSeparateFromZapHistory() {
+        val controller=Robolectric.buildActivity(NovaHomeActivity::class.java).setup()
+        try {
+            val a=controller.get();val live=a.live
+            shadowOf(Looper.getMainLooper()).idle()
+            live.replace(defaultChannels.map {if(it.number==1) it.copy(enabled=false) else it})
+            a.go("home");a.prefs.edit().putBoolean("demo",false).apply()
+            live.digit(2);live.digit(1)
+            assertEquals("lequipe",a.prefs.getString("tv_requested",null))
+            a.dialog?.dismiss();a.go("tv")
+            fun firstPage(){assertEquals(0,live.group);assertEquals("station:france2",a.ui.findFocus()?.tag)}
+            firstPage()
+            live.zap(true);assertEquals("6ter",a.prefs.getString("tv_requested",null));a.dialog?.dismiss()
+            live.zap(false);assertEquals("lequipe",a.prefs.getString("tv_requested",null));a.dialog?.dismiss()
+            fun pageTwo(){
+                a.ui.findViewWithTag<View>("tv:next").performClick()
+                assertTrue(a.ui.findViewWithTag<View>("station:lequipe").requestFocus());assertEquals(1,live.group)
+            }
+            pageTwo();a.draw();assertEquals(1,live.group);assertEquals("station:lequipe",a.ui.findFocus().tag)
+            a.go("tv:guide");live.guideTime=1800000;a.go("tv");assertEquals(1,live.group);assertEquals("station:lequipe",a.ui.findFocus().tag)
+            a.go("apps");a.go("tv");firstPage()
+            pageTwo();a.ui.findViewWithTag<View>("nav:tv").performClick();firstPage()
+            pageTwo()
+            val channel=defaultChannels.single {it.id=="lequipe"}
+            val intent=StationLinks.intent(StationLinks.historical(channel),TvOutlet.MOLOTOV)!!
+            val pkg=TvOutlet.MOLOTOV.pkg!!;val application=ApplicationInfo().apply {packageName=pkg;enabled=true}
+            val activity=ActivityInfo().apply {packageName=pkg;name=pkg+".Public";applicationInfo=application;enabled=true;exported=true}
+            val pm=shadowOf(a.packageManager);pm.installPackage(PackageInfo().apply {packageName=pkg;applicationInfo=application;activities=arrayOf(activity)})
+            pm.addResolveInfoForIntent(intent,ResolveInfo().apply {activityInfo=activity;isDefault=true})
+            live.open(channel);assertTrue(live.attempt!!.opened);assertTrue(a.returnToFirstChannel)
+            controller.pause().resume();firstPage()
+            assertEquals("lequipe",a.prefs.getString("tv_requested",null));assertEquals("lequipe",a.prefs.getString("tv_opened",null))
+            assertEquals(1800000L,live.guideTime)
+        } finally {controller.pause().stop().destroy()}
+    }
+
     @Test fun localKeysPairRepeatsCancelAndRespectKeypadAndUnrelatedKeys(){
         val ctrl=Robolectric.buildActivity(NovaHomeActivity::class.java).setup()
         try{

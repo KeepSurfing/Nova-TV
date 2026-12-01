@@ -111,7 +111,7 @@ class NovaLiveViewTest {
             val originalZone=java.util.TimeZone.getDefault()
             java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/Paris"))
             try {
-            a.go("tv");live.selected="france2";live.revealSelected();a.draw(false);snap("tv-real")
+            a.go("tv");a.ui.findViewWithTag<View>("station:france2").requestFocus();snap("tv-real")
             a.go("tv:guide");snap("guide-real")
             a.go("tv:status");snap("diagnostic-real");click("status:guide");snap("guide-report");close()
             } finally {java.util.TimeZone.setDefault(originalZone)}

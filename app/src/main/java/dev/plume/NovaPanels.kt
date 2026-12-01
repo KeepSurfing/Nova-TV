@@ -94,6 +94,25 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
             content.addView(strip,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=u.px(15) }); rows+=tiles
         }
     }
+    private fun historySettings() {
+        val history=a.history
+        val title=a.words("Conserver les reprises précédemment détectées","Keep previously observed titles")
+        val explanation=a.words("NOVA conserve sur ce téléviseur les titres publiés, éventuellement issus de plusieurs profils. Une reprise disparue porte la mention « Dernière reprise connue ». Le diffuseur choisit le profil et la position.",
+            "NOVA keeps published titles on this TV. They may come from different profiles. A missing title is marked Previously observed. The streaming app chooses the profile and playback position.")
+        val actions=mutableListOf<Pair<String,()->Unit>>()
+        if(history.enabled) {
+            actions+=a.words("Durée","Retention")+" · "+history.days+" "+a.words("jours","days") to {
+                a.menu(title,"",listOf(7,14,30).map {days->days.toString()+" "+a.words("jours","days") to {history.keep(days);a.read()} })
+            }
+            actions+=a.words("Effacer les reprises conservées","Clear saved titles") to {
+                a.menu(title,a.words("Effacer tout l’historique local ?","Clear all locally saved titles?"),listOf(
+                    a.getString(R.string.n_close) to {},a.words("Effacer","Clear") to {a.removeObserved()}))
+            }
+            actions+=a.words("Désactiver et effacer","Disable and erase") to {history.enable(false);a.removeObserved()}
+        } else actions+=a.words("Activer sur ce téléviseur","Enable on this TV") to {history.enable(true);a.read()}
+        actions+=a.getString(R.string.n_close) to {}
+        a.menu(title,explanation,actions,bodyLines=9)
+    }
     private fun settings() {
         fun toggle(key: String, label: Int, default: Boolean=false, after: () -> Unit={a.draw()}) {
             val v=prefs.getBoolean(key,default)
@@ -166,7 +185,8 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
             a.menu(home,"",listOf(watching to {
                 a.menu(watching,"",listOf(
                     visible to { selectCount("visible_cards",visible,listOf("auto","3","4","5","6"),"auto") },
-                    retained to { selectCount("history_limit",retained,listOf("6","12","24"),"12") }))
+                    retained to { selectCount("history_limit",retained,listOf("6","12","24"),"12") },
+                    a.words("Reprises précédemment détectées","Previously observed titles") to {historySettings()}))
             }))
         }
         choices("layout",a.words("Densité de présentation","Layout density"),listOf("cinema" to a.words("Cinéma","Cinema"),"balanced" to a.words("Équilibrée","Balanced"),"compact" to "Compact"))
