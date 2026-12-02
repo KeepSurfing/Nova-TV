@@ -177,14 +177,27 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
     }
     private fun keypad() {
         head(t("Pavé numérique","Number pad"),t("Composez le numéro de la chaîne avec les flèches et OK.","Enter a channel number with the arrows and OK."))
+        val panel=u.frame().apply {background=u.shape(0xe322303c.toInt(),32,0x597c8e9f)}
+        u.place(u,panel,58,277,1588,676)
         val labels=listOf("1","2","3","4","5","6","7","8","9","⌫","0","OK")
         labels.chunked(3).forEachIndexed { r,line->rows+=line.mapIndexed { col,key->
-            val v=u.button(key,"digit:"+key,lift=false){when(key) {"⌫"->live.erase();"OK"->live.confirm();else->live.digit(key.toInt())}}
-            v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,u.px(42).toFloat());u.place(u,v,77+col*230,320+r*135,208,106);v
+            val v=u.button(key,"digit:"+key,lift=false){when(key) {"⌫"->live.virtualErase();"OK"->if(live.pending.isNotEmpty()) live.confirm();else->live.virtualDigit(key.toInt())}}
+            v.fontFeatureSettings="tnum";v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,u.px(42).toFloat());u.place(u,v,77+col*230,320+r*135,208,106);v
         }}
-        rows+=listOf(action(t("Annuler","Cancel"),"pad:cancel",77,875,668){live.cancelNumber();a.go("tv")})
-        text(u,t("Chaînes","Channels"),34,870,321,670,62)
-        live.channels.filter { it.enabled }.take(7).forEachIndexed { i,c->text(u,c.number.toString().padStart(2,'0')+"      "+c.name,28,873,394+i*67,805,56,muted)}
+        rows+=listOf(action(t("Annuler","Cancel"),"pad:cancel",77,875,668){live.cancelNumber();a.closeKeypad()})
+        val channel=live.channels.firstOrNull { it.enabled && it.number==live.pending.toIntOrNull() }
+        text(u,live.pending.ifEmpty { "—" },78,825,332,642,104,accent).fontFeatureSettings="tnum"
+        if(channel!=null) {
+            val icon=ImageView(a)
+            u.place(u,icon,832,471,195,113)
+            live.paintLogo(channel,icon,195)
+            text(u,channel.name,45,830,613,720,75)
+            text(u,live.routeName(channel.preferred),29,832,697,720,52,muted)
+            val now=live.guideClock.millis()
+            live.programmes(channel).firstOrNull { now in it.start until it.end }?.let {
+                text(u,it.title,27,832,758,740,83)
+            }
+        } else text(u,if(live.pending.isEmpty()) t("Numéro de chaîne","Channel number") else t("Aucune chaîne correspondante","No matching channel"),30,830,474,740,90,muted)
     }
     private fun backup() {
         a.menu(t("Sauvegarde des chaînes","Channel backup"),t("Catalogue, numéros, favoris et destinations.","Catalogue, numbers, favorites and destinations."),
@@ -251,7 +264,8 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
         a.menu(t("Diagnostic du guide","Guide diagnostics"),rows.joinToString("\n"),listOf(t("Fermer","Close") to {}),bodyLines=12)
     }
     private fun tileActions(items:List<Pair<String,()->Unit>>) {
-        items.chunked(2).forEachIndexed { r,line->rows+=line.mapIndexed { i,(s,fn)->action(s,"opt:"+(r*2+i),76+i*876,318+r*99,844,fn)} }
+        val spacing=if(a.page=="tv:remote") 76 else 99
+        items.chunked(2).forEachIndexed { r,line->rows+=line.mapIndexed { i,(s,fn)->action(s,"opt:"+(r*2+i),76+i*876,318+r*spacing,844,fn)} }
     }
     private fun remote() {
         head(t("Télécommande","Remote control"),t("Touches TV dans NOVA · diagnostic local","TV keys inside NOVA · local diagnostics"))
@@ -262,6 +276,7 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
         toggle("tv_zap_favs",t("CH± parmi les favoris","CH± favorites only"),false);toggle("tv_wrap",t("Parcours circulaire","Wrap channels"),true)
         toggle("tv_skip_missing",t("Ignorer les chaînes indisponibles","Skip unavailable channels"),false)
         items+=(if(live.recording) t("Terminer le test des touches","End key test") else t("Tester les touches TV","Test TV keys")) to {live.recording=!live.recording;live.events.clear();a.draw()}
+        items+=t("Raccourcis","Shortcuts") to {a.go("settings:shortcuts")}
         items+=t("Bouton Home","Home button") to {a.go("settings:homebutton")}
         items+=t("Bouton YouTube","YouTube button") to {a.go("settings:youtube")}
         tileActions(items)

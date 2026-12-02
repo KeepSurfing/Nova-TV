@@ -74,8 +74,8 @@ class NovaLiveViewTest {
         click("tv:favorites");click("tv:manage");snap("manage")
         a.go("tv:guide");snap("guide");click("guide:next");assertTrue(live.guideTime>0);click("guide:now")
         a.go("tv:pad");snap("pad");click("digit:1");assertEquals("1",live.pending);snap("number-1")
-        click("digit:5");assertEquals("lci",live.attempt?.id);snap("number-15");close()
-        click("digit:1");click("digit:1");click("digit:0");assertEquals("user-gallery",live.attempt?.id);snap("number-110");close()
+        click("digit:5");click("digit:OK");assertEquals("lci",live.attempt?.id);snap("number-15");close()
+        click("digit:1");click("digit:1");click("digit:0");click("digit:OK");assertEquals("user-gallery",live.attempt?.id);snap("number-110");close()
         assertFalse(a.prefs.contains("tv_requested"))
         a.go("tv:remote");snap("remote-settings");live.recording=true
         for(k in listOf(KeyEvent.KEYCODE_NUMPAD_1,KeyEvent.KEYCODE_CHANNEL_UP,KeyEvent.KEYCODE_CHANNEL_DOWN))

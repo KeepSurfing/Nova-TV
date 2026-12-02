@@ -96,10 +96,10 @@ class NovaViewTest {
             assertTrue(all.right<=width-stage.px(NovaDesign.edge) && all.bottom<height)
             val out=File("build/reports/nova-views").apply { mkdirs() }
             val endArt=System.nanoTime()+TimeUnit.SECONDS.toNanos(10)
-            while((stage.getChildAt(0).tag!=activity.selected?.stableKey || activity.feed.items.any { stage.findViewWithTag<ImageView>("art:"+it.stableKey)?.drawable !is BitmapDrawable }) && System.nanoTime()<endArt) {
+            while((stage.body.getChildAt(0).tag!=activity.selected?.stableKey || activity.feed.items.any { stage.findViewWithTag<ImageView>("art:"+it.stableKey)?.drawable !is BitmapDrawable }) && System.nanoTime()<endArt) {
                 shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(15)
             }
-            assertEquals(activity.selected?.stableKey,stage.getChildAt(0).tag)
+            assertEquals(activity.selected?.stableKey,stage.body.getChildAt(0).tag)
             val bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
             stage.draw(Canvas(bitmap))
             File(out,"home-${width}x${height}.png").outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }
@@ -168,7 +168,7 @@ class NovaViewTest {
             layout(a.ui,1920,1080); write(a.ui,name)
         }
         fun waitHero() {
-            settle { val hero=a.ui.getChildAt(0) as? ImageView; hero?.drawable is BitmapDrawable && hero.tag==a.selected?.stableKey }
+            settle { val hero=a.ui.body.getChildAt(0) as? ImageView; hero?.drawable is BitmapDrawable && hero.tag==a.selected?.stableKey }
         }
         try {
             layout(a.window.decorView,1920,1080)
@@ -177,7 +177,7 @@ class NovaViewTest {
             a.ui.findViewWithTag<View>("hero").requestFocus(); snap("home")
             a.rawBackdrop=true;a.draw()
             a.ui.findViewWithTag<View>("hero").requestFocus();waitHero();snap("v4-raw-home")
-            write(a.ui.getChildAt(0),"v4-raw-layer")
+            write(a.ui.body.getChildAt(0),"v4-raw-layer")
             write(a.ui.findViewWithTag<View>("art:"+a.selected!!.stableKey),"v4-card-art")
             a.rawBackdrop=false
             for(preset in listOf("light","balanced","strong")) {
@@ -186,7 +186,7 @@ class NovaViewTest {
                 if(preset=="balanced") {
                     val result=Bitmap.createBitmap(a.ui.width,a.ui.height,Bitmap.Config.ARGB_8888)
                     val c=Canvas(result)
-                    (0..2).forEach { a.ui.getChildAt(it).draw(c) }
+                    (0..2).forEach { a.ui.body.getChildAt(it).draw(c) }
                     File(out,"v4-composited-layer.png").outputStream().use { result.compress(Bitmap.CompressFormat.PNG,100,it) };result.recycle()
                 }
             }
@@ -225,16 +225,16 @@ class NovaViewTest {
             for((i,pkg) in preferredPackages.withIndex()) {
                 assertTrue(a.ui.findViewWithTag<View>("dock:"+pkg).requestFocus()); snap("dock-"+i)
             }
-            assertNull((a.ui.getChildAt(0) as ImageView).tag)
+            assertNull((a.ui.body.getChildAt(0) as ImageView).tag)
             a.ui.findViewWithTag<View>("nav:home").requestFocus();snap("v4-nav-neutral")
             a.ui.findViewWithTag<View>("card:"+a.selected!!.stableKey).requestFocus();waitHero()
             a.ui.findViewWithTag<View>("details").requestFocus();waitHero()
             for(mode in listOf("last","wall")) {
                 a.prefs.edit().putString("cinema_behavior",mode).apply();a.draw()
                 a.ui.findViewWithTag<View>("card:"+a.selected!!.stableKey).requestFocus()
-                if(mode=="last") waitHero() else assertNull(a.ui.getChildAt(0).tag)
+                if(mode=="last") waitHero() else assertNull(a.ui.body.getChildAt(0).tag)
                 a.ui.findViewWithTag<View>("all").requestFocus()
-                if(mode=="last") waitHero() else assertNull(a.ui.getChildAt(0).tag)
+                if(mode=="last") waitHero() else assertNull(a.ui.body.getChildAt(0).tag)
             }
             a.prefs.edit().remove("cinema_behavior").apply()
             a.go("apps"); snap("apps")
@@ -316,6 +316,10 @@ class NovaViewTest {
                 a.prefs.edit().putString("visible_cards",n.toString()).apply(); a.focusKey=null; a.selected=many.first(); a.draw(false)
                 settle { many.take(n).all { a.ui.findViewWithTag<ImageView>("art:"+it.stableKey)?.drawable is BitmapDrawable } }
                 layout(a.ui,1920,1080); write(a.ui,"cards-$n")
+                if(n==3){
+                    a.ui.findViewWithTag<View>("nav:tv").requestFocus()
+                    write(a.ui,"v70-nav-focus")
+                }
                 val edge=a.ui.findViewWithTag<View>("card:"+many[n-1].stableKey)
                 assertTrue(edge.requestFocus())
                 val beyond=edge.focusSearch(View.FOCUS_RIGHT)
@@ -328,6 +332,25 @@ class NovaViewTest {
                 assertTrue(beyond.requestFocus())
                 assertEquals(many[n].stableKey,a.selected?.stableKey)
             }
+            a.ui.findViewWithTag<View>("card:"+many.last().stableKey).requestFocus()
+            write(a.ui,"v70-carousel-last")
+            a.ui.findViewWithTag<View>("card:"+many[3].stableKey).requestFocus()
+            write(a.ui,"v70-carousel-back")
+            a.prefs.edit().putBoolean("nba_extra",true).putString("visible_cards","3").apply()
+            a.draw();layout(a.ui,1920,1080)
+            a.ui.findViewWithTag<View>("card:"+a.extra.card().stableKey).requestFocus()
+            write(a.ui,"v70-extra-replay")
+            val guideCache=File(a.cacheDir,"nova-epg-fr-v1")
+            val stamp=java.time.Instant.parse("2026-12-02T12:06:00Z")
+            a.live.guideClock=java.time.Clock.fixed(stamp,java.time.ZoneOffset.UTC)
+            guideCache.writeText("""<tv><channel id="beIN.SPORTS.1.fr"><display-name>beIN SPORTS 1</display-name></channel><programme channel="beIN.SPORTS.1.fr" start="20261202124500 +0100" stop="20261202133000 +0100"><title>NBA Extra</title></programme></tv>""")
+            guideCache.setLastModified(stamp.toEpochMilli())
+            a.prefs.edit().putBoolean("tv_epg_fr",true).apply();a.live.loadGuide(null,false)
+            settle {a.extra.card().live}
+            a.draw();layout(a.ui,1920,1080);a.ui.findViewWithTag<View>("card:"+a.extra.card().stableKey).requestFocus()
+            write(a.ui,"v70-extra-live")
+            a.prefs.edit().remove("nba_extra").remove("tv_epg_fr").apply();guideCache.delete()
+            a.live.guideClock=java.time.Clock.systemUTC()
             a.prefs.edit().putString("clock_size","xl").apply(); a.draw(); layout(a.ui,1920,1080); write(a.ui,"clock-xl")
             val prime=originals.first().copy(pkg=preferredPackages[1],source=NovaProgram.Source.WATCH_NEXT,artwork=null,
                 thumbnail="content://unavailable.publisher/item",poster="content://android.media.tv/nova-art-fixture")

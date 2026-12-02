@@ -34,15 +34,63 @@ internal class NovaRemoteSetup(private val a:NovaHomeActivity) {
     fun learn(){reset();learning=true;a.draw()}
     fun reset(){held=null;captured=false;learning=false}
     fun native(){reset();a.prefs.edit().remove("youtube_key").apply();a.draw()}
-    fun safeKey(k:Int)=k in KeyEvent.KEYCODE_PROG_RED..KeyEvent.KEYCODE_PROG_BLUE ||
+    fun safeKey(k:Int)=k==KeyEvent.KEYCODE_TV_NUMBER_ENTRY || k==KeyEvent.KEYCODE_GUIDE ||
+        Build.VERSION.SDK_INT>=34 && k in KeyEvent.KEYCODE_MACRO_1..KeyEvent.KEYCODE_MACRO_4 || k in KeyEvent.KEYCODE_PROG_RED..KeyEvent.KEYCODE_PROG_BLUE ||
         k in KeyEvent.KEYCODE_F1..KeyEvent.KEYCODE_F12 || Build.VERSION.SDK_INT>=33 && k in KeyEvent.KEYCODE_VIDEO_APP_1..KeyEvent.KEYCODE_VIDEO_APP_8
+    private val prefix="shortcut:"
+    val assigned get()=a.prefs.all.keys.filter {it.startsWith(prefix)}.sorted()
+    fun label(action:String)=when(action) {
+        "pad"->a.words("Pavé numérique","Number pad")
+        "guide"->a.words("Guide TV","TV guide")
+        "tv"->"NOVA Live"
+        "native"->a.words("Commande native","Native shortcut")
+        else->a.apps.find {it.pkg==action}?.label ?: action
+    }
+    fun perform(action:String) {
+        when(action){
+            "pad"->a.go("tv:pad")
+            "guide"->a.go("tv:guide")
+            "tv"->a.go("tv",fromTab=true)
+            "native"->Unit
+            else->a.launchApp(action)
+        }
+    }
+    private fun choose(id:String) {
+        fun save(action:String){
+            val edit=a.prefs.edit().putString(prefix+id,action)
+            if(mapping==id) edit.remove("youtube_key")
+            edit.apply();a.draw()
+        }
+        val choices=listOf("pad","guide","tv","native").map {value->label(value) to {save(value)}}.toMutableList()
+        choices+=a.words("Application installée","Installed application") to {
+            val apps=a.apps.filter {it.component!=null && it.pkg!=a.packageName}
+            a.menu(label("tv"),"",apps.map {app->app.label to {save(app.pkg)}}+
+                (a.getString(R.string.n_close) to {}))
+        }
+        a.menu(a.words("Action du raccourci","Shortcut action"),id,choices)
+    }
+    fun manage(pref:String) {
+        val action=a.prefs.getString(pref,"native") ?: "native"
+        a.menu(label(action),pref.removePrefix(prefix),listOf(
+            a.words("Tester","Test") to {perform(action)},
+            a.words("Changer l’action","Change action") to {choose(pref.removePrefix(prefix))},
+            a.words("Rendre la touche au système","Return key to system") to {a.prefs.edit().putString(pref,"native").apply();a.draw()},
+            a.words("Rétablir le réglage initial","Restore default") to {a.prefs.edit().remove(pref).apply();a.draw()}))
+    }
+    private fun action(id:String,k:Int):String? = a.prefs.getString(prefix+id,null) ?: when {
+        mapping==id -> YOUTUBE
+        !a.prefs.getBoolean("tv_keys",true) -> null
+        k==KeyEvent.KEYCODE_TV_NUMBER_ENTRY -> "pad"
+        k==KeyEvent.KEYCODE_GUIDE -> "guide"
+        else -> null
+    }
     fun key(e:KeyEvent):Boolean {
         if(a.live.recording || !safeKey(e.keyCode) || e.isPrintingKey || a.currentFocus is android.widget.EditText) return false
         val id=Remap.id(e);val press=e.deviceId to id
         if(e.action==KeyEvent.ACTION_DOWN){
             if(press==held) return true
-            val learnHere=learning && a.page=="settings:youtube"
-            if(held!=null || e.isCanceled || e.repeatCount!=0 || (!learnHere && mapping!=id)) return false
+            val learnHere=learning && a.page in setOf("settings:youtube","settings:shortcuts")
+            if(held!=null || e.isCanceled || e.repeatCount!=0 || (!learnHere && action(id,e.keyCode) in listOf(null,"native"))) return false
             held=press;captured=learnHere;return true
         }
         if(e.action!=KeyEvent.ACTION_UP || press!=held) return false
@@ -51,11 +99,12 @@ internal class NovaRemoteSetup(private val a:NovaHomeActivity) {
         if(e.isCanceled) return true
         if(assign){
             learning=false
+            if(a.page=="settings:shortcuts") {choose(id);return true}
             a.menu("YouTube",KeyEvent.keyCodeToString(e.keyCode),listOf(
                 a.words("Associer à YouTube dans NOVA","Assign to YouTube inside NOVA") to {
-                    a.prefs.edit().putString("youtube_key",id).apply();a.draw()
+                    a.prefs.edit().putString("youtube_key",id).remove(prefix+id).apply();a.draw()
                 }, a.getString(R.string.n_close) to {a.draw()}))
-        } else a.launchApp(YOUTUBE)
+        } else action(id,e.keyCode)?.let(::perform)
         return true
     }
 }

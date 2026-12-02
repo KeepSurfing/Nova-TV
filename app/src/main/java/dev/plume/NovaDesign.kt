@@ -33,6 +33,21 @@ internal object NovaDesign {
 
 /** Fixed composition in reference units, fitted to the measured window. Never requests a panel mode. */
 internal class NovaStage(c: Context, val unit: Float, val motion: Boolean) : FrameLayout(c) {
+    val body=FrameLayout(c).apply { clipChildren=false;clipToPadding=false }
+    var buildingHeader=false
+    var retiring=false
+    var canvasWidth=0;private set
+    var canvasHeight=0;private set
+    init { super.addView(body,-1,LayoutParams(-1,-1)) }
+    override fun addView(child:View,index:Int,params:android.view.ViewGroup.LayoutParams) {
+        if(buildingHeader) super.addView(child,index,params) else body.addView(child,index,params)
+    }
+    override fun setBackgroundColor(color:Int) { body.setBackgroundColor(color) }
+    override fun onInterceptTouchEvent(ev:android.view.MotionEvent)=retiring || super.onInterceptTouchEvent(ev)
+    override fun dispatchDraw(canvas:Canvas){
+        canvasWidth=canvas.width;canvasHeight=canvas.height
+        super.dispatchDraw(canvas)
+    }
     val glass = c.getSharedPreferences("nova.v1", Context.MODE_PRIVATE).getBoolean("glass", false)
     var insetX=0; var insetY=0
     fun px(n: Int) = (n * unit).roundToInt()

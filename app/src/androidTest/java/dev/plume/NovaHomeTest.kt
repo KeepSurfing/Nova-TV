@@ -12,8 +12,70 @@ import java.io.File
 
 /** Runs only against a debug APK. D-pad delivery and display captures go through Android itself. */
 class NovaHomeTest : Instrumentation() {
-    override fun onCreate(arguments: Bundle?) { super.onCreate(arguments); start() }
+    private var tcl=false
+    override fun onCreate(arguments: Bundle?) { super.onCreate(arguments);tcl=arguments?.getString("mode")=="tcl"; start() }
+    private fun installedDeviceCheck() {
+        var problem:Throwable?=null
+        val metrics=Bundle()
+        try {
+            val ctx=targetContext
+            val intent=Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
+                .setClassName(ctx.packageName,"dev.plume.NovaHomeActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val a=startActivitySync(intent) as NovaHomeActivity
+            fun waitPage(page:String){
+                val end=SystemClock.uptimeMillis()+6000
+                while(SystemClock.uptimeMillis()<end){
+                    var ready=false
+                    runOnMainSync {ready=a.page==page && a.ui.width>0 && a.ui.body.alpha==1f && a.ui.body.translationX==0f}
+                    if(ready)return
+                    SystemClock.sleep(30)
+                }
+                error("Unsettled page "+page)
+            }
+            waitPage("home")
+            val access=a.checkSelfPermission("android.permission.READ_TV_LISTINGS")==android.content.pm.PackageManager.PERMISSION_GRANTED
+            metrics.putString("listings_permission",access.toString())
+            metrics.putString("local_history",a.history.enabled.toString())
+            if(access && !a.prefs.getBoolean("private",false)){
+                val signal=android.os.CancellationSignal()
+                val netflix="com.netflix.ninja"
+                metrics.putString("netflix_channels",runCatching {plumeChannels(a.contentResolver,a.packageName,signal).count {it.second==netflix}.toString()}.getOrDefault("unavailable"))
+                metrics.putString("netflix_previews",a.tvProvider.netflixPreviews(signal))
+                val watch=runCatching {
+                    a.contentResolver.query(android.media.tv.TvContract.WatchNextPrograms.CONTENT_URI,arrayOf("package_name","watch_next_type"),null,null,null,signal)?.use {cursor->
+                        var rows=0;var resumes=0
+                        while(cursor.moveToNext())if(cursor.getString(0)==netflix) {rows++;if(!cursor.isNull(1) && cursor.getInt(1)==0)resumes++}
+                        "$rows/$resumes"
+                    }
+                }.getOrNull()
+                metrics.putString("netflix_watch_rows_continue",watch ?: "unavailable")
+            }
+            runOnMainSync {a.go("tv",true);a.go("nba",true);a.go("apps",true);a.go("home",true)}
+            waitPage("home")
+            sendKeyDownUpSync(KeyEvent.KEYCODE_TV_NUMBER_ENTRY)
+            waitPage("tv:pad")
+            fun press(d:String)=runOnMainSync {check(a.ui.findViewWithTag<View>("digit:"+d).performClick())}
+            press("2");SystemClock.sleep(1700);press("1")
+            runOnMainSync {check(a.live.pending=="21")}
+            press("⌫");runOnMainSync {check(a.live.pending=="2")}
+            sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            sendKeyDownUpSync(KeyEvent.KEYCODE_GUIDE)
+            waitPage("tv:guide")
+            runOnMainSync {a.go("diag:display")}
+            waitPage("diag:display")
+            runOnMainSync {
+                metrics.putString("window","${a.window.decorView.width}x${a.window.decorView.height}")
+                metrics.putString("root","${a.ui.width}x${a.ui.height}")
+                metrics.putString("canvas",a.lastCanvas)
+                a.go("home")
+            }
+            waitPage("home")
+        } catch(e:Throwable) {problem=e}
+        metrics.putString("stream",problem?.stackTraceToString() ?: "OK: navigation, keypad, EPG and display")
+        finish(if(problem==null) Activity.RESULT_OK else Activity.RESULT_CANCELED,metrics)
+    }
     override fun onStart() {
+        if(tcl){installedDeviceCheck();return}
         var a: NovaHomeActivity?=null
         var error: Throwable?=null
         try {

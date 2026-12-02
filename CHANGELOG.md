@@ -14,6 +14,15 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.7.0
+
+- Open the channel keypad with a supported number-entry key.
+- Confirm a channel when you finish entering its number on the screen.
+- Assign supported remote shortcuts in Settings.
+- Browse the media row one card at a time.
+- Select NBA Extra in Home settings to open its official programme page.
+- Compare the drawing canvas and window in Display diagnostics.
+
 ## 0.6.0
 - Keep previous viewing entries on this TV with your permission.
 - Choose the Home app and test your remote.

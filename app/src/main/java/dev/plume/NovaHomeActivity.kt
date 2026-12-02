@@ -34,6 +34,8 @@ class NovaHomeActivity : Activity() {
     internal val art by lazy { NovaArtwork(applicationContext) }
     private lateinit var host: FrameLayout
     internal lateinit var ui: NovaStage
+    internal var previousSection:String?=null
+    private var retirePage:(()->Unit)?=null
     internal var page = "home"
     internal var returnToFirstChannel=false
     private var hasCatalogueReturn=false
@@ -41,6 +43,8 @@ class NovaHomeActivity : Activity() {
     private var catalogueChannel="tf1"
     internal val live by lazy { NovaLive(this) }
     internal val nba by lazy { NovaNbaController(this) }
+    internal val lastCanvas get()=if(::ui.isInitialized && ui.canvasWidth>0) "${ui.canvasWidth} × ${ui.canvasHeight}" else previousCanvas
+    private var previousCanvas:String?=null
     internal var lastMediaOriginal:String?=null
     internal var backdropInfo:BackdropInfo?=null
     internal var lastMediaGeometry:BackdropInfo?=null
@@ -54,6 +58,12 @@ class NovaHomeActivity : Activity() {
     private var artPackage: String? = null
     internal fun words(fr: String,en: String) = if (resources.configuration.locales[0].language == "fr") fr else en
     internal fun canResume(p: NovaProgram) = safeResume(p.pkg,p.resume)?.resolveActivity(packageManager) != null
+    private var keypadReturn="tv"
+    internal fun closeKeypad(){go(keypadReturn)}
+    internal var carouselFirst=0
+    internal val extra by lazy {NovaExtra(this)}
+    internal fun homeItems(items:List<NovaProgram> = feed.items):List<NovaProgram> =
+        if(extra.enabled) listOf(extra.card())+items.filterNot {it.pkg=="com.canal.android.canal" && it.title.equals("NBA Extra",true)} else items
     internal var selected: NovaProgram? = null
     internal var apps = emptyList<NovaApp>()
     internal var feed = NovaFeed(emptyList(), ListingStatus.EMPTY)
@@ -108,6 +118,8 @@ class NovaHomeActivity : Activity() {
         super.onCreate(state)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         page = state?.getString("page") ?: if (intent.action == Intent.ACTION_ALL_APPS) "apps" else "home"
+        keypadReturn=state?.getString("pad_return") ?: "tv"
+        carouselFirst=state?.getInt("carousel_first") ?: 0
         selectedSeries=state?.getString("series"); selectedKey = state?.getString("selected"); focusKey = state?.getString("focus"); homeKey = state?.getString("home")
         artPackage = state?.getString("artPackage")
         state?.getString("nbaDay")?.let { nba.day = java.time.LocalDate.parse(it) }
@@ -143,7 +155,7 @@ class NovaHomeActivity : Activity() {
         if (active) read()
     }
     override fun onResume() {
-        super.onResume(); packagesDirty=true; active = true; if (page=="nba") nba.enter()
+        super.onResume(); packagesDirty=true; active = true;extra.start(); if (page=="nba") nba.enter()
         if(returnToFirstChannel) {
             returnToFirstChannel=false
             if(page=="tv") {live.firstCataloguePage();focusKey=null;draw(false)}
@@ -229,10 +241,12 @@ class NovaHomeActivity : Activity() {
                         val old = selected?.stableKey ?: selectedKey
                         val previousSeries = selected?.let { p -> p.seriesId?.let { p.pkg+"/"+it } } ?: selectedSeries
                         val observedSelection=if(history.enabled) selected?.archiveKey else null
-                        selected = result.items.firstOrNull { it.stableKey == old } ?:
+                        val options=homeItems(result.items)
+                        val previousIndex=homeItems().indexOfFirst {it.stableKey==old}.coerceAtLeast(0)
+                        selected = options.firstOrNull { it.stableKey == old } ?:
                             result.items.firstOrNull {observedSelection!=null && it.archiveKey==observedSelection} ?: result.items.firstOrNull {
                             it.seriesId != null && it.pkg+"/"+it.seriesId == previousSeries
-                        } ?: result.items.firstOrNull()
+                        } ?: options.getOrNull(previousIndex.coerceAtMost(options.lastIndex))
                         selectedKey = selected?.stableKey
                         selectedSeries=selected?.let { p -> p.seriesId?.let { p.pkg+"/"+it } }
                         val wasLoaded = loaded
@@ -245,15 +259,17 @@ class NovaHomeActivity : Activity() {
         }
     }
     override fun onPause() {
-        hardware.stop();remote.reset(); live.recording=false;live.events.clear()
+        extra.pause();retirePage?.invoke();hardware.stop();remote.reset(); live.recording=false;live.events.clear()
         active = false; nbaView?.cancelPress();live.pause(); probeSignal?.cancel(); main.removeCallbacks(lateRefresh); nba.stop(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
         interruptedArtwork=art.cancelPending()
         contentResolver.unregisterContentObserver(observer); unregisterReceiver(packages)
         connectivity.unregisterNetworkCallback(networkCallback)
         super.onPause()
     }
-    override fun onDestroy() { dialog?.dismiss(); main.removeCallbacksAndMessages(null); nba.close(); live.close(); art.close(); io.shutdownNow(); super.onDestroy() }
+    override fun onDestroy() { dialog?.dismiss(); main.removeCallbacksAndMessages(null); extra.close();nba.close(); live.close(); art.close(); io.shutdownNow(); super.onDestroy() }
     override fun onSaveInstanceState(out: Bundle) {
+        out.putString("pad_return",keypadReturn)
+        out.putInt("carousel_first",carouselFirst)
         out.putString("series",selected?.let { p -> p.seriesId?.let { p.pkg+"/"+it } }); out.putString("artPackage",artPackage); out.putString("nbaDay",nba.day.toString()); out.putString("nbaFilter",nba.filter)
         out.putBoolean("catalogue_return",hasCatalogueReturn);out.putInt("catalogue_group",catalogueGroup);out.putString("catalogue_channel",catalogueChannel);out.putBoolean("tv_external",returnToFirstChannel)
         out.putString("tv_selected",live.selected);out.putInt("tv_group",live.group);out.putBoolean("tv_filter",live.filter)
@@ -262,6 +278,7 @@ class NovaHomeActivity : Activity() {
         out.putString("focus",focusedKey() ?: focusKey); out.putString("home",homeKey)
     }
     internal fun go(next: String, fromTab:Boolean=false) {
+        if(next=="tv:pad" && page!=next) keypadReturn=page
         if(page!=next) remote.reset()
         if(page=="diag:hardware" && page!=next) hardware.stop()
         if(!next.startsWith("tv")) hasCatalogueReturn=false
@@ -280,6 +297,7 @@ class NovaHomeActivity : Activity() {
             if(fromTab || !hasCatalogueReturn || !page.startsWith("tv:")) live.firstCataloguePage()
             else {live.group=catalogueGroup;live.selected=catalogueChannel}
         }
+        previousSection=novaSection(page).takeIf {it!=novaSection(next)}
         page = next; if (next == "nba" && active) nba.enter(); focusKey = if (next == "home") homeKey else null
         draw(false)
     }
@@ -287,9 +305,20 @@ class NovaHomeActivity : Activity() {
         if (host.width <= 0 || host.height <= 0 || isDestroyed) return
         if (remember && dialog == null) focusKey = focusedKey() ?: focusKey
         val unit = minOf(host.width/1920f,host.height/1080f)
-        homePage?.dispose(); homePage=null; nbaView?.cancelPress();nbaView = null
-        ui = NovaStage(this,unit,!prefs.getBoolean("reduced",false) && prefs.getString("quality","auto") != "performance")
-        host.removeAllViews()
+        retirePage?.invoke()
+        val previous=previousSection
+        val old=if(::ui.isInitialized) ui else null
+        val animate=previous!=null && old!=null && old.motion && android.animation.ValueAnimator.areAnimatorsEnabled()
+        val oldHome=homePage
+        if(!animate) oldHome?.dispose()
+        homePage=null;nbaView?.cancelPress();nbaView=null
+        previousCanvas=lastCanvas
+        ui = NovaStage(this,unit,android.animation.ValueAnimator.areAnimatorsEnabled() && !prefs.getBoolean("reduced",false) && prefs.getString("quality","auto") != "performance")
+        if(animate && old!=null) {
+            old.retiring=true; old.descendantFocusability=android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            old.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            for(i in 1 until old.childCount) old.getChildAt(i).visibility=View.INVISIBLE
+        } else host.removeAllViews()
         if(page=="home") {
             ui.insetX=(host.width-ui.px(1920))/2; ui.insetY=(host.height-ui.px(1080))/2
             host.addView(ui,FrameLayout.LayoutParams(-1,-1))
@@ -300,6 +329,23 @@ class NovaHomeActivity : Activity() {
             "home" -> NovaHomePage(this).also { homePage=it }.show()
             "nba" -> NovaNbaHub(this).also { nbaView=it }.show()
             else -> if(page.startsWith("tv")) NovaLivePage(this).show() else if(page.startsWith("diag:")) NovaDiagnostics(this).show() else NovaPanels(this).show()
+        }
+        previousSection=null
+        if(animate && old!=null) {
+            val current=ui
+            val sign=novaSections.indexOf(novaSection(page)).compareTo(novaSections.indexOf(previous))
+            val distance=host.width*sign
+            val cleanup={
+                retirePage=null
+                old.body.animate().cancel();current.body.animate().cancel()
+                current.body.alpha=1f;current.body.translationX=0f
+                host.removeView(old);oldHome?.dispose(false)
+                Unit
+            }
+            retirePage=cleanup
+            current.body.translationX=distance*.08f;current.body.alpha=0f
+            old.body.animate().translationX(-distance*.04f).alpha(0f).setDuration(230).setInterpolator(NovaDesign.ease).start()
+            current.body.animate().translationX(0f).alpha(1f).setDuration(250).setInterpolator(NovaDesign.ease).withEndAction {if(ui===current) retirePage?.invoke()}.start()
         }
         live.restoreBanner()
     }
@@ -319,8 +365,8 @@ class NovaHomeActivity : Activity() {
         return order.filterNot { it in prefs.getStringSet("apps_hidden",emptySet()).orEmpty() }.mapNotNull { id -> apps.find { it.pkg == id } }.take(7)
     }
     internal fun setPins(ids: List<String>) { prefs.edit().putString("pins",ids.distinct().take(7).joinToString("|")).apply(); draw() }
-    internal fun platform(p: NovaProgram) = apps.find { it.pkg == p.pkg }?.label ?: p.pkg
-    internal fun meta(p: NovaProgram): String = listOfNotNull(
+    internal fun platform(p: NovaProgram) = if(p.source==NovaProgram.Source.SHORTCUT) "beIN SPORTS" else apps.find { it.pkg == p.pkg }?.label ?: p.pkg
+    internal fun meta(p: NovaProgram): String = if(p.source==NovaProgram.Source.SHORTCUT) p.episodeTitle.orEmpty() else listOfNotNull(
         if(p.observedOffer) words("Dernier épisode proposé","Previously offered episode") else if(p.observedAt!=null) words("Dernière reprise connue","Previously observed") else null,
         if (p.season != null && p.episode != null) getString(R.string.n_episode,p.season,p.episode) else null,
         when(p.state) {
@@ -366,6 +412,7 @@ class NovaHomeActivity : Activity() {
     internal fun launch(i: Intent): Boolean = try { startActivity(i); true } catch (_: ActivityNotFoundException) { false } catch (_: SecurityException) { false }
     internal var lastPlayback:PlaybackAttempt?=null
     internal fun resume(p:NovaProgram,appOnly:Boolean=false) {
+        if(p.source==NovaProgram.Source.SHORTCUT) {extra.open();return}
         if(p.observedAt!=null) {
             val current=feed.items.firstOrNull {it.observedAt==null && it.archiveKey==p.archiveKey}
             if(current!=null && !appOnly) {resume(current);return}
@@ -393,6 +440,7 @@ class NovaHomeActivity : Activity() {
         draw()
     }
     internal fun itemMenu(p:NovaProgram) {
+        if(p.source==NovaProgram.Source.SHORTCUT) {extra.settings();return}
         if(p.observedAt!=null) {
             menu(p.title,meta(p),listOf(getString(R.string.n_open_source) to {resume(p)},
                 words("Retirer de l’historique NOVA","Remove from NOVA history") to {removeObserved(p.hiddenKey)}))
@@ -465,7 +513,7 @@ class NovaHomeActivity : Activity() {
     }
     @Deprecated("Remote Back")
     override fun onBackPressed() {
-        if(page in setOf("settings:homebutton","settings:youtube")) go("tv:remote") else if(page.startsWith("settings:")) go("settings") else if(page=="tv:test") go("tv:status") else if(page in setOf("tv:pad","tv:guide","tv:manage")) go("tv") else if(page in setOf("tv:status","tv:remote","tv:settings")) go("settings") else if(page.startsWith("diag:")) go("settings") else if (page != "home") go("home") else if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+        if(page=="tv:pad") closeKeypad() else if(page in setOf("settings:homebutton","settings:youtube","settings:shortcuts")) go("tv:remote") else if(page.startsWith("settings:")) go("settings") else if(page=="tv:test") go("tv:status") else if(page in setOf("tv:guide","tv:manage")) go("tv") else if(page in setOf("tv:status","tv:remote","tv:settings")) go("settings") else if(page.startsWith("diag:")) go("settings") else if (page != "home") go("home") else if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             ui.findViewWithTag<View>("hero")?.requestFocus() ?: ui.findViewWithTag<View>("all")?.requestFocus()
         } else super.onBackPressed()
     }

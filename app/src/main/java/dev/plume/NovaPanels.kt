@@ -27,6 +27,7 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
         val heading=when(a.page){
             "settings:history"->historyTitle()
             "settings:homebutton"->a.words("Bouton Home","Home button")
+            "settings:shortcuts"->a.words("Raccourcis","Shortcuts")
             "settings:youtube"->a.words("Bouton YouTube","YouTube button")
             else->t(title)
         }
@@ -38,6 +39,12 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
         when(a.page) {
             "settings:history" -> historySettings()
             "settings:homebutton" -> homeButton()
+            "settings:shortcuts" -> {
+                row("shortcut:learn",a.words("Apprendre une touche","Learn a key")) {a.remote.learn()}
+                if(a.remote.learning) line(a.words("Appuyez sur la touche à associer.","Press the key to assign."))
+                line(a.words("123 ouvre le pavé et Guide ouvre les programmes lorsque NOVA reçoit la touche.","123 opens the keypad and Guide opens the schedule when NOVA receives the key."))
+                for(pref in a.remote.assigned) row(pref,pref.substringAfter(":"),a.remote.label(prefs.getString(pref,"native") ?: "native")) {a.remote.manage(pref)}
+            }
             "settings:youtube" -> youtubeButton()
             "apps" -> library()
             else -> settings()
@@ -169,6 +176,7 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
         }
         row("history",historyTitle(),t(if(a.history.enabled) R.string.nova_enabled else R.string.nova_disabled)){a.go("settings:history")}
         row("diagnostics","Diagnostics") { a.go("diag:watch") }
+        row("nba-extra","NBA Extra",t(if(a.extra.enabled) R.string.nova_enabled else R.string.nova_disabled)){a.extra.settings()}
         row("hardware",a.words("Téléviseur et compatibilité","TV and compatibility")){a.go("diag:hardware")}
         row("television",a.words("Télévision","Television"),"NOVA Live") { a.go("tv:settings") }
         row("remote",a.words("Télécommande","Remote control")) { a.go("tv:remote") }

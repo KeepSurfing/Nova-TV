@@ -93,7 +93,7 @@ internal class NovaLive(val a:NovaHomeActivity) {
             main.postDelayed(this,60000-System.currentTimeMillis()%60000)
         }
     }
-    fun restoreBanner(){if(pending.isNotEmpty()) banner(pending,channels.find { it.enabled && it.number==pending.toIntOrNull() },false)}
+    fun restoreBanner(){if(a.page!="tv:pad" && pending.isNotEmpty()) banner(pending,channels.find { it.enabled && it.number==pending.toIntOrNull() },false)}
     fun logoSources(c:LiveChannel):List<String> = buildList {
         prefs.getString("art:tv:"+c.id,null)?.let {add("picked:"+it)}
         bundledStationArt[c.id]?.let {add("resource:"+it)}
@@ -310,7 +310,17 @@ internal class NovaLive(val a:NovaHomeActivity) {
         val result=digits.enter(d,channels,prefs.getInt("tv_timeout",900))
         applyNumber(result)
     }
-    fun confirm()=applyNumber(digits.finish(channels))
+    fun virtualDigit(digit:Int) {
+        main.removeCallbacks(expire)
+        digits.appendVirtual(digit)
+        a.draw()
+    }
+    fun virtualErase() { main.removeCallbacks(expire); digits.delete(); a.draw() }
+    fun confirm(){
+        val result=digits.finish(channels)
+        if(a.page=="tv:pad") a.draw()
+        applyNumber(result)
+    }
     fun erase(){digits.delete();main.removeCallbacks(expire);if(pending.isEmpty()) removeOverlay() else {banner(pending,null,false);main.postAtTime(expire,digits.deadline)}}
     private fun applyNumber(result:ChannelDigits.Result) {
         main.removeCallbacks(expire)
@@ -347,7 +357,7 @@ internal class NovaLive(val a:NovaHomeActivity) {
         val tracking=recording && a.page=="tv:remote"
         val isUp=e.action==KeyEvent.ACTION_UP
         val consumed=if(isUp) held.remove(pair) else {
-            val control=pending.isNotEmpty() && (a.page!="tv:pad" || k==KeyEvent.KEYCODE_BACK) && k in listOf(KeyEvent.KEYCODE_DPAD_CENTER,KeyEvent.KEYCODE_ENTER,KeyEvent.KEYCODE_BACK,KeyEvent.KEYCODE_NUMPAD_ENTER)
+            val control=pending.isNotEmpty() && a.page!="tv:pad" && k in listOf(KeyEvent.KEYCODE_DPAD_CENTER,KeyEvent.KEYCODE_ENTER,KeyEvent.KEYCODE_BACK,KeyEvent.KEYCODE_NUMPAD_ENTER)
             val eligible=e.action==KeyEvent.ACTION_DOWN && (d!=null || zap || control) &&
                 (tracking || prefs.getBoolean("tv_keys",true) && a.page in setOf("home","nba","apps","tv","tv:guide","tv:pad"))
             if(eligible && held.add(pair) && e.repeatCount==0 && !e.isCanceled) {
@@ -358,7 +368,7 @@ internal class NovaLive(val a:NovaHomeActivity) {
             eligible
         }
         val navigation=k in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_CENTER || k in listOf(KeyEvent.KEYCODE_ENTER,KeyEvent.KEYCODE_BACK,KeyEvent.KEYCODE_HOME)
-        if(tracking && (d!=null || zap || navigation || a.remote.safeKey(k)) && (e.action==KeyEvent.ACTION_DOWN || isUp)) {
+        if(tracking && (d!=null || zap || navigation || a.remote.safeKey(k) || k==KeyEvent.KEYCODE_UNKNOWN) && (e.action==KeyEvent.ACTION_DOWN || isUp)) {
             if(events.size>=10) events.removeFirst()
             val name=when(k) {
                 in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9->"KEYCODE_"+d
@@ -366,11 +376,16 @@ internal class NovaLive(val a:NovaHomeActivity) {
                 KeyEvent.KEYCODE_CHANNEL_UP->"KEYCODE_CHANNEL_UP"
                 else->KeyEvent.keyCodeToString(k)
             }
-            capabilities+=k;events.addLast("NOVA · "+name+" ("+k+")  ·  "+(if(isUp) "UP" else "DOWN")+"  ·  0x"+e.source.toString(16)+"  ·  ×"+e.repeatCount+"  ·  "+e.eventTime+" ms  ·  "+(if(consumed) "✓" else "—"))
+            capabilities+=k;events.addLast("NOVA · "+name+" ("+k+")  ·  "+(if(isUp) "UP" else "DOWN")+"  ·  scan "+e.scanCode+"  ·  0x"+e.source.toString(16)+"  ·  ×"+e.repeatCount+"  ·  "+e.eventTime+" ms  ·  "+(if(consumed) "✓" else "—"))
             if(d!=null || zap) a.draw() else a.ui.post {if(recording && a.page=="tv:remote") a.draw()}
         }
         return consumed
     }
+    fun prepareExtraGuide(){
+        if(french && guideJob?.isDone!=false && (guideInfo==null || guideInfo?.shows?.none {it.channel==extraGuideChannel.id}==true)) loadGuide(null,false)
+    }
+    fun extraListings():List<TvShow> = if(guideClock.millis()-guideStamp in 0..48*3600000L)
+        xmlShows[extraGuideChannel.id].orEmpty() else emptyList()
     fun programmes(c:LiveChannel):List<TvShow> {
         val now=guideClock.millis()
         if(a.demo) return NovaLiveDemo.shows(c,now,prefs.getString("scenario","cinema"))
@@ -415,6 +430,7 @@ internal class NovaLive(val a:NovaHomeActivity) {
         val automatic=french && uri==null
         val url=if(automatic) FRENCH_TV_GUIDE else prefs.getString("tv_epg_url","").orEmpty()
         val file=if(uri!=null) AtomicFile(File(a.cacheDir,"nova-xmltv-v1")) else cache
+        val includeExtra=a.extra.enabled
         val fromCache=uri==null && !network
         if(network) prefs.edit().putLong("tv_epg_attempt",now).apply()
         val modified=if(automatic && file.baseFile.isFile) prefs.getLong("tv_epg_modified",0) else 0
@@ -430,7 +446,7 @@ internal class NovaLive(val a:NovaHomeActivity) {
                 }
                 val stamp=if(fromCache) file.baseFile.lastModified() else now
                 val fresh=now-stamp in 0..48*3600000L
-                val parsed=if(fresh) parseGuide(bytes,list,now,automatic) else null
+                val parsed=if(fresh) parseGuide(bytes,if(automatic && includeExtra) list+extraGuideChannel else list,now,automatic) else null
                 if(automatic && network) require(parsed!=null && parsed.shows.any {it.end>now})
                 if(Thread.currentThread().isInterrupted) return@submit
                 if(!fresh && fromCache) file.delete()
@@ -444,6 +460,7 @@ internal class NovaLive(val a:NovaHomeActivity) {
                     xmlShows=parsed?.shows.orEmpty().groupBy { it.channel };guideInfo=parsed;guideSize=bytes.size;guideGzip=bytes.take(2)==listOf(31.toByte(),139.toByte())
                     guideStamp=stamp;loadedGuide=true;guideState=if(fresh && (!automatic || now-stamp<86400000L)) "ok" else "stale";guideFailure=""
                     if(network) guideHttp=response
+                    a.extra.guideChanged()
                     if(a.page.startsWith("tv")) a.draw()
                     if(fromCache && automatic) maybeGuide()
                 }}

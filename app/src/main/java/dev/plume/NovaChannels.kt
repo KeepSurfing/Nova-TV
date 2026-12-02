@@ -123,6 +123,11 @@ internal class ChannelDigits(private val clock:()->Long) {
         val matches=channels.filter { it.enabled && it.number.toString().startsWith(n) }
         return if(matches.isEmpty() || buffer.length==3 || matches.none { it.number.toString()!=n }) finish(channels) else Result.Pending
     }
+    fun appendVirtual(digit:Int) {
+        require(digit in 0..9)
+        if(buffer.length<3) buffer+=digit
+        deadline=0
+    }
     fun finish(channels:List<LiveChannel>):Result {
         val selected=channels.find { it.enabled && it.number==buffer.toIntOrNull() }
         cancel();return selected?.let(Result::Selected) ?: Result.Invalid

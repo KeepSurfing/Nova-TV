@@ -161,6 +161,10 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                 val d=a.windowManager.defaultDisplay; val m=d.mode; val metrics=a.resources.displayMetrics
                 add(t("Mode actif","Active mode"),"${m.physicalWidth} × ${m.physicalHeight} · ${m.refreshRate} Hz")
                 add(t("Écran logique","Logical display"),"${metrics.widthPixels} × ${metrics.heightPixels} · ${metrics.densityDpi} dpi")
+                val config=a.resources.configuration
+                val metricsBounds=if(android.os.Build.VERSION.SDK_INT>=30) a.windowManager.currentWindowMetrics.bounds else null
+                add(t("Fenêtre Android / configuration","Window metrics / configuration"),(metricsBounds?.let {"${it.width()} × ${it.height()}"} ?: "—")+" · ${config.screenWidthDp} × ${config.screenHeightDp} dp")
+                add(t("Dernier canevas dessiné","Last drawn canvas"),a.lastCanvas ?: "—")
                 add(t("Fenêtre / racine","Window / root"),"${a.window.decorView.width} × ${a.window.decorView.height} / ${u.px(1920)} × ${u.px(1080)}")
                 a.backdropInfo?.let { info->
                     add(t("Dernier accueil · focus / fond","Last home · focus / backdrop"),when(info.focus) { "card"->t("Carte","Card");"action"->t("Action média","Media action");"dock"->t("Favoris","Dock");"navigation"->"Navigation";else->"—" }+" / "+when(info.state) { "media"->t("Illustration","Media artwork");"fallback"->t("Image indisponible","Artwork unavailable");"loading"->t("Chargement","Loading");else->t("Paysage neutre","Neutral wallpaper") })
@@ -184,7 +188,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
         collect()
         u.setBackgroundColor(NovaDesign.obsidian);val rows=mutableListOf<List<View>>();rows+=novaHeader(a)
         u.place(u,u.label(if(section=="hardware") t("Téléviseur et compatibilité","TV and compatibility") else "Diagnostics",62,NovaDesign.pearl,"sans-serif-light"),76,139,1680,78)
-        val device="NOVA 0.6.0  ·  Android ${Build.VERSION.RELEASE}"+(if(NovaDemo.available) "  ·  "+Build.MODEL else "")+if(a.demo) "  ·  "+t("Démo","Demo") else ""
+        val device="NOVA 0.7.0  ·  Android ${Build.VERSION.RELEASE}"+(if(NovaDemo.available) "  ·  "+Build.MODEL else "")+if(a.demo) "  ·  "+t("Démo","Demo") else ""
         u.place(u,u.label(device,23,NovaDesign.muted),77,222,1750,40)
         val tabs=labels.mapIndexed { i,(key,label)->u.button(label,"diag:"+key,primary=key==section,lift=false) { a.go("diag:"+key) }.also {
             u.place(u,it,76+i*254,285,244,60)

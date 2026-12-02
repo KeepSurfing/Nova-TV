@@ -28,7 +28,7 @@ internal data class NovaProgram(
     val thumbAspect: Int? = null, val posterAspect: Int? = null, val backdrop: String? = null,
     val observedAt: Long? = null, val observedOffer:Boolean=false,
 ) {
-    enum class Source { WATCH_NEXT, CHANNEL, DEMO }
+    enum class Source { WATCH_NEXT, CHANNEL, DEMO, SHORTCUT }
     enum class State { IN_PROGRESS, NEXT_EPISODE, NEW_EPISODE, COMPLETED, WATCHLIST, UNKNOWN }
     val stableKey: String get() = pkg + "/" + (contentId ?: source.name + ":" + rowId.ifBlank { listOf(title, season, episode).joinToString("|") })
     val state: State get() = when {
