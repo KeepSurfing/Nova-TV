@@ -1,5 +1,10 @@
 # Milestone record
 
+## 0.6.0 · préparation finale du TCL
+
+Base 0.5.2 au commit 97fd3d0. Cette livraison rend l’historique accessible, indépendant de la rangée visible et contrôlable par compteurs. Elle expose le rôle HOME, l’apprentissage YouTube local, l’aperçu cinéma et le diagnostic matériel. La campagne sur téléviseur précède toute décision sur le décodeur. [Réception TCL](TCL_FIRST_BOOT_VALIDATION.md) · [Vérifications de livraison](TESTING.md)
+
+
 ## 0.5.2 · stabilisation
 
 La 0.5.1 livrée à `1a07afa` a obtenu 36 réussites sur 37 contrôles applicables exécutés sur RED, dont quatre directs Molotov. La 0.5.2 sépare l’ouverture de la première page TV de la mémoire de zapping. Elle compare les publications du fournisseur et permet de conserver localement des titres déjà observés, avec statut explicite, échéance et effacement. La campagne suivante porte sur les applications et le système d’origine du TCL. [Navigation](NOVA_LIVE.md) · [Protocole Prime](CONTINUE_WATCHING.md) · [Validation](TESTING.md)

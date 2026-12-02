@@ -1,5 +1,12 @@
 # Privacy
 
+## Conservation consentie en 0.6.0
+
+L’historique privé est désactivé à la première installation. Il peut mélanger les titres publiés par plusieurs profils et les rend visibles au foyer. Les deux quotas (durée et nombre) sont indépendants du nombre de cartes à l’écran. Le stockage conserve le paquet, les empreintes de contenu/série, le titre, la saison, l’épisode, l’état de dernière offre, la position/durée connues et les dates. Il peut retenir une ressource d’illustration locale de l’éditeur et un identifiant public de catalogue strictement reconnu. Il n’enregistre aucune URL de lecture ni adresse d’image réseau. Les marqueurs de retrait, bornés et expirables, contiennent uniquement les informations nécessaires pour reconnaître une nouvelle progression. Effacement, révocation, mode privé ou désinstallation entraînent le nettoyage correspondant. Les transferts de configuration et les sauvegardes système excluent les données personnelles. [Commandes et rétention](CONTINUE_WATCHING.md)
+
+Le diagnostic matériel se lit sur l’appareil. Le banc de trames dure cinq secondes et s’arrête à la sortie de l’écran. La télécommande n’observe que les touches TV prévues pendant un test explicite au premier plan. Le rôle d’accueil est un choix Android. La sélection des fonds est locale à NOVA.
+
+
 ## Mémoire locale des reprises en 0.5.2
 
 L’option « Reprises précédemment détectées » demande une activation sur ce téléviseur et démarre désactivée. Un fichier de préférences privé contient jusqu’à 48 observations pendant 7, 14 ou 30 jours. Seuls le paquet éditeur, le titre, les numéros d’épisode disponibles, la date et les empreintes des identifiants de contenu et de série sont conservés. Une ancienne suggestion ouvre l’application officielle si le fournisseur n’a plus de destination actuelle. Le cache d’images de 32 Mio reste indépendant.

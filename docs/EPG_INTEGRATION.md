@@ -1,5 +1,10 @@
 # Guide des programmes et tuner
 
+## Rejeu et contrôle de réception en 0.6.0
+
+L’échantillon France du 30 novembre et le cache hors ligne servent de référence reproductible. Les diagnostics de Télévision indiquent source, heure, associations et compteurs. Sur TCL essayer l’activation, le guide du lendemain, un lancement et le redémarrage hors ligne. Vérifier LCI sur le fichier alors en vigueur avant de conclure à un défaut de correspondance. [Phase D](TCL_FIRST_BOOT_VALIDATION.md)
+
+
 ## Validation physique sur RED
 
 Le contrôle 0.5.1 confirme l’activation d’EPGShare France, l’émission en cours et la suivante, la progression, les horaires, le lendemain, la navigation et la sélection d’une chaîne depuis une émission en cours. Le guide est resté disponible après redémarrage. L’absence de programme pour LCI concernait le fichier du 30 novembre. Le fournisseur, ses associations et son cache sont conservés en 0.5.2. [Mesures de la source](#mesure-du-30-novembre-2026)

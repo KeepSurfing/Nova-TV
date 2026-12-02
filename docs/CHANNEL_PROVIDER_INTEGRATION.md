@@ -1,5 +1,20 @@
 # Compatibilité des chaînes et des diffuseurs
 
+## Relevé RED et préparation TCL · 0.6.0
+
+Le propriétaire ajoute le bon direct **L’Équipe** dans Molotov après le numéro 21 sur RED 0.5.2. Les cinq directs confirmés sont France 2, ARTE, BFMTV, Franceinfo et L’Équipe. Version Molotov et stratégie finalement résolue non communiquées. Retour ouvre l’accueil Molotov dans cet essai. Les liens utilisés en 0.5.2 sont conservés.
+
+| Éditeur | Essai sur TCL | Preuve à noter |
+| --- | --- | --- |
+| TF1+ | TF1, TMC, TFX, LCI, TF1 Séries Films, via les pages publiques du tableau | Installation, version, résolution, fiche ou bon direct |
+| M6+ | M6, W9, Gulli, 6ter | Même contrôle pour chaque chaîne |
+| Molotov | Refaire les cinq directs RED, puis chaque autre chaîne requise | Noter chaîne réellement reçue et retour Home |
+| CANAL+ / NBA | beIN par CANAL+, application NBA et accès League Pass | Paquet ouvert, rubrique, bon canal, droit du foyer |
+| france.tv / tuner | Essayer les alternatives proposées et l’antenne disponible | Résolution du lien ou de la destination tuner, lecture observée |
+
+Pour chaque essai ouvrir le testeur de destination dans le diagnostic TV, lancer puis revenir et confirmer ou rejeter. Une confirmation est propre à une chaîne, un éditeur et sa version installée. Une page officielle consultable ne garantit pas la résolution Android. [Direct M6](https://www.m6.fr/m6/direct) · [Direct TF1](https://www.tf1.fr/tf1/direct)
+
+
 ## Après acceptation 0.5.1 sur RED
 
 Le propriétaire confirme le démarrage du bon direct pour France 2, ARTE, BFMTV et Franceinfo. La version installée de Molotov et le détail du lien finalement résolu n’ont pas été communiqués. Le testeur de destination et la sauvegarde personnalisée restent à valider. La 0.5.2 conserve les destinations de la 0.5.1. Les autres chaînes restent candidates. [Bilan physique](RED_CONNECT_TV_COMPATIBILITY.md)
@@ -32,7 +47,7 @@ La colonne « Candidat » décrit une destination publique à essayer. Les douze
 | 18 · T18 | Molotov · présente | Page HTTPS | À tester | À tester | À tester | Prévu¹ |
 | 19 · NOVO19 | Molotov · présente | Page HTTPS | À tester | À tester | À tester | Prévu¹ |
 | 20 · TF1 Séries Films | TF1+ · indisponible sur RED | Page HTTPS | S.O. sur RED | S.O. sur RED | À tester sur TCL | Si installée |
-| 21 · L’Équipe | Molotov · présente | URI 2023 n° 56 + HTTPS | À tester | À tester | À tester | Prévu¹ |
+| 21 · L’Équipe | Molotov · présente | URI 2023 n° 56 + HTTPS | Stratégie non relevée | Étape intermédiaire non relevée | Confirmé sur RED 0.5.2 | Prévu¹ |
 | 22 · 6ter | M6+ · indisponible sur RED | Page HTTPS | S.O. sur RED | S.O. sur RED | À tester sur TCL | Si installée |
 | 23 · RMC Story | Molotov · présente | URI 2023 n° 48 + HTTPS | À tester | À tester | À tester | Prévu¹ |
 | 24 · RMC Découverte | Molotov · présente | URI 2023 n° 12 + HTTPS | À tester | À tester | À tester | Prévu¹ |

@@ -1,5 +1,10 @@
 # NOVA TV
 
+## NOVA TV 0.6.0
+
+La première ligne de **Réglages** ouvre l’historique local des reprises. L’activation conserve les titres que les applications publient sur ce téléviseur. **Télécommande → Bouton Home** ouvre le choix d’accueil du système. **Apparence** donne accès à l’effet cinéma et aux fonds locaux. [Installer et vérifier la version](docs/TESTING.md) · [Première mise en service TCL](docs/TCL_FIRST_BOOT_VALIDATION.md) · [Historique et effacement](docs/CONTINUE_WATCHING.md)
+
+
 **NOVA TV 0.5.2** ouvre le catalogue TV sur sa première chaîne et conserve la dernière demande pour CH±. L’option **Réglages → Accueil → Continuer à regarder → Reprises précédemment détectées** permet de conserver localement des titres disparus des publications courantes. [Guide TV](docs/NOVA_LIVE.md) · [Conservation et limites](docs/CONTINUE_WATCHING.md) · [Validation](docs/TESTING.md)
 
 **NOVA TV 0.5.1** se met à jour sur la 0.5.0 avec l’APK debug de même signature. En mode réel, ouvrir **TV → Guide TV → Source du guide → Activer EPGShare France** pour afficher les horaires. Pour vérifier France 2 sur la RED, ouvrir **Réglages → Diagnostics → Télévision → Tester une destination**. Au retour de Molotov, consigner l’écran obtenu. La lecture exacte dépend de la version de son application. [Résultats et galerie](docs/TESTING.md) · [Compatibilité par chaîne](docs/CHANNEL_PROVIDER_INTEGRATION.md)

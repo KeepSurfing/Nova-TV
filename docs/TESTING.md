@@ -1,5 +1,28 @@
 # Validation and screenshots
 
+## NOVA TV 0.6.0 · validation avant réception
+
+**Compilation et tests.** Le wrapper a exécuté 125 tâches en 3 min 59 s sur une extraction propre du commit applicatif `68f170d`. Les 365 tests Android/JVM ont réussi dans 47 suites, sans échec, erreur ni test ignoré. Les quatre tests de l’installateur et les deux tests du collecteur matériel sur données simulées ont aussi réussi. L’APK d’instrumentation compilé pèse 122 844 octets. [APK et empreintes](PERFORMANCE.md)
+
+**Lint.** Les contrôles complets debug et production rapportent chacun 0 erreur et 145 avertissements. Le fichier de référence historique filtre en plus 7 erreurs et 18 avertissements par variante. Le contrôle critique de production exécuté séparément (`lintVitalRelease`) ne relève aucun problème.
+
+**Rejeux de référence.** Le lecteur du guide a trouvé 48 918 programmes et 574 chaînes dans le fichier France du 30 novembre. Après association de 26 chaînes et conservation de 2 396 émissions, 25 chaînes avaient un programme en cours et un suivant. Lecture du cache et analyse ont pris 837 ms sur cet hôte. Sur les 94 matchs du jeu NBA, 14 comportaient une diffusion française identifiée, dont 5 via TVSports et 9 via Prime.
+
+**Parcours vérifiés sur hôte.** Les tests exercent l’activation depuis les réglages, la collecte avant la limite des cartes, le passage A/B/A avec changement de numéro de ligne, la recréation du dépôt, la lecture vide ou indisponible, le choix de durée et de capacité, le retrait puis la nouvelle progression. Les liens de catalogue sont reconstruits à partir d’identifiants publics contrôlés. L’intention HOME retourne à Accueil. Les essais de télécommande couvrent le choix du système, la touche apprise, les répétitions, la suppression d’association et le passage des touches protégées. Le banc TV existant rejoue l’ouverture de 21, le retour en page 1, CH± et le guide.
+
+**Rendus des vues Android.** Les 86 rendus généraux et les 23 rendus NOVA Live ont été inspectés. La sélection ci-dessous en conserve 21 à leur définition d’origine. Les images proviennent du jeu de données de test, à l’exception de la grille de programmes qui rejoue le fichier de référence daté du 30 novembre. Les captures UHD proviennent d’une fenêtre de test mesurée à 3 840 × 2 160. La mesure sur téléviseur reste à effectuer.
+
+| Parcours | Rendus |
+| --- | --- |
+| Cinéma et cadrage | [Classique](visual-qa/0.6.0/classic.webp), [Naturel](visual-qa/0.6.0/natural.webp), [Cinéma 55 %](visual-qa/0.6.0/cinema-55.webp), [Intense](visual-qa/0.6.0/intense.webp), [Intense UHD](visual-qa/0.6.0/intense-uhd.webp), [image sombre](visual-qa/0.6.0/dark.webp), [portrait](visual-qa/0.6.0/portrait.webp) |
+| Apparence et fonds locaux | [Aperçu cinéma](visual-qa/0.6.0/cinema.webp), [collection](visual-qa/0.6.0/wallpapers.webp), [Horizon](visual-qa/0.6.0/horizon.webp), [Aurore](visual-qa/0.6.0/aurora.webp) |
+| Historique | [Réglages](visual-qa/0.6.0/history.webp), [rangée mixte](visual-qa/0.6.0/observed.webp), [menu contextuel](visual-qa/0.6.0/actions.webp) |
+| Télécommande et diagnostic | [Home](visual-qa/0.6.0/home-button.webp), [YouTube](visual-qa/0.6.0/youtube.webp), [événements](visual-qa/0.6.0/remote.webp), [téléviseur](visual-qa/0.6.0/hardware.webp), [affichage](visual-qa/0.6.0/display.webp) |
+| NOVA Live | [Première page](visual-qa/0.6.0/catalogue.webp), [guide](visual-qa/0.6.0/guide.webp) |
+
+**Matériel.** ADB n’a signalé aucun appareil connecté. Le seul émulateur configuré est un Pixel 9 Pro et le pilote d’accélération est absent (code 6). L’acceptation physique 0.5.1 et le retour 0.5.2 proviennent du propriétaire de la RED. La première installation de la 0.6.0 et la campagne TCL restent à faire sur matériel. [Résultats RED](RED_CONNECT_TV_COMPATIBILITY.md) · [Réception TCL](TCL_FIRST_BOOT_VALIDATION.md)
+
+
 ## NOVA TV 0.5.2 · stabilisation du 1er décembre 2026
 
 **Base physique.** Sur la RED Connect TV V3, la 0.5.1 a réussi 36 des 37 contrôles applicables exécutés. Le sélecteur Prime à chaud a été l’unique échec. La base locale était propre à `1a07afa`. Les confirmations de direct Molotov concernent France 2, ARTE, BFMTV et Franceinfo. [Procès-verbal RED](RED_CONNECT_TV_COMPATIBILITY.md)

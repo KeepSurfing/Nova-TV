@@ -1,5 +1,10 @@
 # RED by SFR Connect TV V3
 
+## Retour du propriétaire sur la 0.5.2
+
+La version fonctionne globalement comme attendu. Le propriétaire confirme le direct L’Équipe via 21 dans Molotov, puis le retour à l’accueil Molotov avec Back. Il signale la difficulté à trouver l’historique et le sélecteur Prime à chaud, avec reprise correcte après sélection. Aucun nouveau total de contrôles n’a été communiqué. Les 36 réussites sur 37 essais applicables exécutés concernent la campagne 0.5.1. La RED est sous Android 12 sur écran Full HD, sans accès ADB autorisé.
+
+
 ## Acceptation physique 0.5.1
 
 Le propriétaire a effectué 40 contrôles sur RED Connect TV V3, Android 12 et dalle Full HD. 36 réussites, un échec, deux sans objet et un non testé, soit 36/37 (97,3 %) sur les essais applicables exécutés. France 2, ARTE, BFMTV et Franceinfo ont démarré exactement en direct dans Molotov. La version installée de Molotov n’a pas été communiquée. Le pavé, les numéros à plusieurs chiffres et CH± disponibles, les logos, le guide EPGShare (horaires, progression, lendemain, lancement et persistance), le cache cinéma après redémarrage, la navigation rapide et le fond neutre ont fonctionné. Le cadre blanc Netflix est lisible et la tuile sélectionnée reste entière. Les actions courte/longue NBA, les replis CANAL+/League Pass, la reprise Prime et le retour à NOVA ont fonctionné. Aucun plantage ni ralentissement significatif observé.

@@ -1,5 +1,10 @@
 # TCL 65C89L validation
 
+## Campagne de réception 0.6.0
+
+Le TCL 65C89L attend sa première validation sur la configuration d’origine. Les neuf phases couvrent les applications, la télécommande, le tuner, la fenêtre UHD et le retour à l’accueil constructeur. [Procédure ordonnée et feuille de résultats](TCL_FIRST_BOOT_VALIDATION.md) · [Diagnostic local et ADB facultatif](HARDWARE_DIAGNOSTICS.md)
+
+
 ## Réception du TCL 65C89L · campagne 0.5.2
 
 | Contrôle sur la configuration d’origine | À relever |

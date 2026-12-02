@@ -1,5 +1,10 @@
 # Remplacement du décodeur RED
 
+## Réception avant décision
+
+Suivre les phases A à I sur la configuration TCL d’origine et tester chaque chaîne indispensable au foyer depuis la télécommande. Reporter séparément les droits de l’abonnement, le direct réellement reçu, les limites du constructeur et le retour à NOVA après veille. [Procédure TCL 0.6.0](TCL_FIRST_BOOT_VALIDATION.md)
+
+
 ## État après la RED 0.5.1
 
 Le foyer a confirmé les directs Molotov de France 2, ARTE, BFMTV et Franceinfo, le zapping possible avec sa télécommande et le guide EPGShare après redémarrage. Les autres chaînes du foyer, les droits du compte, TF1+, M6+, la réception antenne et les commandes hors de NOVA doivent être vérifiés sur le TCL avant la décision de remplacement. [Tableau par chaîne](CHANNEL_PROVIDER_INTEGRATION.md) · [Campagne TCL](TCL_COMPATIBILITY.md)

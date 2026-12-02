@@ -1,5 +1,10 @@
 # Architecture
 
+## Entrées actives en 0.6.0
+
+Le fournisseur prépare la liste admissible et les candidats dédoublonnés avant la limite d’affichage. ObservedHistory réconcilie le stockage 0.5.2 et les états courants pour la génération de lecture acceptée. Une lecture incomplète préserve les observations existantes. NovaRemoteSetup réutilise l’identité de touche de Plume au premier plan et ouvre le choix HOME par le système. NovaHardware compose les mesures locales. NovaCinema ajoute le traitement colorimétrique après NovaBackdrop, indépendamment de sa matrice. Une seule activité reste exportée. [Architecture amont auditée](UPSTREAM_AUDIT.md) · [Diagnostic](HARDWARE_DIAGNOSTICS.md)
+
+
 ## Entrées actives en 0.5.2
 
 À l’ouverture de l’onglet TV, `NovaHomeActivity` initialise la page et la sélection du catalogue. Le retour depuis une sous-page TV utilise la sélection interne. `NovaLive` lit séparément la dernière chaîne demandée pour CH±. La position du guide possède ses propres champs.

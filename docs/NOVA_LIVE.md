@@ -1,5 +1,10 @@
 # NOVA Live · 0.5.0
 
+## Retour du lecteur et première page
+
+Le direct L’Équipe par 21 a été vérifié sur RED en 0.5.2. Back remonte à l’accueil Molotov. Home demande l’accueil système. Une nouvelle entrée dans TV conserve la première page et la première chaîne active, y compris si CH± mémorise 21. Le retour interne du guide conserve sa sélection. [Configurer ou restaurer Home](REMOTE_CONTROL.md)
+
+
 ## Ouvrir le catalogue en 0.5.2
 
 L’entrée par l’onglet TV, y compris un nouvel appui sur cet onglet, montre la première page et donne le focus à la première chaîne active du filtre courant. Après le lancement réussi d’un diffuseur depuis le catalogue, le retour à ce catalogue applique la même règle. Avec le catalogue d’origine, TF1 est sélectionnée. Si TF1 est désactivée, ou si le filtre des favoris est actif, NOVA choisit la première chaîne admissible. Un filtre vide laisse les commandes accessibles.

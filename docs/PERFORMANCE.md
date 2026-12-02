@@ -1,5 +1,16 @@
 # Performance
 
+## 0.6.0 · livraison avant réception du TCL
+
+| Fichier | Octets | SHA-256 |
+| --- | ---: | --- |
+| NOVA-TV-0.6.0-debug.apk | 3 435 405 | `7ee62e5b84f40e5d0524d7b80ae8ce300d14451f913bd8592700eb744ec0bbe1` |
+| NOVA-TV-0.6.0-release-unsigned.apk | 812 001 | `374bf669bd84a01986ae1ea6670c35d0730f0102b78c5d3e8bc700951ebae76f` |
+
+Le SDK retrouve le même certificat v2 sur les APK debug 0.5.2 et 0.6.0 (SHA-256 `863a4e8bb9c2e81e58b3ea5d6a412bcedb7402519da211bac8fb863e00df5fb0`). L’APK de production est livré sans signature. Les deux APK portent le paquet `dev.novatv.launcher`, le code 8, les API minimum 26 et cible 36, les quatre permissions et l’unique activité exportée. Chacun contient les 26 logos de chaîne et leurs crédits. Le contrôle de production vérifie l’exclusion des neuf images WebP de démonstration et des marqueurs de fiction recherchés dans le code compilé.
+
+L’historique propose une limite de 24, 48 ou 96 titres. Le cache d’illustrations sur disque conserve son plafond de 32 Mio. Le réglage cinéma réutilise le fond disponible pour l’aperçu. Sur le banc Android, une source de 1 599 × 900 pixels a été décodée en 400 × 225 pixels en 19 ms. La mémoire du processus, les délais de dessin, les trames et la définition réelle de la fenêtre restent à relever sur le TCL. [Diagnostic matériel](HARDWARE_DIAGNOSTICS.md) · [Validation de la livraison](TESTING.md)
+
 ## 0.5.2 · livraison et mémoire des reprises
 
 | Fichier | Octets | SHA-256 |

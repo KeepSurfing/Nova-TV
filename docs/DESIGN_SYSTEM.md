@@ -1,5 +1,12 @@
 # Cinematic Obsidian
 
+## Fond cinématographique en 0.6.0
+
+Dans **Réglages → Apparence → Fond cinématographique**, le choix Classique reproduit le traitement livré sur RED. Naturel, Léger, Cinéma et Intense ajustent une vignette douce autour du point de lumière et une teinte directionnelle. L’assombrissement dispose d’une commande indépendante. Le logiciel compose des dégradés natifs après le placement du bitmap. L’aperçu utilise l’image encore en mémoire ou le fond local, sans nouveau transfert. Le bouton de restauration rétablit Classique et l’assombrissement équilibré.
+
+**Apparence → Fonds d’écran** présente le fond classique, Horizon et Aurore. Le focus prévisualise, OK conserve le choix. Ces compositions vectorielles originales sont livrées hors ligne. La sélection du premier fond restaure le choix d’origine. Le fond média continue de s’afficher à la sélection d’un titre. L’import de fond personnel de l’ancien Plume n’est pas actif dans NOVA.
+
+
 ## Focus et identité des chaînes en 0.5.1
 
 Dans le dock, la bibliothèque et le catalogue TV, une bordure sombre de 9 unités de conception encadre un second trait clair de 4 unités. La tuile active atteint 108 % et passe devant les voisines. Le mode mouvements réduits applique immédiatement la taille finale. Le ratio du logo reste intact. La luminance des pixels visibles détermine une plaque claire ou sombre et l’utilisateur peut la choisir dans la fiche. Les tuiles, favoris, diagnostic, fiches, clavier numérique et guide emploient la même identité de chaîne. [Sources des marques](CHANNEL_ARTWORK.md) · [Rendus](visual-qa/0.5.1/README.md)

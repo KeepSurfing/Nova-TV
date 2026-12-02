@@ -1,5 +1,16 @@
 # Télécommande de NOVA Live
 
+## Home et YouTube en 0.6.0
+
+**Réglages → Télécommande → Bouton Home → Choisir NOVA comme accueil** ouvre la demande de rôle HOME sur Android 10 ou ultérieur lorsque ce rôle est disponible. Sinon NOVA ouvre les réglages de l’accueil, des applications par défaut ou du système. La décision appartient à l’utilisateur et au micrologiciel. « Tester la destination Home » lance l’intention HOME du système. Essayer aussi le bouton physique depuis Molotov, Prime, Netflix et YouTube. Le premier essai ne prouve pas que le constructeur transmet ce bouton. L’activité unique de NOVA retrouve Accueil sur une nouvelle intention HOME. [Rôles Android](https://developer.android.com/reference/android/app/role/RoleManager)
+
+**Récupération.** Choisir **Bouton Home → Rétablir l’accueil d’origine** puis Google TV ou l’accueil précédent dans Android. **Réglages → Ouvrir un autre écran d’accueil** permet aussi de l’ouvrir ponctuellement. Si NOVA est inaccessible, utiliser les paramètres du téléviseur, Applications puis Applications par défaut. Un appareil opérateur peut masquer le choix. Dans ce cas ouvrir NOVA depuis Applications. Le service HomeOverride de Plume, sa surveillance de fenêtres, les captures et le remappage global sont absents du manifeste NOVA. Aucun service NOVA ne demande de révocation. Un ancien gestionnaire distinct peut être désactivé dans les services d’accessibilité d’Android. [Amont Plume](https://github.com/aradhyas8/Plume_Launcher) · [Services Android](https://developer.android.com/reference/android/accessibilityservice/AccessibilityService)
+
+**Réglages → Télécommande → Bouton YouTube** permet de vérifier l’application TV officielle, apprendre une touche programmable arrivée dans NOVA, confirmer son affectation, tester et supprimer l’association. Essayer d’abord la touche native. Le code de touche et le code matériel, lorsqu’il existe, distinguent les pressions. Les touches couleur, F1–F12 et vidéo programmables sont admissibles. L’action intervient une fois au relâchement. Le diagnostic prioritaire laisse l’utilisateur tester une touche déjà associée. La saisie dans un champ, les autres applications et les dialogues conservent leurs touches. Une touche que le micrologiciel intercepte peut ne produire aucun événement. [KeyEvent](https://developer.android.com/reference/android/view/KeyEvent)
+
+Le routage distingue le choix d’accueil système, le raccourci local explicite, la saisie TV, puis les actions de la vue (y compris les appuis NBA). Les répétitions ne relancent pas l’application. La sortie de la fenêtre annule l’apprentissage et les pressions en cours. Aucun traitement global des chiffres, de Retour, du volume, de l’alimentation ou d’un écran de saisie tiers. Retour depuis L’Équipe peut afficher l’accueil Molotov. Home utilise le choix du système.
+
+
 ## Télécommande et retour en 0.5.1
 
 Les touches numériques restent traitées dans la fenêtre NOVA. La même résolution s’applique au pavé, aux favoris, aux tuiles, à CH± et à l’émission en cours. Les pressions simples et les numéros supérieurs à 9 ont fonctionné sur la RED en 0.5.0. Hors de NOVA, le diffuseur décide du traitement de Back. Home appelle l’accueil choisi par le système et permet de revenir consigner un résultat de destination. [Protocole sans ADB](RED_CONNECT_TV_COMPATIBILITY.md)

@@ -1,5 +1,10 @@
 # French NBA broadcasts
 
+## Essais TCL en 0.6.0
+
+Sur RED, les appuis court et long, l’identification beIN/Prime et le repli League Pass ont fonctionné dans les scénarios essayés. Avec CANAL+ installé, vérifier la destination réelle pour un match identifié et distinguer l’ouverture de l’éditeur du bon canal. Vérifier score, quart-temps et horloge pendant une rencontre réellement en cours. La disponibilité régionale de League Pass et une programmation nominative restent deux preuves distinctes. [Phase F](TCL_FIRST_BOOT_VALIDATION.md)
+
+
 ## Action télécommande en 0.5.1
 
 La 0.5.0 réservait l’ouverture courte au seul état en direct. Un match à venir allait systématiquement à la fiche. En 0.5.1, OK sur un match à venir ou en cours essaie le diffuseur unique ou préféré. Plusieurs offres pertinentes ouvrent le choix du diffuseur. Un appui maintenu garde la fiche. Les événements terminés et les données expirées gardent la consultation des détails. La feuille d’application absente propose Google Play si le magasin répond et une autre offre du match quand son application est installée. Les observations RED établissent l’identification de beIN, Prime et du repli League Pass. Vérifier séparément la destination effectivement ouverte dans chaque application. [Diffusion française par événement](NBA_DATA_PROVIDERS.md)

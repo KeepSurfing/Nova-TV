@@ -1,5 +1,29 @@
 # Continuer à regarder
 
+## 0.6.0 · historique local des reprises
+
+Sur la 0.5.2, le réglage de production était désactivé et enfoui sous trois menus. Le dépôt privé survivait au redémarrage, mais recevait uniquement le résultat déjà limité pour l’accueil. Les titres disparus ne pouvaient utiliser que les places encore libres. L’absence d’identifiant de contenu pouvait aussi empêcher la conservation. Le relevé RED ne permet pas de savoir lequel de ces facteurs concernait chaque série Prime.
+
+**Réglages → Accueil → Continuer à regarder → Historique local des reprises** et la première ligne des Réglages ouvrent le même écran. Si le debug affiche Démo, l’activation bascule vers les données du téléviseur. Activer déclenche immédiatement une nouvelle lecture des publications accessibles. L’écran donne les nombres publiés et conservés, la durée (7, 14, 30 ou 90 jours), la capacité (24, 48 ou 96) et l’effacement. Une première activation propose 30 jours et 48 titres. Le consentement et le délai des utilisateurs de la 0.5.2 sont respectés.
+
+Le dépôt existant reçoit les candidats admissibles avant la limite de la rangée. L’identité combine l’éditeur et son identifiant de contenu. À défaut, une série identifiée avec saison et numéro d’épisode fournit une autre identité stable. Un titre seul ne suffit pas. Relecture identique et changement de numéro de ligne ne font pas remonter artificiellement un ancien épisode. L’horodatage d’engagement publié est prioritaire. À défaut, NOVA utilise la première observation ou un changement de progression.
+
+Les titres actuellement publiés passent en tête. Les anciens restent accessibles en défilant, même si les premières cartes sont toutes occupées. **Dernière reprise connue** signale une reprise disparue et **Dernier épisode proposé** identifie une offre d’épisode réellement publiée. Aucune barre ancienne n’est présentée comme synchronisée. Les épisodes terminés, explicitement masqués ou remplacés par un suivant numéroté de la même série sont écartés. Un échec de lecture conserve l’historique disponible. Le refus d’autorisation ou le mode privé l’efface. Les titres d’une application désinstallée sont purgés au premier plan.
+
+OK utilise le lien actuel s’il existe. Pour une observation ancienne contenant une référence de catalogue publique reconnue (Netflix ou Prime), NOVA reconstruit sa page officielle et vérifie que le paquet éditeur l’accepte. Sinon, il ouvre l’application. Les adresses signées ne sont jamais archivées. Le diffuseur choisit le profil, les droits et la position réelle.
+
+**Appui long → Retirer de l’historique NOVA** efface le titre et garde temporairement une empreinte de suppression. Une republication courante reste affichable. Elle peut être conservée à nouveau après une nouvelle date d’engagement ou une progression différente. Effacer l’historique ou désactiver la fonction efface également ces empreintes. L’effacement ne change rien aux publications des applications.
+
+### Essai A/B/A sans ordinateur
+
+1. Activer l’historique avec les données du téléviseur. Interrompre deux contenus sous le profil A. Revenir, actualiser et noter les deux compteurs dans les réglages ainsi que l’heure du relevé réussi.
+2. Sous B, interrompre deux contenus distincts. Revenir et actualiser. Comparer ajouts, retraits et modifications dans **Diagnostics → Continuer à regarder**. Parcourir toute la rangée et vérifier les libellés historiques.
+3. Relancer NOVA puis redémarrer le téléviseur. Comparer les compteurs. Retirer un ancien titre puis actualiser deux fois.
+4. Repasser en A et noter les contenus republiés, l’absence de doublons et l’effet d’une progression supplémentaire. Un changement seul ne donne pas sa cause. Netflix et Disney+ suivent le même circuit pour les données que ces applications publient effectivement.
+
+À froid comme à chaud, le lien actuel reconstruit est un ACTION_VIEW ciblé. NOVA ne lui ajoute aucun des drapeaux NEW_TASK, CLEAR_TASK, CLEAR_TOP, MULTIPLE_TASK ou SINGLE_TOP. Le repli utilise l’intention du lanceur Android et en affiche les drapeaux effectifs. Sur la RED, Prime présente son sélecteur puis reprend le bon contenu. La cause interne et le comportement du TCL restent à vérifier.
+
+
 ## 0.5.2 · comparer deux publications Prime
 
 Une lecture réussie de la 0.5.1 remplaçait la collection affichée. NOVA lisait tous les éditeurs visibles, puis filtrait les contenus admissibles, dédoublonnait par éditeur et identité et appliquait la limite d’affichage. Des épisodes avec des identifiants de contenu distincts restent distincts. En l’absence d’identifiant de contenu publié, le numéro de ligne appartient à la publication courante. Il ne suffit pas pour archiver un épisode. Les données observées sur RED ne précisent pas si Prime remplace les lignes, réutilise leurs numéros ou cesse de les publier après un changement de profil. Android prévoit aussi la mise à jour ou le retrait lorsque le contenu est terminé ou qu’un épisode suivant devient disponible. [Contrat Watch Next](https://developer.android.com/reference/android/media/tv/TvContract.WatchNextPrograms) · [Consignes aux éditeurs](https://developer.android.com/training/tv/discovery/guidelines-app-developers)
