@@ -62,4 +62,7 @@
     <string name="n_default_home">Choose default home</string>
     <string name="n_system">TV system settings</string>
     <string name="n_tv">TV</string>
+    <string name="n_effect_percent">%1$s · %2$d%%</string>
+    <string name="n_effect_selected">%1$s  ✓</string>
+    <string name="n_dimming_value">Dimming · %1$s</string>
 </resources>

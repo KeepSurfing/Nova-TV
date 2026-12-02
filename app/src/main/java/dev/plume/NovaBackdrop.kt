@@ -30,7 +30,7 @@ internal class NovaBackdrop(context:Context):ImageView(context) {
     private val matrix=Matrix()
     private var geometry:BackdropGeometry?=null
     private var previousGeometry:BackdropGeometry?=null
-    init { setBackgroundResource(R.drawable.nova_wall); importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO }
+    init { setBackgroundResource(neutralWall(context)); importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO }
     private fun geometryOf(b:Bitmap?)=if(b!=null && width>0 && height>0) backdropGeometry(b.width,b.height,width,height) else null
     private fun measureImages() { geometry=geometryOf(current);previousGeometry=geometryOf(previous) }
     override fun onSizeChanged(w:Int,h:Int,ow:Int,oh:Int) { super.onSizeChanged(w,h,ow,oh);measureImages() }

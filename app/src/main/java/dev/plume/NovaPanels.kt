@@ -24,12 +24,21 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
         u.place(u,u.art().apply { setImageResource(R.drawable.nova_wall); alpha=.32f },0,0,1920,1080)
         tabs+=novaHeader(a)
         val title=when(a.page) { "nba"->R.string.n_nba; "apps"->R.string.n_apps; else->R.string.n_settings }
-        u.place(u,u.label(t(title),66,NovaDesign.pearl,"sans-serif-light"),76,158,1730,86)
+        val heading=when(a.page){
+            "settings:history"->historyTitle()
+            "settings:homebutton"->a.words("Bouton Home","Home button")
+            "settings:youtube"->a.words("Bouton YouTube","YouTube button")
+            else->t(title)
+        }
+        u.place(u,u.label(heading,66,NovaDesign.pearl,"sans-serif-light"),76,158,1730,86)
         val scroller=ScrollView(a).apply { isVerticalScrollBarEnabled=false; clipChildren=false; clipToPadding=false; isFocusable=false; setPadding(u.px(28),u.px(10),u.px(28),u.px(20)) }
         content=LinearLayout(a).apply { orientation=LinearLayout.VERTICAL; clipChildren=false; clipToPadding=false }
         scroller.addView(content)
         u.place(u,scroller,48,276,1824,735)
         when(a.page) {
+            "settings:history" -> historySettings()
+            "settings:homebutton" -> homeButton()
+            "settings:youtube" -> youtubeButton()
             "apps" -> library()
             else -> settings()
         }
@@ -94,31 +103,73 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
             content.addView(strip,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=u.px(15) }); rows+=tiles
         }
     }
+    private fun historyTitle()=a.words("Historique local des reprises","Local viewing history")
     private fun historySettings() {
         val history=a.history
-        val title=a.words("Conserver les reprises précédemment détectées","Keep previously observed titles")
-        val explanation=a.words("NOVA conserve sur ce téléviseur les titres publiés, éventuellement issus de plusieurs profils. Une reprise disparue porte la mention « Dernière reprise connue ». Le diffuseur choisit le profil et la position.",
-            "NOVA keeps published titles on this TV. They may come from different profiles. A missing title is marked Previously observed. The streaming app chooses the profile and playback position.")
-        val actions=mutableListOf<Pair<String,()->Unit>>()
-        if(history.enabled) {
-            actions+=a.words("Durée","Retention")+" · "+history.days+" "+a.words("jours","days") to {
-                a.menu(title,"",listOf(7,14,30).map {days->days.toString()+" "+a.words("jours","days") to {history.keep(days);a.read()} })
+        val enabled=history.enabled
+        line(a.words("Les titres observés sur plusieurs profils peuvent être visibles par toute personne utilisant NOVA sur ce téléviseur.",
+            "Anyone using NOVA on this TV can see saved titles, including titles from different streaming profiles."))
+        row("history:enable",a.words("Activer l’historique local","Enable local history"),t(if(enabled) R.string.nova_enabled else R.string.nova_disabled)) {
+            if(enabled) a.menu(historyTitle(),a.words("Désactiver et effacer les titres conservés ?","Disable and erase saved titles?"),listOf(
+                t(R.string.n_close) to {},a.words("Désactiver et effacer","Disable and erase") to {history.enable(false);a.removeObserved()}))
+            else {
+                history.enable(true)
+                if(a.demo){a.toggleDemo("real");a.go("settings:history")} else {a.draw();a.read()}
             }
-            actions+=a.words("Effacer les reprises conservées","Clear saved titles") to {
-                a.menu(title,a.words("Effacer tout l’historique local ?","Clear all locally saved titles?"),listOf(
-                    a.getString(R.string.n_close) to {},a.words("Effacer","Clear") to {a.removeObserved()}))
-            }
-            actions+=a.words("Désactiver et effacer","Disable and erase") to {history.enable(false);a.removeObserved()}
-        } else actions+=a.words("Activer sur ce téléviseur","Enable on this TV") to {history.enable(true);a.read()}
-        actions+=a.getString(R.string.n_close) to {}
-        a.menu(title,explanation,actions,bodyLines=9)
+        }
+        val duration=a.words("Durée de conservation","Retention period")
+        row("history:days",duration,history.days.toString()+a.words(" jours"," days")){
+            a.menu(duration,"",ObservedHistory.DAYS.map {n->n.toString()+a.words(" jours"," days") to {history.keep(n);a.draw();a.read()}})
+        }
+        val maximum=a.words("Nombre maximal de contenus conservés","Maximum saved titles")
+        row("history:capacity",maximum,history.capacity.toString()){
+            a.menu(maximum,"",ObservedHistory.CAPACITIES.map {n->n.toString() to {history.resize(n);a.draw();a.read()}})
+        }
+        val published=if(a.demo || a.feed.access!=ListingStatus.READY) "—" else (a.feed.counts["eligible"] ?: 0).toString()
+        line(a.words("Reprises actuellement publiées","Currently published titles")+"   "+published+"       "+
+            a.words("Reprises conservées localement","Locally saved titles")+"   "+history.counts().values.sum())
+        if(a.demo) line(a.words("L’activation quitte la démo pour lire les publications du téléviseur.","Enabling history leaves the demo to read listings on this TV."))
+        if(!a.demo && a.feed.access==ListingStatus.RESTRICTED && a.checkSelfPermission("android.permission.READ_TV_LISTINGS")!=PackageManager.PERMISSION_GRANTED)
+            row("history:grant",t(R.string.n_permission)){a.requestPermissions(arrayOf("android.permission.READ_TV_LISTINGS"),1)}
+        if(prefs.getBoolean("private",false)) line(a.words("Le mode privé suspend la conservation.","Private mode suspends retention."))
+        row("history:clear",a.words("Effacer l’historique local","Clear local history")) {
+            a.menu(historyTitle(),a.words("Effacer les titres enregistrés par NOVA sur ce téléviseur ?","Erase titles saved by NOVA on this TV?"),listOf(
+                t(R.string.n_close) to {},a.words("Effacer","Erase") to {a.removeObserved()}))
+        }
+        row("history:diag","Diagnostics"){a.go("diag:watch")}
+    }
+    private fun homeButton(){
+        val r=a.remote
+        line(a.words("Android choisit l’accueil ouvert par la touche Home. Sélectionnez NOVA dans le dialogue système si le téléviseur le permet.",
+            "Android routes Home. Select NOVA in the system chooser if your TV supports it."))
+        line(a.words("Accueil par défaut","Default Home")+"   "+(if(r.isHome) "NOVA TV" else r.defaultHome ?: "—"))
+        row("home:configure",a.words("Choisir NOVA comme accueil","Choose NOVA as Home"),
+            if(r.roleAvailable) a.words("Rôle Android","Android role") else a.words("Réglages Android","Android settings")){r.configureHome()}
+        row("home:test",a.words("Tester la destination Home","Test Home destination")){r.testHome()}
+        row("home:restore",a.words("Rétablir l’accueil d’origine","Restore original Home")){r.systemHome()}
+        row("home:system",t(R.string.n_system)){if(!a.launch(Intent(Settings.ACTION_SETTINGS))) a.message(R.string.n_unavailable)}
+        line(a.words("Pour revenir au lanceur d’origine, sélectionnez-le dans les applications par défaut. Aucune autorisation d’accessibilité requise.",
+            "To restore the stock launcher, select it in default apps. No accessibility permission is required."))
+    }
+    private fun youtubeButton(){
+        val r=a.remote
+        line(a.words("Essayez d’abord le bouton du fabricant. L’apprentissage associe une touche programmable reçue dans NOVA à l’application YouTube officielle.",
+            "Try the manufacturer's shortcut first. Learning maps a programmable key received inside NOVA to the official YouTube app."))
+        val installed=a.packageManager.getLeanbackLaunchIntentForPackage(NovaRemoteSetup.YOUTUBE)!=null || a.packageManager.getLaunchIntentForPackage(NovaRemoteSetup.YOUTUBE)!=null
+        row("youtube:test",a.words("Tester YouTube","Test YouTube"),if(installed) a.words("Disponible","Available") else a.words("Indisponible","Unavailable")){a.launchApp(NovaRemoteSetup.YOUTUBE)}
+        row("youtube:learn",a.words("Apprendre une touche","Learn a key"),r.mapping ?: a.words("Commande native","Native shortcut")){r.learn()}
+        if(r.learning) line(a.words("Appuyez sur une touche couleur, F1–F12 ou vidéo programmable. Sans événement reçu, essayez une autre touche ou appuyez sur Retour.",
+            "Press a color, F1–F12 or programmable video key. If no event arrives, try another key or press Back."))
+        row("youtube:restore",a.words("Supprimer l’association","Remove mapping")){r.native()}
     }
     private fun settings() {
         fun toggle(key: String, label: Int, default: Boolean=false, after: () -> Unit={a.draw()}) {
             val v=prefs.getBoolean(key,default)
             row(key,t(label),t(if(v) R.string.nova_enabled else R.string.nova_disabled)) { prefs.edit().putBoolean(key,!v).apply(); after() }
         }
+        row("history",historyTitle(),t(if(a.history.enabled) R.string.nova_enabled else R.string.nova_disabled)){a.go("settings:history")}
         row("diagnostics","Diagnostics") { a.go("diag:watch") }
+        row("hardware",a.words("Téléviseur et compatibilité","TV and compatibility")){a.go("diag:hardware")}
         row("television",a.words("Télévision","Television"),"NOVA Live") { a.go("tv:settings") }
         row("remote",a.words("Télécommande","Remote control")) { a.go("tv:remote") }
         row("language",t(R.string.n_language),if(prefs.getString("language","fr")=="en") "English" else "Français") {
@@ -148,7 +199,7 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
         }
         val appearance=a.words("Apparence","Appearance")
         val behavior=a.words("Comportement du fond dynamique","Dynamic background behavior")
-        val intensity=a.words("Intensité du fond cinématographique","Cinematic dimming")
+        val intensity=a.words("Assombrissement","Dimming")
         fun appearanceChoice(key:String,label:String,values:List<Pair<String,String>>) {
             val current=prefs.getString(key,values.first().first)
             a.menu(label,"",values.map { (id,text)->(text+if(id==current) "  ✓" else "") to {
@@ -157,6 +208,8 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
             } })
         }
         row("appearance",appearance) { a.menu(appearance,"",listOf(
+            a.words("Fond cinématographique","Cinematic background") to {a.go("settings:cinema")},
+            a.words("Fonds d’écran","Wallpapers") to {a.go("settings:walls")},
             behavior to { appearanceChoice("cinema_behavior",behavior,listOf(
                 "focus" to a.words("Pendant la sélection d’un contenu","While selecting content"),
                 "last" to a.words("Conserver le dernier contenu sélectionné","Keep the last selection"),
@@ -186,7 +239,7 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
                 a.menu(watching,"",listOf(
                     visible to { selectCount("visible_cards",visible,listOf("auto","3","4","5","6"),"auto") },
                     retained to { selectCount("history_limit",retained,listOf("6","12","24"),"12") },
-                    a.words("Reprises précédemment détectées","Previously observed titles") to {historySettings()}))
+                    historyTitle() to {a.go("settings:history")}))
             }))
         }
         choices("layout",a.words("Densité de présentation","Layout density"),listOf("cinema" to a.words("Cinéma","Cinema"),"balanced" to a.words("Équilibrée","Balanced"),"compact" to "Compact"))

@@ -14,6 +14,11 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.6.0
+- Keep previous viewing entries on this TV with your permission.
+- Choose the Home app and test your remote.
+- Preview cinematic effects and inspect the TV display.
+
 ## 0.5.2
 - Open the TV tab on its first enabled channel and keep the last requested channel for CH±.
 - Compare successive TV Provider publications and optionally keep previously observed titles on this device.

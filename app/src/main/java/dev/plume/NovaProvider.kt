@@ -61,10 +61,12 @@ internal class NovaProvider(private val context: Context) {
             for(col in optionalColumns(uri)-cols.toSet()) counts["unsupported:"+col]=1
         }
         counts["normalized"]=items.size
-        val list=rankedPrograms(items,hidden,System.currentTimeMillis(),retained,counts)
+        var eligible=emptyList<NovaProgram>()
+        var candidates=emptyList<NovaProgram>()
+        val list=rankedPrograms(items,hidden,System.currentTimeMillis(),retained,counts) {current,all->eligible=current;candidates=all}
         val access=error ?: ListingStatus.READY
         return NovaFeed(list,if(list.isNotEmpty()) ListingStatus.READY else error ?: ListingStatus.EMPTY,
-            counts,access,watch,System.currentTimeMillis(),publication=if(access==ListingStatus.READY) Publication(items,dismissed) else null)
+            counts,access,watch,System.currentTimeMillis(),publication=if(access==ListingStatus.READY) Publication(items,dismissed,eligible,candidates) else null)
     }
 
     private fun optionalColumns(uri:Uri)=(plumeProgramColumns(uri).toList()+listOf("_id","content_id","internal_provider_id","series_id","short_description",
@@ -120,7 +122,11 @@ internal class NovaProvider(private val context: Context) {
                 count(source); if(pkg!=null) count("$source:$pkg")
                 if(watch) count("type:"+(str("watch_next_type") ?: "?"))
                 val content=str("content_id") ?: str("internal_provider_id")
-                if(pkg!=null && content!=null && (watch || channelPackage==pkg) && str("browsable")=="0") dismissed+=mediaDigest(pkg+"/"+content)
+                if(pkg!=null && (watch || channelPackage==pkg) && str("browsable")=="0"){
+                    NovaProgram(pkg,"","",if(watch) NovaProgram.Source.WATCH_NEXT else NovaProgram.Source.CHANNEL,
+                        contentId=content,seriesId=str("series_id"),season=displayNumber(str("season_display_number")),
+                        episode=displayNumber(str("episode_display_number"))).archiveKey?.let(dismissed::add)
+                }
                 val reason=when {
                     pkg==null || title==null -> "missing_identity"
                     channelPackage!=null && channelPackage!=pkg -> "owner"

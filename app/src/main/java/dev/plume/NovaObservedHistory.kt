@@ -5,10 +5,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Exists only for the duration of a completed provider read. */
-internal data class Publication(val rows:List<NovaProgram>, val dismissed:Set<String> = emptySet()) {
-    val published=rows.mapTo(mutableSetOf()) {it.hiddenKey}
-    val ineligible=rows.filter {it.state!=NovaProgram.State.IN_PROGRESS || it.live || it.mediaType in 4..12}
-        .mapTo(mutableSetOf()) {it.hiddenKey}
+internal data class Publication(val rows:List<NovaProgram>, val dismissed:Set<String> = emptySet(), val eligible:List<NovaProgram> = rows, val candidates:List<NovaProgram> = eligible) {
+    val ineligible=rows.filter {it.state==NovaProgram.State.COMPLETED || it.state==NovaProgram.State.WATCHLIST || it.live || it.mediaType in 4..12}
+        .mapNotNullTo(mutableSetOf()) {it.archiveKey}
     val episodeOffers=rows.filter {it.isEpisodeOffer && !it.live && it.mediaType !in 4..12}
     val signatures=rows.groupBy {it.pkg}.mapValues { (_,rows)->rows.associate { row->
             val id=mediaDigest(row.source.name+"/"+row.rowId.ifEmpty {row.stableKey})
@@ -52,47 +51,96 @@ internal class PublicationComparison {
 
 internal class ObservedHistory(private val prefs:SharedPreferences) {
     val enabled get()=prefs.getBoolean("enabled",false)
-    val days get()=prefs.getInt("days",14).takeIf {it in setOf(7,14,30)} ?: 14
+    val days get()=prefs.getInt("days",if(enabled) 14 else 30).takeIf {it in DAYS} ?: 30
+    val capacity get()=prefs.getInt("capacity",LIMIT).takeIf {it in CAPACITIES} ?: LIMIT
+    @Volatile private var confirmedAt=prefs.getLong("saved",0)
+    val savedAt get()=if(prefs.contains("entries")) confirmedAt else 0
+    val removedCount get()=prefs.getInt("removals",0)
+    var expiredCount=0
+        private set
 
-    private data class Entry(val key:String,val pkg:String,val title:String,val series:String?,val season:String?,val episode:String?,val seen:Long) {
-        fun card()=NovaProgram(pkg,key,title,NovaProgram.Source.WATCH_NEXT,season=season,episode=episode,observedAt=seen)
+    private data class Entry(val key:String,val pkg:String,val title:String,val series:String?,val season:String?,val episode:String?,
+                             val seen:Long,val activity:Long,val position:Long?,val duration:Long?,val resource:String?,val catalogue:String?,val offer:Boolean) {
+        fun card()=NovaProgram(pkg,key,title,NovaProgram.Source.WATCH_NEXT,season=season,episode=episode,observedAt=seen,observedOffer=offer,
+            artwork=resource,engaged=activity,resume=publicPage(pkg,catalogue))
         fun json()=JSONObject().put("key",key).put("pkg",pkg).put("title",title).put("series",series)
-            .put("season",season).put("episode",episode).put("seen",seen)
+            .put("season",season).put("episode",episode).put("seen",seen).put("activity",activity)
+            .put("position",position).put("duration",duration).put("resource",resource).put("catalogue",catalogue).put("offer",offer)
     }
 
     private fun entries():List<Entry> = runCatching {
         val data=JSONArray(prefs.getString("entries","[]"))
-        require(data.length()<=LIMIT)
+        require(data.length()<=96)
         (0 until data.length()).map {index->
             val row=data.getJSONObject(index)
             fun optional(field:String)=if(row.has(field) && !row.isNull(field)) row.getString(field) else null
-            Entry(row.getString("key"),row.getString("pkg"),row.getString("title"),optional("series"),
-                optional("season"),optional("episode"),row.getLong("seen"))
+            val seen=row.getLong("seen")
+            Entry(row.getString("key"),row.getString("pkg"),row.getString("title"),optional("series"),optional("season"),
+                optional("episode"),seen,row.optLong("activity",seen),optional("position")?.toLongOrNull(),
+                optional("duration")?.toLongOrNull(),optional("resource"),optional("catalogue"),row.optBoolean("offer",false))
         }
     }.getOrDefault(emptyList())
 
-    private fun save(entries:Collection<Entry>) {
-        if(entries.isEmpty()){clear();return}
-        val encoded=JSONArray().apply {entries.forEach {put(it.json())}}.toString()
-        if(encoded!=prefs.getString("entries",null)) prefs.edit().putString("entries",encoded).apply()
+    private fun save(entries:Collection<Entry>,now:Long=System.currentTimeMillis(),removed:Boolean=false) {
+        val encoded=if(entries.isEmpty()) null else JSONArray().apply {entries.forEach {put(it.json())}}.toString()
+        if(encoded==prefs.getString("entries",null) && !removed) return
+        val edit=prefs.edit().putString("entries",encoded).putLong("saved",now)
+        if(removed) edit.putInt("removals",removedCount+1)
+        edit.apply()
+        // Queue a synchronous checkpoint off the UI thread. Report only completed writes.
+        writer.execute {
+            if(prefs.getLong("saved",0)==now && prefs.edit().commit()) confirmedAt=now
+        }
     }
     fun enable(on:Boolean) {
         val edit=prefs.edit().putBoolean("enabled",on)
-        if(!on) edit.remove("entries")
+        if(!on) {confirmedAt=0;edit.remove("entries").remove("saved").remove("removals").remove("removed")}
+        else if(!enabled && !prefs.contains("days")) edit.putInt("days",30)
         edit.apply()
     }
     fun keep(days:Int) {
-        require(days in setOf(7,14,30))
+        require(days in DAYS)
         prefs.edit().putInt("days",days).apply()
         prune(emptySet(),System.currentTimeMillis())
     }
-    fun prune(absent:Set<String>,now:Long) {
-        save(entries().filter {it.pkg !in absent && now-it.seen in 0 until days*86400000L})
+    fun resize(value:Int) {
+        require(value in CAPACITIES)
+        prefs.edit().putInt("capacity",value).apply()
+        save(entries().take(value));saveRemovals(removals())
     }
-    fun clear(){prefs.edit().remove("entries").apply()}
-    fun forget(key:String){save(entries().filterNot {it.key==key})}
-    fun uninstall(pkg:String){if(enabled) save(entries().filterNot {it.pkg==pkg})}
-    fun packages():Set<String> = if(enabled) entries().map {it.pkg}.toSet() else emptySet()
+    fun prune(absent:Set<String>,now:Long) {
+        saveRemovals(removals().filter {it.pkg !in absent && now-it.at in 0 until days*86400000L})
+        save(entries().filter {it.pkg !in absent && now-it.seen in 0 until days*86400000L},now)
+    }
+    fun clear(){prefs.edit().remove("entries").remove("saved").remove("removals").remove("removed").apply();expiredCount=0;confirmedAt=0}
+    // A publisher may replay the same snapshot. Keep a bounded, expiring deletion marker
+    // until it supplies new engagement or a different playback position.
+    private data class Removal(val key:String,val pkg:String,val at:Long,val activity:Long,val position:Long?)
+    private fun removals():List<Removal> = runCatching {
+        val data=JSONArray(prefs.getString("removed","[]"));require(data.length()<=96)
+        (0 until data.length()).map {i->val o=data.getJSONObject(i)
+            Removal(o.getString("key"),o.getString("pkg"),o.getLong("at"),o.getLong("activity"),
+                if(o.has("position")) o.getLong("position") else null)
+        }
+    }.getOrDefault(emptyList())
+    private fun saveRemovals(items:Collection<Removal>){
+        val value=if(items.isEmpty()) null else JSONArray().apply {
+            for(r in items.sortedByDescending {it.at}.take(capacity)) put(JSONObject().put("key",r.key).put("pkg",r.pkg)
+                .put("at",r.at).put("activity",r.activity).put("position",r.position))
+        }.toString()
+        if(value!=prefs.getString("removed",null)) prefs.edit().putString("removed",value).apply()
+    }
+    fun forget(key:String){
+        val old=entries()
+        val entry=old.firstOrNull {it.key==key} ?: return
+        saveRemovals(removals().filterNot {it.key==key}+Removal(key,entry.pkg,System.currentTimeMillis(),entry.activity,entry.position))
+        save(old.filterNot {it.key==key},removed=true)
+    }
+    fun uninstall(pkg:String){if(enabled) {
+        save(entries().filterNot {it.pkg==pkg});saveRemovals(removals().filterNot {it.pkg==pkg})
+    }}
+    fun counts()=entries().groupingBy {it.pkg}.eachCount()
+    fun packages():Set<String> = if(enabled) counts().keys+removals().map {it.pkg} else emptySet()
 
     private fun seriesKey(p:NovaProgram)=p.seriesId?.takeIf(String::isNotBlank)?.let {mediaDigest(p.pkg+"/"+it)}
     private fun supersedes(next:NovaProgram,old:Entry):Boolean {
@@ -110,25 +158,61 @@ internal class ObservedHistory(private val prefs:SharedPreferences) {
         if(feed.access==ListingStatus.RESTRICTED || feed.watchAccess==ListingStatus.RESTRICTED || feed.status==ListingStatus.PRIVATE) {clear();return live}
         if(!enabled) return live
         val publication=feed.publication
-        val published=publication?.published.orEmpty()
+        val published=publication?.candidates?.mapNotNullTo(mutableSetOf()) {it.archiveKey}.orEmpty()
         val invalid=publication?.ineligible.orEmpty()
-        val next=publication?.episodeOffers.orEmpty()
+        val next=publication?.episodeOffers.orEmpty().groupBy(::seriesKey)
         val dismissed=publication?.dismissed.orEmpty()
-        val records=entries().filter {e->now-e.seen in 0 until days*86400000L && e.pkg !in absent &&
-            e.key !in hidden && e.key !in invalid && e.key !in dismissed && next.none {supersedes(it,e)}
+        val markers=removals().filter {it.pkg !in absent && now-it.at < days*86400000L}
+            .associateByTo(linkedMapOf()) {it.key}
+        val old=entries()
+        expiredCount=old.count {now-it.seen !in 0 until days*86400000L}
+        val records=old.filter {e->now-e.seen in 0 until days*86400000L && e.pkg !in absent &&
+            e.key !in markers && e.key !in hidden && e.key !in invalid && e.key !in dismissed && next[e.series].orEmpty().none {supersedes(it,e)}
         }.associateByTo(linkedMapOf()) {it.key}
-        if(publication!=null) for(p in live) {
-            if(p.source==NovaProgram.Source.DEMO || p.state!=NovaProgram.State.IN_PROGRESS || p.contentId.isNullOrBlank() ||
-                p.pkg in absent) continue
-            val key=p.hiddenKey
-            if(key in hidden || key in dismissed || key in invalid) continue
-            val entry=Entry(key,p.pkg,p.title.take(240),seriesKey(p),p.season?.take(24),p.episode?.take(24),now)
-            if(next.none {supersedes(it,entry)}) records[key]=entry
+        for(p in publication?.candidates.orEmpty()) {
+            if(p.source==NovaProgram.Source.DEMO || (p.state!=NovaProgram.State.IN_PROGRESS && !p.isEpisodeOffer) ||
+                p.pkg in absent || p.source==NovaProgram.Source.CHANNEL && (p.position ?: 0)<=0) continue
+            val key=p.archiveKey ?: continue
+            if(p.hiddenKey in hidden || key in hidden || key in dismissed || key in invalid) continue
+            val previous=records[key]
+            val stamp=p.engaged?.let {if(it in 1..99_999_999_999L) it*1000 else it}?.takeIf {it in 1..now}
+            val marker=markers[key]
+            if(marker!=null){
+                val advanced=stamp!=null && stamp>marker.activity || p.position!=null && p.position!=marker.position
+                if(!advanced) continue
+                markers.remove(key)
+            }
+            val activity=stamp ?: if(previous!=null && previous.position==p.position && previous.duration==p.duration) previous.activity else now
+            val resource=p.images(true).firstOrNull {it.startsWith("android.resource://"+p.pkg+"/") &&
+                it.substringAfter(p.pkg+"/").matches(Regex("(drawable/[A-Za-z0-9_]{1,90}|[0-9]{1,10})"))}
+            val entry=Entry(key,p.pkg,p.title.take(240),seriesKey(p),p.season?.take(24),p.episode?.take(24),now,activity,
+                p.position?.takeIf {it>=0},p.duration?.takeIf {it>0},resource,catalogueId(p),p.isEpisodeOffer)
+            if(next[entry.series].orEmpty().none {supersedes(it,entry)}) records[key]=entry
         }
-        val bounded=records.values.sortedByDescending {it.seen}.take(LIMIT)
-        save(bounded)
-        if(publication==null) return live
-        return live+bounded.asSequence().filter {it.key !in published}.take((limit-live.size).coerceAtLeast(0)).map {it.card()}.toList()
+        val bounded=records.values.sortedByDescending {it.activity}.take(capacity)
+        saveRemovals(markers.values)
+        save(bounded,now)
+        val current=if(publication!=null) publication.eligible.filter {it.hiddenKey !in hidden && it.pkg !in absent}
+            .take(maxOf(limit,capacity)) else live
+        val visible=current.mapNotNullTo(mutableSetOf()) {it.archiveKey}
+        return current+bounded.filter {it.key !in published && it.key !in visible}.map {it.card()}
     }
-    companion object { const val LIMIT=48 }
+    companion object {
+        private val writer=java.util.concurrent.Executors.newSingleThreadExecutor()
+        const val LIMIT=48
+        val DAYS=listOf(7,14,30,90)
+        val CAPACITIES=listOf(24,48,96)
+        // Store only public catalogue numbers from unambiguous publisher pages, never the received URL.
+        private fun publicPage(pkg:String,id:String?):String?=when {
+            id==null -> null
+            pkg==preferredPackages[0] && id.matches(Regex("[0-9]{1,12}")) -> "https://www.netflix.com/title/"+id
+            pkg==preferredPackages[1] && id.matches(Regex("[A-Z0-9]{10}")) -> "https://www.primevideo.com/detail/"+id
+            else -> null
+        }
+        private fun catalogueId(p:NovaProgram):String? {
+            val url=p.resume ?: return null
+            val id=url.substringAfterLast('/')
+            return id.takeIf {url==publicPage(p.pkg,id)}
+        }
+    }
 }

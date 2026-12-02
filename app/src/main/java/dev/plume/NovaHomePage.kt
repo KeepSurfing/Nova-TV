@@ -38,9 +38,20 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
             backgroundState="neutral";hero.tag=null;hero.show(null,u.motion);snapshot();return
         }
         backgroundState="loading";hero.tag=null;snapshot()
+        val focusStarted=android.os.SystemClock.elapsedRealtime()
         heroRequest=a.art.program(p,true,a.online,maxOf(hero.width,a.window.decorView.width,u.px(1920))) { bitmap ->
             if(a.ui===u && generation==heroVersion && requested==p.stableKey) {
                 hero.tag=p.stableKey;backgroundState=if(bitmap==null) "fallback" else "media"
+                if(bitmap!=null) {
+                    a.previewArt=java.lang.ref.WeakReference(bitmap)
+                    hero.viewTreeObserver.addOnPreDrawListener(object:android.view.ViewTreeObserver.OnPreDrawListener {
+                        override fun onPreDraw():Boolean {
+                            hero.viewTreeObserver.removeOnPreDrawListener(this)
+                            if(a.ui===u && generation==heroVersion) a.focusToDrawMs=android.os.SystemClock.elapsedRealtime()-focusStarted
+                            return true
+                        }
+                    })
+                }
                 hero.show(bitmap,u.motion);snapshot()
             }
         }
@@ -94,10 +105,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         u.addView(hero,FrameLayout.LayoutParams(-1,-1))
         hero.addOnLayoutChangeListener { _,_,_,_,_,_,_,_,_->snapshot() }
         if(!NovaDemo.available || !a.rawBackdrop) {
-            val lower=when(preset) { "light"->0x65080b11; "strong"->0xcb080b11.toInt(); else->0x97080b11.toInt() }
-            val side=when(preset) { "light"->0xa5080b11.toInt(); "strong"->0xea080b11.toInt(); else->0xc5080b11.toInt() }
-            u.addView(View(a).apply { background=u.fade(side,0x69080b11,0x08080b11,horizontal=true) },FrameLayout.LayoutParams(-1,-1))
-            u.addView(View(a).apply { background=u.fade(0x57080b11,0x08080b11,lower) },FrameLayout.LayoutParams(-1,-1))
+            NovaCinema(u,u).apply(preset,a.prefs.getInt("cinema_effect",-1))
         }
         val nav = novaHeader(a)
         eyebrow.letterSpacing=.16f
@@ -231,7 +239,7 @@ internal fun novaHeader(a: NovaHomeActivity): List<View> {
     var x=320
     val entries=listOf(Triple("home",R.string.n_home,142),Triple("tv",R.string.n_tv,83),Triple("nba",R.string.n_nba,113),Triple("apps",R.string.n_apps,198),Triple("settings",R.string.n_settings,161))
     for ((key,res,w) in entries) {
-        val active=key==a.page || key=="tv" && a.page.startsWith("tv:")
+        val active=key==a.page || key=="tv" && a.page.startsWith("tv:") || key=="settings" && (a.page.startsWith("settings:") || a.page.startsWith("diag:"))
         val b=u.label(a.getString(res),26,if(active) NovaDesign.pearl else NovaDesign.muted,if(active) "sans-serif-medium" else "sans-serif").apply {
             gravity=Gravity.CENTER
             if (active) background=u.shape(0x383C4653,12)

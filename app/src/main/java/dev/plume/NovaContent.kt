@@ -26,7 +26,7 @@ internal data class NovaProgram(
     val episodeTitle: String? = null,
     val thumbnail: String? = null, val poster: String? = null, val logo: String? = null,
     val thumbAspect: Int? = null, val posterAspect: Int? = null, val backdrop: String? = null,
-    val observedAt: Long? = null,
+    val observedAt: Long? = null, val observedOffer:Boolean=false,
 ) {
     enum class Source { WATCH_NEXT, CHANNEL, DEMO }
     enum class State { IN_PROGRESS, NEXT_EPISODE, NEW_EPISODE, COMPLETED, WATCHLIST, UNKNOWN }
@@ -50,6 +50,12 @@ internal data class NovaProgram(
     }
     val isEpisodeOffer get() = state == State.NEXT_EPISODE || state == State.NEW_EPISODE
     val hiddenKey: String get() = if(observedAt!=null) rowId else mediaDigest(stableKey)
+    val archiveKey:String? get()=when {
+        observedAt!=null || contentId!=null -> hiddenKey
+        !seriesId.isNullOrBlank() && !season.isNullOrBlank() && !episode.isNullOrBlank() ->
+            mediaDigest(listOf(pkg,seriesId,season,episode).joinToString(prefix="episode/",separator="") {it.length.toString()+"#"+it})
+        else -> null
+    }
     val previousHiddenKey: String get() = if(contentId!=null) hiddenKey else mediaDigest(pkg+"/"+listOf(title,season,episode).joinToString("|"))
 
     val progress: Float? get() = if (!isEpisodeOffer && duration != null && duration > 0 && position != null && position in 0..duration)
@@ -75,7 +81,7 @@ internal fun NovaFeed.recover(previous:NovaFeed,hidden:Set<String>,limit:Int):No
     return if(retained.isEmpty()) this else copy(items=retained,stale=true)
 }
 
-internal fun rankedPrograms(items: List<NovaProgram>, hidden: Set<String>, now: Long, retained: Int = 12, counts: MutableMap<String,Int> = mutableMapOf()): List<NovaProgram> {
+internal fun rankedPrograms(items: List<NovaProgram>, hidden: Set<String>, now: Long, retained: Int = 12, counts: MutableMap<String,Int> = mutableMapOf(), beforeLimit:(List<NovaProgram>,List<NovaProgram>)->Unit = {_,_->}): List<NovaProgram> {
     fun time(program: NovaProgram): Long {
         val raw = program.engaged ?: return 0L
         val ms = if (raw in 1..99_999_999_999L) raw * 1000 else raw
@@ -109,5 +115,6 @@ internal fun rankedPrograms(items: List<NovaProgram>, hidden: Set<String>, now: 
     counts["pending_next"]=distinct.size-list.size
     counts["eligible"]=list.size
     list.forEach { count("eligible:"+it.pkg) }
+    beforeLimit(list,distinct)
     return list.take(retained.coerceIn(1,24)).also { rows -> rows.forEach { count("retained:"+it.pkg) } }
 }

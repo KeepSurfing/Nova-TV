@@ -21,13 +21,13 @@ class NovaObservedHistoryTest {
     private val second=first.copy(rowId="101",contentId="episode:B",episode="2")
     private fun merge(rows:List<NovaProgram>,now:Long=start,hide:Set<String> = emptySet(),dismissed:Set<String> = emptySet(),
                       absent:Set<String> = emptySet(),store:ObservedHistory=history):List<NovaProgram> {
-        val feed=NovaFeed(rankedPrograms(rows,hide,now,24),checked=now,publication=Publication(rows,dismissed))
+        val feed=NovaFeed(rankedPrograms(rows,hide,now,24),checked=now,publication=Publication(rows,dismissed,rankedPrograms(rows,hide,now,24)))
         return store.merge(feed,hide,absent,24,now)
     }
     @Test fun retentionIsOptionalAndHistoricalTitlesAreDistinctSafeAndSecondary() {
         storage.edit().clear().commit()
         assertFalse(history.enabled);merge(listOf(first));assertTrue(merge(emptyList()).isEmpty())
-        history.enable(true);assertEquals(14,history.days)
+        history.enable(true);assertEquals(30,history.days)
         assertEquals(first,merge(listOf(first)).single())
         val result=merge(listOf(second),start+1,store=ObservedHistory(storage))
         assertEquals(second,result.first());val old=result.last()
@@ -48,12 +48,15 @@ class NovaObservedHistoryTest {
         record();merge(emptyList(),dismissed=setOf(first.hiddenKey));assertTrue(merge(emptyList()).isEmpty())
         record();merge(listOf(first),hide=setOf(first.hiddenKey));assertTrue(merge(emptyList()).isEmpty())
         record();merge(listOf(first.copy(continueType=3)));assertTrue(merge(emptyList()).isEmpty())
-        record();assertEquals(1,merge(listOf(second.copy(continueType=1))).size);assertTrue(merge(emptyList()).isEmpty())
+        record();assertEquals(1,merge(listOf(second.copy(continueType=1))).size);assertTrue(merge(emptyList()).single().observedOffer);history.clear()
         merge(listOf(first,second.copy(continueType=1)));assertTrue(merge(emptyList()).isEmpty())
         record();val unrelated=second.copy(seriesId="unrelated",continueType=1)
         assertEquals(2,merge(listOf(unrelated)).size)
-        history.forget(first.hiddenKey);assertTrue(merge(emptyList()).isEmpty())
-        merge(listOf(first.copy(contentId=null)));assertTrue(merge(emptyList()).isEmpty())
+        history.forget(first.hiddenKey);assertTrue(merge(emptyList()).none {it.archiveKey==first.archiveKey});history.clear()
+        merge(listOf(first.copy(contentId=null,seriesId=null)));assertTrue(merge(emptyList()).isEmpty())
+        val numbered=first.copy(contentId=null)
+        merge(listOf(numbered));assertEquals(numbered.archiveKey,merge(emptyList()).single().archiveKey)
+        assertEquals(1,merge(listOf(numbered.copy(rowId="changed"))).size)
     }
 
     @Test fun retentionSurvivesRestartWithinBoundsAndClearsOnLossOfAuthority() {
@@ -68,6 +71,47 @@ class NovaObservedHistoryTest {
         merge(listOf(first));history.merge(NovaFeed(emptyList(),ListingStatus.RESTRICTED),emptySet(),emptySet(),12,start)
         assertFalse(storage.contains("entries"))
         merge(listOf(first));history.clear();assertTrue(merge(emptyList()).isEmpty())
+    }
+
+    @Test fun archivePrecedesHomeLimitKeepsEngagementAndSurvivesUnavailableRead() {
+        storage.edit().clear().commit();history.enable(true);history.resize(96);history.keep(90)
+        val a=(1..30).map {first.copy(contentId="public-"+it,rowId=it.toString(),title="Episode "+it)}
+        fun publish(items:List<NovaProgram>,at:Long):List<NovaProgram> {
+            var published:Publication?=null
+            val subset=rankedPrograms(items,emptySet(),at,6) {current,candidates->published=Publication(items,emptySet(),current,candidates)}
+            return ObservedHistory(storage).merge(NovaFeed(subset,checked=at,publication=published),emptySet(),emptySet(),6,at)
+        }
+        assertEquals(30,publish(a,start).size)
+        publish(a,start+day)
+        val newer=second.copy(contentId="different",rowId="500",engaged=start+2*day)
+        val combined=publish(listOf(newer),start+2*day)
+        assertEquals(newer,combined.first());assertEquals(31,combined.size)
+        assertEquals(start,combined.last().engaged)
+        val inaccessible=history.merge(NovaFeed(emptyList(),ListingStatus.UNAVAILABLE),emptySet(),emptySet(),6,start+3*day)
+        assertEquals(31,inaccessible.size);assertTrue(inaccessible.all {it.observedAt!=null})
+        val again=publish(a.map {it.copy(rowId="new"+it.rowId)},start+3*day)
+        assertEquals(31,again.size);assertEquals(30,again.count {it.observedAt==null})
+        history.resize(24);assertEquals(24,history.counts().values.sum())
+    }
+
+    @Test fun removedHistoryRequiresFreshEngagementToBeArchivedAgain(){
+        storage.edit().clear().commit();history.enable(true)
+        val now=System.currentTimeMillis()
+        merge(listOf(first),now);merge(emptyList(),now);history.forget(first.hiddenKey)
+        assertEquals(first,merge(listOf(first),now+1).single())
+        assertTrue(merge(emptyList(),now+2).isEmpty())
+        merge(listOf(first.copy(position=16000)),now+3)
+        assertNotNull(merge(emptyList(),now+4).single().observedAt)
+        history.forget(first.hiddenKey);history.enable(false);assertFalse(storage.contains("removed"))
+    }
+
+    @Test fun onlyCanonicalCatalogueIdentifiersCanRebuildPublisherPages() {
+        storage.edit().clear().commit();history.enable(true)
+        val url="https://www.netflix.com/title/123456"
+        val p=first.copy(pkg=preferredPackages[0],resume=url)
+        merge(listOf(p));assertEquals(url,merge(emptyList()).single().resume)
+        merge(listOf(p.copy(resume=url+"?session=secret")));assertNull(merge(emptyList()).single().resume)
+        assertFalse(storage.all.toString().contains("https://"))
     }
 
     @Test fun consecutivePublicationsCountAddsRemovalsAndChangesByPublisher() {

@@ -16,7 +16,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
     private fun whenAt(ms:Long)=if(ms<=0) "—" else DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.MEDIUM,a.resources.configuration.locales[0]).format(Date(ms))
     private fun yes(v:Boolean)=if(v) t("Oui","Yes") else t("Non","No")
     private val labels=listOf("watch" to t("Continuer à regarder","Continue watching"),"art" to t("Illustrations","Artwork"),
-        "play" to t("Lecture","Playback"),"nba" to "NBA","display" to t("Affichage","Display"),"apps" to t("Applications","Apps"))
+        "play" to t("Lecture","Playback"),"nba" to "NBA","display" to t("Affichage","Display"),"apps" to t("Applications","Apps"),"hardware" to t("Téléviseur","TV device"))
     private val section=a.page.substringAfter(':')
     private val counts=a.feed.counts
     private fun count(k:String)=counts[k] ?: 0
@@ -55,10 +55,17 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                 packages.filter { it.matches(Regex("[a-zA-Z0-9_.]{1,180}")) }.forEach { pkg->
                     val preview=if(count("channel_access")==1 && count("preview_error:$pkg")==0) count("preview:$pkg").toString() else "?"
                     val watch=if(!a.demo && f.watchAccess==ListingStatus.READY) count("watch:$pkg").toString() else "?"
-                    add(pkg,t("Brut WN / aperçu / admissible / retenu","Raw WN / preview / eligible / retained")+"   $watch / $preview / ${count("eligible:$pkg")} / ${count("retained:$pkg")}")
+                    add(pkg,t("Brut WN / aperçu / admissible / retenu","Raw WN / preview / eligible / retained")+"   $watch / $preview / ${count("eligible:$pkg")} / ${f.items.count {it.pkg==pkg && it.observedAt==null}}")
                     counts.filterKeys { it.startsWith("why:$pkg:") }.forEach { (k,v)->add("    "+reason(k.substringAfterLast(':')),v) }
                 }
                 fun delta(d:PublicationDelta)="${d.previous} → ${d.current}   ·   +${d.added} / −${d.removed} / Δ${d.updated}"
+                val h=a.history
+                add(t("Historique local / jours / capacité","Local history / days / capacity"),yes(h.enabled)+" / "+h.days+" / "+h.capacity)
+                val saved=h.counts()
+                add(t("En mémoire locale / rangée fusionnée / à l’écran","Saved / merged row / on screen"),saved.values.sum().toString()+" / "+f.items.size+" / "+minOf(f.items.size,visibleCards(a.prefs.getString("visible_cards","auto"),a.prefs.getString("layout","cinema"))))
+                add(t("Expirés au relevé / retraits manuels","Expired this read / manual removals"),h.expiredCount.toString()+" / "+h.removedCount)
+                add(t("Dernière écriture locale","Last local write"),whenAt(h.savedAt))
+                saved.toSortedMap().forEach {(pkg,n)->add(pkg,t("Conservés","Saved")+" · "+n)}
                 val snapshot=a.comparison
                 if(snapshot.refreshedAt>0) add(t("Dernière lecture complète","Last complete read"),whenAt(snapshot.refreshedAt))
                 if(snapshot.hasComparison){
@@ -149,12 +156,13 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                     !g.fresh(now)->t("Grille absente ou expirée","Missing or expired feed"); g.data.entries.isEmpty()->t("Aucune affiche identifiable","No identifiable fixtures")
                     else->t("Deux équipes + horaire à 15 min près","Both teams + tipoff within 15 min") })
             }
+            "hardware"->a.hardware.report(::add)
             "display"->{
                 val d=a.windowManager.defaultDisplay; val m=d.mode; val metrics=a.resources.displayMetrics
                 add(t("Mode actif","Active mode"),"${m.physicalWidth} × ${m.physicalHeight} · ${m.refreshRate} Hz")
                 add(t("Écran logique","Logical display"),"${metrics.widthPixels} × ${metrics.heightPixels} · ${metrics.densityDpi} dpi")
                 add(t("Fenêtre / racine","Window / root"),"${a.window.decorView.width} × ${a.window.decorView.height} / ${u.px(1920)} × ${u.px(1080)}")
-                if(NovaDemo.available) a.backdropInfo?.let { info->
+                a.backdropInfo?.let { info->
                     add(t("Dernier accueil · focus / fond","Last home · focus / backdrop"),when(info.focus) { "card"->t("Carte","Card");"action"->t("Action média","Media action");"dock"->t("Favoris","Dock");"navigation"->"Navigation";else->"—" }+" / "+when(info.state) { "media"->t("Illustration","Media artwork");"fallback"->t("Image indisponible","Artwork unavailable");"loading"->t("Chargement","Loading");else->t("Paysage neutre","Neutral wallpaper") })
                     val geometry=if(info.rects=="—") a.lastMediaGeometry ?: info else info
                     add(t("Image d’origine","Original artwork"),a.lastMediaOriginal ?: "—")
@@ -175,11 +183,11 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
     fun show() {
         collect()
         u.setBackgroundColor(NovaDesign.obsidian);val rows=mutableListOf<List<View>>();rows+=novaHeader(a)
-        u.place(u,u.label("Diagnostics",62,NovaDesign.pearl,"sans-serif-light"),76,139,760,78)
-        val device="NOVA 0.5.2  ·  Android ${Build.VERSION.RELEASE}"+(if(NovaDemo.available) "  ·  "+Build.MODEL else "")+if(a.demo) "  ·  "+t("Démo","Demo") else ""
+        u.place(u,u.label(if(section=="hardware") t("Téléviseur et compatibilité","TV and compatibility") else "Diagnostics",62,NovaDesign.pearl,"sans-serif-light"),76,139,1680,78)
+        val device="NOVA 0.6.0  ·  Android ${Build.VERSION.RELEASE}"+(if(NovaDemo.available) "  ·  "+Build.MODEL else "")+if(a.demo) "  ·  "+t("Démo","Demo") else ""
         u.place(u,u.label(device,23,NovaDesign.muted),77,222,1750,40)
         val tabs=labels.mapIndexed { i,(key,label)->u.button(label,"diag:"+key,primary=key==section,lift=false) { a.go("diag:"+key) }.also {
-            u.place(u,it,76+i*296,285,282,60)
+            u.place(u,it,76+i*254,285,244,60)
         } }; rows+=tabs
         val actions=mutableListOf<Pair<String,()->Unit>>()
         actions+=t("Actualiser","Refresh") to { if(section=="nba") a.go("nba") else a.read() }
@@ -191,6 +199,11 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
             (if(a.rawBackdrop) t("Rétablir les dégradés","Restore overlays") else t("Inspecter le fond brut","Inspect raw backdrop")) to {
                 a.rawBackdrop=!a.rawBackdrop;a.go("home");a.ui.findViewWithTag<View>("hero")?.requestFocus()
             }
+        if(section=="hardware") {
+            actions+=t("Mesurer 5 secondes","Measure 5 seconds") to {a.hardware.sample()}
+            actions+=t("Bouton Home","Home button") to {a.go("settings:homebutton")}
+            actions+=t("Touches","Remote keys") to {a.go("tv:remote")}
+        }
         if(section=="art") {
             if(!a.online && !a.demo) actions+=t("Autoriser les images","Allow images") to { a.artConsent() }
             actions+=t("Réessayer les images","Retry artwork") to { a.retryArt() }

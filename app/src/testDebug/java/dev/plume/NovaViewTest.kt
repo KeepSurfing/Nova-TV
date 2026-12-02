@@ -104,6 +104,14 @@ class NovaViewTest {
             stage.draw(Canvas(bitmap))
             File(out,"home-${width}x${height}.png").outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }
             bitmap.recycle()
+            if(width==3840){
+                activity.prefs.edit().putInt("cinema_effect",100).apply();activity.draw()
+                activity.ui.findViewWithTag<View>("hero").requestFocus();shadowOf(Looper.getMainLooper()).idle()
+                val native=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
+                activity.ui.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY))
+                activity.ui.layout(0,0,width,height);activity.ui.draw(Canvas(native))
+                File(out,"v60-intense-uhd.png").outputStream().use {native.compress(Bitmap.CompressFormat.PNG,100,it)};native.recycle()
+            }
         } finally { controller.pause().stop().destroy() }
     }
 
@@ -183,6 +191,22 @@ class NovaViewTest {
                 }
             }
             a.prefs.edit().remove("cinema_dim").apply();a.draw()
+            for(level in listOf(0,55,100)){
+                a.prefs.edit().putInt("cinema_effect",level).apply();a.draw()
+                a.ui.findViewWithTag<View>("hero").requestFocus();waitHero();snap("v60-effect-"+level)
+            }
+            a.ui.findViewWithTag<View>("card:"+a.feed.items[1].stableKey).requestFocus();waitHero();snap("v60-dark")
+            for(page in listOf("settings:cinema","settings:history","settings:homebutton","settings:youtube","diag:hardware","diag:display")){
+                a.go(page);layout(a.ui,1920,1080);write(a.ui,"v60-"+page.substringAfter(':'))
+            }
+            a.go("settings:walls");snap("v60-wallpapers")
+            for(id in listOf("horizon","aurora")){
+                val tile=a.ui.findViewWithTag<View>("wall:"+id)
+                assertTrue(tile.requestFocus());assertTrue(tile.performClick())
+                assertEquals(id,a.prefs.getString("neutral_wall",null));snap("v60-wall-"+id)
+            }
+            a.ui.findViewWithTag<View>("wall:classic").performClick()
+            a.prefs.edit().remove("cinema_effect").apply();a.go("home")
             val keys=a.feed.items.map { "card:"+it.stableKey }
             keys.forEachIndexed { i,key ->
                 val v=a.ui.findViewWithTag<View>(key)
@@ -325,6 +349,8 @@ class NovaViewTest {
             shadowOf(a.contentResolver).registerInputStreamSupplier(android.net.Uri.parse(tall.poster)) { portrait.inputStream() }
             a.feed=NovaFeed(listOf(tall));a.selected=tall;a.draw(false);a.ui.findViewWithTag<View>("hero").requestFocus()
             waitHero();snap("v4-portrait-home")
+            a.prefs.edit().putInt("cinema_effect",100).apply();a.draw();a.ui.findViewWithTag<View>("hero").requestFocus();waitHero();snap("v60-portrait")
+            a.prefs.edit().remove("cinema_effect").apply()
             a.feed=publisherFeed;a.selected=prime;a.draw(false);a.ui.findViewWithTag<View>("hero").requestFocus();waitHero()
             a.resume(prime.copy(resume="https://www.primevideo.com/detail/fixture"))
             a.go("diag:play");layout(a.ui,1920,1080);write(a.ui,"v4-diag-play")

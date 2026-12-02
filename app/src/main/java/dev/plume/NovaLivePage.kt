@@ -262,13 +262,16 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
         toggle("tv_zap_favs",t("CH± parmi les favoris","CH± favorites only"),false);toggle("tv_wrap",t("Parcours circulaire","Wrap channels"),true)
         toggle("tv_skip_missing",t("Ignorer les chaînes indisponibles","Skip unavailable channels"),false)
         items+=(if(live.recording) t("Terminer le test des touches","End key test") else t("Tester les touches TV","Test TV keys")) to {live.recording=!live.recording;live.events.clear();a.draw()}
+        items+=t("Bouton Home","Home button") to {a.go("settings:homebutton")}
+        items+=t("Bouton YouTube","YouTube button") to {a.go("settings:youtube")}
         tileActions(items)
-        text(u,t("Dans NOVA · aucun service d’interception hors de NOVA","Inside NOVA · no external key filtering service"),26,80,610,1700,47,accent)
+        text(u,t("Dans NOVA · aucun service d’interception hors de NOVA","Inside NOVA · no external key filtering service"),26,80,700,1700,47,accent)
         val keys=live.capabilities
-        text(u,t("Détecté pendant le test","Observed during test")+"   ·   0–9 "+(if(keys.any {it in 7..16 || it in 144..153}) "✓" else "—")+"   ·   CH+ "+(if(166 in keys)"✓" else "—")+"   ·   CH− "+(if(167 in keys)"✓" else "—"),23,80,669,1700,42,muted)
+        text(u,t("Détecté pendant le test","Observed during test")+"   ·   0–9 "+(if(keys.any {it in 7..16 || it in 144..153}) "✓" else "—")+"   ·   CH+ "+(if(166 in keys)"✓" else "—")+"   ·   CH− "+(if(167 in keys)"✓" else "—"),23,80,746,1700,42,muted)
         val strategy=live.attempt?.strategy?.let(live::stateLabel) ?: "—"
-        text(u,t("Saisie","Input")+"   "+live.pending.ifEmpty { "—" }+"      ·      "+t("Dernière destination","Last destination")+"   "+strategy,22,80,711,1700,40,muted)
-        live.events.takeLast(6).forEachIndexed { i,entry->text(u,entry,23,82,759+i*42,1700,42) }
+        text(u,t("Saisie","Input")+"   "+live.pending.ifEmpty { "—" }+"      ·      "+t("Dernière destination","Last destination")+"   "+strategy,22,80,791,1700,40,muted)
+        if(live.recording && live.events.isEmpty()) text(u,t("Aucun événement exploitable reçu","No usable event received"),22,82,843,1700,42,muted)
+        live.events.takeLast(5).forEachIndexed { i,entry->text(u,entry,23,82,843+i*40,1700,42) }
     }
     private fun status(){
         head(t("Diagnostic télévision","Television diagnostics"),t("Dernière tentative et destinations disponibles sur cet appareil.","Last attempt and destinations available on this device."))

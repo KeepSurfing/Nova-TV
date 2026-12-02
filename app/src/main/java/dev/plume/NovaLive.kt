@@ -357,16 +357,17 @@ internal class NovaLive(val a:NovaHomeActivity) {
             }
             eligible
         }
-        if(tracking && (d!=null || zap) && (e.action==KeyEvent.ACTION_DOWN || isUp)) {
+        val navigation=k in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_CENTER || k in listOf(KeyEvent.KEYCODE_ENTER,KeyEvent.KEYCODE_BACK,KeyEvent.KEYCODE_HOME)
+        if(tracking && (d!=null || zap || navigation || a.remote.safeKey(k)) && (e.action==KeyEvent.ACTION_DOWN || isUp)) {
             if(events.size>=10) events.removeFirst()
             val name=when(k) {
                 in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9->"KEYCODE_"+d
                 in KeyEvent.KEYCODE_NUMPAD_0..KeyEvent.KEYCODE_NUMPAD_9->"KEYCODE_NUMPAD_"+d
                 KeyEvent.KEYCODE_CHANNEL_UP->"KEYCODE_CHANNEL_UP"
-                else->"KEYCODE_CHANNEL_DOWN"
+                else->KeyEvent.keyCodeToString(k)
             }
-            capabilities+=k;events.addLast(name+" ("+k+")  ·  "+(if(isUp) "UP" else "DOWN")+"  ·  0x"+e.source.toString(16)+"  ·  ×"+e.repeatCount+"  ·  "+e.eventTime+" ms  ·  "+(if(consumed) "✓" else "—"))
-            a.draw()
+            capabilities+=k;events.addLast("NOVA · "+name+" ("+k+")  ·  "+(if(isUp) "UP" else "DOWN")+"  ·  0x"+e.source.toString(16)+"  ·  ×"+e.repeatCount+"  ·  "+e.eventTime+" ms  ·  "+(if(consumed) "✓" else "—"))
+            if(d!=null || zap) a.draw() else a.ui.post {if(recording && a.page=="tv:remote") a.draw()}
         }
         return consumed
     }
