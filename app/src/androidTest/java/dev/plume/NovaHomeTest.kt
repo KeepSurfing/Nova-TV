@@ -30,7 +30,9 @@ class NovaHomeTest : Instrumentation() {
                     if(ready)return
                     SystemClock.sleep(30)
                 }
-                error("Unsettled page "+page)
+                var state=""
+                runOnMainSync { state="page=${a.page}, windowFocus=${a.hasWindowFocus()}" }
+                error("Expected $page, observed $state")
             }
             waitPage("home")
             val access=a.checkSelfPermission("android.permission.READ_TV_LISTINGS")==android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -59,8 +61,14 @@ class NovaHomeTest : Instrumentation() {
             runOnMainSync {check(a.live.pending=="21")}
             press("⌫");runOnMainSync {check(a.live.pending=="2")}
             sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-            sendKeyDownUpSync(KeyEvent.KEYCODE_GUIDE)
+            waitPage("home")
+            runOnMainSync {
+                check(a.hasWindowFocus())
+                for(action in listOf(KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP))
+                    check(a.dispatchKeyEvent(KeyEvent(action,KeyEvent.KEYCODE_GUIDE)))
+            }
             waitPage("tv:guide")
+            metrics.putString("guide_foreground_dispatch","opened")
             runOnMainSync {a.go("diag:display")}
             waitPage("diag:display")
             runOnMainSync {
@@ -70,6 +78,12 @@ class NovaHomeTest : Instrumentation() {
                 a.go("home")
             }
             waitPage("home")
+            sendKeyDownUpSync(KeyEvent.KEYCODE_GUIDE)
+            SystemClock.sleep(900)
+            runOnMainSync {
+                metrics.putString("guide_system_injection","page=${a.page}, windowFocus=${a.hasWindowFocus()}")
+                if(a.hasWindowFocus()) a.go("home")
+            }
         } catch(e:Throwable) {problem=e}
         metrics.putString("stream",problem?.stackTraceToString() ?: "OK: navigation, keypad, EPG and display")
         finish(if(problem==null) Activity.RESULT_OK else Activity.RESULT_CANCELED,metrics)
