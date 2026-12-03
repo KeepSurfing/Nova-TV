@@ -1,5 +1,19 @@
 # Télécommande de NOVA Live
 
+## Résultats matériels avec la 0.7.0 installée
+
+Avec la page de test NOVA ouverte, un deuxième appui réel sur **123** a reproduit le message « la télécommande virtuelle n’est pas disponible pour cette page ». Le périphérique Bluetooth `BT_RC933B_B1 Consumer Control` a émis l’usage HID `0x000c0052`, suivi de `EV_KEY 240` à l’appui et au relâchement. Aucun mappage de cet usage ou de 240 ne figure dans le fichier de touches examiné. Le journal de fenêtre de cette pression n’était plus disponible lors de la reconnexion. La traduction française exacte et sa variante anglaise « This page does not support virtual remote » figurent dans les ressources installées de l’interface système `com.android.systemui`. Aucune trace d’exécution conservée ne permet de nommer la classe qui l’a affichée ou d’attribuer un code Android à NOVA pour cet appui.
+
+Sur la même installation, la commande Android `KEYCODE_TV_NUMBER_ENTRY` (234) injectée a ouvert le pavé. Pour l’utiliser avec cette télécommande, sélectionner **TV → Pavé numérique** puis composer le numéro et choisir **OK**. Pour les programmes, sélectionner **TV → Guide TV**. La fenêtre NOVA traite GUIDE lorsqu’elle le reçoit, tandis que la commande Guide injectée dans le système a fait perdre le focus à l’application.
+
+## RC933B et raccourcis en 0.7.0
+
+Sur la RC933B Bluetooth du propriétaire, une pression sur **123** a produit un appui puis un relâchement Linux EV_KEY 240. Le propriétaire a lu « la télécommande virtuelle n’est pas disponible pour cette page ». La table livrée par le TCL est Vendor_0417_Product_0304.kl. Elle attribue GUIDE au code matériel 362 et ne contient pas de ligne « key 240 ». Android peut aussi utiliser des codes d’usage HID. Le code 240 est ici un événement Linux. Le rapprochement avec le texte affiché et les ressources système est décrit ci-dessus.
+
+Quand le constructeur livre KEYCODE_TV_NUMBER_ENTRY (234) à la fenêtre, NOVA ouvre le pavé et KEYCODE_GUIDE ouvre le guide. **Réglages → Télécommande → Raccourcis → Apprendre une touche** permet de choisir une commande programmable reçue, puis Pavé numérique, Guide TV, NOVA Live ou une application installée. Une association peut être testée, désactivée ou restaurée. Les touches couleur, fonction, vidéo et macro compatibles sont admissibles. Les associations utilisent le code matériel s’il existe. La sélection native de Netflix, Prime, volume, alimentation, HDMI et Retour appartient au téléviseur.
+
+**Bouton Home → Choisir NOVA comme accueil** ouvre le choix Android. La récupération se fait par **Rétablir l’accueil d’origine**. Pour vérifier 123 à la télécommande réelle, ouvrir **Tester les touches TV** et comparer le journal local aux essais par injection. Dans les autres applications, le pavé et CH± ne sont pas interceptés. [Protocole TCL](TCL_FIRST_BOOT_VALIDATION.md)
+
 ## Home et YouTube en 0.6.0
 
 **Réglages → Télécommande → Bouton Home → Choisir NOVA comme accueil** ouvre la demande de rôle HOME sur Android 10 ou ultérieur lorsque ce rôle est disponible. Sinon NOVA ouvre les réglages de l’accueil, des applications par défaut ou du système. La décision appartient à l’utilisateur et au micrologiciel. « Tester la destination Home » lance l’intention HOME du système. Essayer aussi le bouton physique depuis Molotov, Prime, Netflix et YouTube. Le premier essai ne prouve pas que le constructeur transmet ce bouton. L’activité unique de NOVA retrouve Accueil sur une nouvelle intention HOME. [Rôles Android](https://developer.android.com/reference/android/app/role/RoleManager)

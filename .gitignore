@@ -8,3 +8,4 @@ keystore.properties
 *.jks
 *.keystore
 artifacts/
+/diagnostics/TCL-65C89L/

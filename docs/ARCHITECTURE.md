@@ -1,5 +1,11 @@
 # Architecture
 
+## Entrées actives en 0.7.0
+
+NovaStage regroupe les Views de contenu dans un FrameLayout natif et conserve l’en-tête séparément. NovaHomeActivity pilote l’ordre des sections, désactive le focus sortant et libère la vue précédente à la fin ou à l’interruption de la transition. NovaHomePage utilise un HorizontalScrollView, une fenêtre de préchargement bornée, la clé de média sélectionnée et l’index de la première carte. Le quadrillage de conception 1 920 × 1 080 est converti en pixels de la fenêtre mesurée. Il n’existe pas de bitmap de page de cette taille.
+
+NovaRemoteSetup complète le routeur de premier plan. ChannelDigits conserve le délai des touches physiques et fournit la composition explicite du pavé. NovaExtra lit les horaires XMLTV de beIN SPORTS 1 et, sur consentement spécifique, les métadonnées publiques de la page CANAL+. Le raccourci est composé pour l’affichage après la réconciliation des observations. Le rapport d’affichage distingue mode, WindowMetrics, configuration en dp, racine et dernier canevas effectivement dessiné.
+
 ## Entrées actives en 0.6.0
 
 Le fournisseur prépare la liste admissible et les candidats dédoublonnés avant la limite d’affichage. ObservedHistory réconcilie le stockage 0.5.2 et les états courants pour la génération de lecture acceptée. Une lecture incomplète préserve les observations existantes. NovaRemoteSetup réutilise l’identité de touche de Plume au premier plan et ouvre le choix HOME par le système. NovaHardware compose les mesures locales. NovaCinema ajoute le traitement colorimétrique après NovaBackdrop, indépendamment de sa matrice. Une seule activité reste exportée. [Architecture amont auditée](UPSTREAM_AUDIT.md) · [Diagnostic](HARDWARE_DIAGNOSTICS.md)

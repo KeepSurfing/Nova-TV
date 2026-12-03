@@ -1,5 +1,19 @@
 # Validation and screenshots
 
+## NOVA TV 0.7.0 · validation sur TCL 65C89L
+
+**Compilation.** Le wrapper a exécuté 125 tâches sur une extraction propre du commit applicatif `f3dc19e` en 6 min 8 s. Les 370 tests de 48 suites ont réussi, avec zéro erreur, échec ou test ignoré. Les quatre tests de l’installateur et les deux tests du collecteur matériel ont également réussi. Le SDK a vérifié la signature de mise à jour, les quatre permissions, l’unique activité exportée et les 26 logos avec leurs crédits. L’APK installé a la même empreinte que l’APK debug livré.
+
+**Lint.** Debug et release rapportent chacun 0 erreur et 146 avertissements après application du fichier de référence historique qui filtre 7 erreurs et 18 avertissements. Le nouvel avertissement `VectorRaster` porte sur le dessin vectoriel. Le contrôle critique de production `lintVitalRelease` a terminé avec zéro erreur et zéro avertissement.
+
+**Vues Android.** Les 95 rendus de l’interface et les 23 rendus NOVA Live ont été inspectés. Les tests exercent la continuité du défilement, le retour vers la première carte, la dernière carte, le focus indépendant de la sélection, les interruptions de transition, la saisie lente du pavé, les changements d’horaire de NBA Extra et le repli en l’absence de programme. Les captures UHD de laboratoire utilisent une fenêtre UHD et des données de test. [Galerie et comparaison](visual-qa/0.7.0/README.md)
+
+**Instrumentation physique.** Le premier parcours s’est arrêté sur Guide. Un second essai au commit `d7e4e89` a distingué la commande adressée à la fenêtre et la touche injectée dans le système. Sur le TCL, l’injection Android de 234 a ouvert le pavé. La saisie de 2, l’attente de 1,7 s, la saisie de 1, l’effacement et le retour à l’accueil ont réussi. L’enchaînement TV, NBA, Applications et Accueil a atteint sa destination. La fenêtre NOVA a ouvert le guide à la réception de GUIDE. L’injection système de GUIDE a laissé sa page sur Accueil en lui faisant perdre le focus. Le parcours isolé a terminé avec RESULT_OK. Le test par injection et l’appui physique RC933B sont documentés séparément. [Télécommande](REMOTE_CONTROL.md) · [Mesures](PERFORMANCE.md)
+
+**Parcours à l’écran sur le TCL.** L’entrée Guide TV du catalogue a ouvert la grille. Le pavé a présenté France 2 puis L’Équipe et la confirmation de chaque numéro a lancé Molotov. Pour 21, le déplacement de 2 à 1 a inclus une pause de deux secondes. L’accueil, le guide, le pavé et le diagnostic ont été capturés localement. Ces fichiers de l’installation personnelle sont exclus des sources distribuées.
+
+**Réception restant à effectuer devant le téléviseur.** Vérifier les premières images et les droits de lecture des éditeurs, le profil et la position repris par Prime, l’édition de NBA Extra pendant une diffusion, les chaînes d’un tuner accordé, les boutons natifs et le cycle veille/réveil. Le choix de NOVA comme accueil d’Android reste à la main du propriétaire. [Procédure à la télécommande](TCL_FIRST_BOOT_VALIDATION.md)
+
 ## NOVA TV 0.6.0 · validation avant réception
 
 **Compilation et tests.** Le wrapper a exécuté 125 tâches en 3 min 59 s sur une extraction propre du commit applicatif `68f170d`. Les 365 tests Android/JVM ont réussi dans 47 suites, sans échec, erreur ni test ignoré. Les quatre tests de l’installateur et les deux tests du collecteur matériel sur données simulées ont aussi réussi. L’APK d’instrumentation compilé pèse 122 844 octets. [APK et empreintes](PERFORMANCE.md)

@@ -1,5 +1,16 @@
 # Première mise en service du TCL 65C89L
 
+## Contrôle après mise à jour 0.7.0
+
+La campagne terminée a confirmé le pavé, les destinations Molotov de 2 et 21, le guide par le catalogue, les mesures Full HD et la présence du message 123 dans Android System UI. Les validations de lecture et les touches nécessitant un choix personnel peuvent être reprises indépendamment. [Résultats de la campagne](TESTING.md)
+
+1. Ouvrir **Réglages → Diagnostics → Affichage** et relever mode actif, fenêtre, racine, canevas et dimensions du dernier fond.
+2. Dans **Télécommande → Tester les touches TV**, presser une fois 123 puis Guide. Relever code Android et scan si le test affiche un événement, ainsi que tout message constructeur. Tester Home depuis Molotov, Prime, Netflix, YouTube, TF1+ et M6+. Consigner le titulaire du rôle au moment de l’essai.
+3. Depuis **TV → Pavé numérique**, composer 2, puis 21, puis un numéro à trois chiffres effectivement configuré. Attendre plusieurs secondes entre les chiffres et confirmer avec le bouton OK du pavé. Distinguer ouverture du diffuseur et bon direct. Tester CH± et le pavé externe en contexte autorisé.
+4. Traverser Accueil → TV → NBA → Accueil, puis changer rapidement de direction. Sur la rangée, aller jusqu’au dernier média puis revenir. Vérifier cadre, focus et fond. Refaire en densité trois et six cartes.
+5. Activer **Réglages → NBA Extra → Afficher en première position**. Comparer un direct réellement programmé et le catalogue en dehors de la diffusion. Noter la fiche atteinte, le replay proposé et la disponibilité effective de « depuis le début » dans CANAL+.
+6. Reprendre le protocole A/B/A de Prime, les directs, le guide, le tuner avec antenne, l’entrée HDMI et la veille. Les contrôles de lecture et les touches physiques exigent le matériel et les droits du foyer.
+
 Prévoir la télécommande, une clé USB contenant l’APK debug 0.6.0 et, si disponible, une antenne TNT. Une seconde personne peut noter les résultats. Tout le parcours principal se fait à la télécommande. Le panneau annoncé est 3 840 × 2 160. Relever séparément la résolution de sortie et celle de la fenêtre NOVA.
 
 Pour chaque essai, noter sa lettre et son numéro, la date, la version de l’application et le résultat observé. Utiliser **réussi**, **échec**, **indisponible sur cet appareil**, **limité par l’éditeur** ou **non testé**. Une ouverture d’application et le démarrage du bon direct sont deux résultats différents.

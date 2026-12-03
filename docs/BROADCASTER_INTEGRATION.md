@@ -1,5 +1,13 @@
 # French NBA broadcasts
 
+## NBA Extra · émission et replay
+
+Le créneau attendu est 12 h 45 inclus à 13 h 30 exclu, Europe/Paris. Seul un programme nommé NBA Extra réellement en cours sur le canal XMLTV beIN.SPORTS.1.fr allume LIVE. Les heures de l’édition priment en cas de décalage. Les transitions du guide et les bornes horaires sont recalculées au premier plan. La carte ne reprend ni scores, ni vainqueurs, ni images de matchs.
+
+Le catalogue public CANAL+ est facultatif. NOVA privilégie la date publiée la plus récente, même s’il s’agit de la veille. Un lien d’épisode doit être officiel et associé à une date publiée. À défaut, l’action ouvre la fiche publique du magazine, puis l’application si Android refuse le lien. Le catalogue est borné à 1 Mio, réutilisé jusqu’à 24 h et consulté au plus une fois par heure d’activité utile. Aucune adresse de lecture protégée n’est enregistrée.
+
+Sur le TCL, Android résout la fiche dans CANAL+ DeepLinkActivity. La page générale des replays beIN n’a pas de gestionnaire CANAL+ sur cet appareil. Ni la résolution Android ni l’horaire ne prouvent un démarrage depuis le début. Aucun lien officiel confirmant le Start-Over de cette émission n’a été établi. [Magazine CANAL+](https://www.canalplus.com/sport/nba-extra/h/5763519_50009) · [Replays beIN SPORTS](https://www.beinsports.com/fr-fr/replays)
+
 ## Essais TCL en 0.6.0
 
 Sur RED, les appuis court et long, l’identification beIN/Prime et le repli League Pass ont fonctionné dans les scénarios essayés. Avec CANAL+ installé, vérifier la destination réelle pour un match identifié et distinguer l’ouverture de l’éditeur du bon canal. Vérifier score, quart-temps et horloge pendant une rencontre réellement en cours. La disponibilité régionale de League Pass et une programmation nominative restent deux preuves distinctes. [Phase F](TCL_FIRST_BOOT_VALIDATION.md)

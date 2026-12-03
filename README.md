@@ -1,5 +1,9 @@
 # NOVA TV
 
+## NOVA TV 0.7.0
+
+Le pavé de **TV → Pavé numérique** garde les chiffres pendant la navigation. OK confirme la chaîne. **Réglages → Télécommande → Raccourcis** associe une touche reçue par NOVA au guide, au pavé, à NOVA Live ou à une application installée. **Réglages → NBA Extra → Afficher en première position** place le magazine avant les reprises. La lecture du catalogue CANAL+ dispose de son propre consentement. [Validation physique](docs/TCL_COMPATIBILITY.md) · [Galerie 0.7.0](docs/visual-qa/0.7.0/README.md)
+
 ## NOVA TV 0.6.0
 
 La première ligne de **Réglages** ouvre l’historique local des reprises. L’activation conserve les titres que les applications publient sur ce téléviseur. **Télécommande → Bouton Home** ouvre le choix d’accueil du système. **Apparence** donne accès à l’effet cinéma et aux fonds locaux. [Installer et vérifier la version](docs/TESTING.md) · [Première mise en service TCL](docs/TCL_FIRST_BOOT_VALIDATION.md) · [Historique et effacement](docs/CONTINUE_WATCHING.md)

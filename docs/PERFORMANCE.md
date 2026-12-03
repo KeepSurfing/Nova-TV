@@ -1,5 +1,24 @@
 # Performance
 
+## 0.7.0 · fichiers et mesures du TCL
+
+| APK | Octets | SHA-256 |
+| --- | ---: | --- |
+| Debug signé | 3 454 274 | `27fad82fd89dfc3b66b064255146ab34cd68d73c22e8f17268593fb12a486a75` |
+| Production sans signature | 822 445 | `57ded082aa3ae4c16abe8d5e278988d2fd1a4c0567f4b1f7439abf1282d085ce` |
+
+La mise à jour conserve le certificat debug v2 de la 0.6.0. Android a vérifié le paquet `dev.novatv.launcher`, version 0.7.0, code 9. Minimum API 26, cible 36. Les neuf illustrations WebP de démonstration sont réservées au debug.
+
+| Échantillon sur le TCL à 60 Hz | Démarrage à froid | PSS du processus | Trames en retard | Durée médiane |
+| --- | ---: | ---: | ---: | ---: |
+| 0.6.0, première installation | 1 607 ms | 101 430 Kio | 4 / 26 | 36 ms |
+| 0.6.0, session chaude après modifications du propriétaire | — | 178 564 Kio | 11 / 21 | 93 ms |
+| 0.7.0, premier lancement après mise à jour | 1 446 ms | 179 706 Kio | 7 / 34 | 40 ms |
+
+Sur un autre échantillon de 134 trames pendant l’ouverture du guide, la composition de 2 et 21, les retours de Molotov et le diagnostic d’affichage, gfxinfo a compté 26 trames en retard (19,40 %), une médiane de 27 ms et un 90e percentile de 125 ms.
+
+Le processus 0.7.0 occupait 262 088 Kio en RSS. Le contrôle de démarrage n’a relevé aucune exception fatale. Le médian de 40 ms dépasse le budget de 16,7 ms correspondant à 60 Hz. La durée des sessions, l’état des caches et le contenu variaient entre relevés. Ces échantillons courts ne permettent pas d’attribuer un gain de fluidité au lanceur ou aux modifications système. [Affichage](TCL_COMPATIBILITY.md) · [Essais](TESTING.md)
+
 ## 0.6.0 · livraison avant réception du TCL
 
 | Fichier | Octets | SHA-256 |

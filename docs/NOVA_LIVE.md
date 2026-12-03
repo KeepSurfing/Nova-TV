@@ -1,5 +1,9 @@
 # NOVA Live · 0.5.0
 
+## Pavé de la 0.7.0
+
+Ouvrir **TV → Pavé numérique**, choisir les chiffres avec les flèches, puis valider le bouton **OK** du pavé. Les chiffres restent affichés le temps de chercher la touche suivante. Le panneau montre le logo, le diffuseur et, si le guide le permet, le programme en cours. La touche ⌫ corrige. Annuler revient à la page d’origine. Un numéro validé, une tuile et CH± utilisent la même destination configurée. Les chiffres du clavier physique conservent leur délai habituel.
+
 ## Retour du lecteur et première page
 
 Le direct L’Équipe par 21 a été vérifié sur RED en 0.5.2. Back remonte à l’accueil Molotov. Home demande l’accueil système. Une nouvelle entrée dans TV conserve la première page et la première chaîne active, y compris si CH± mémorise 21. Le retour interne du guide conserve sa sélection. [Configurer ou restaurer Home](REMOTE_CONTROL.md)

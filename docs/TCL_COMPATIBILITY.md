@@ -1,8 +1,26 @@
 # TCL 65C89L validation
 
+## Réception de la 0.7.0 installée
+
+Sur le TCL 65C89L identifié par le propriétaire, Android 14 API 34 rapporte le micrologiciel `V8-0015T01-LF1V087`. Sur la version livrée, la fenêtre, la racine, le dernier canevas Android dessiné et le tampon actif du compositeur mesurent **1 920 × 1 080**. Le mode physique mesuré est **3 840 × 2 160 à 60 Hz**. Le mode UHD seul signalé et la taille logique commune aux deux lanceurs expliquent la différence observée. La production de texte et de cartes suit la fenêtre fournie par le système.
+
+Le propriétaire avait déjà effectué une partie du nettoyage système. Au relevé, 20 paquets étaient désactivés pour l’utilisateur. Google TV, le fournisseur de programmes, le tuner, le gestionnaire de touches globales et l’appairage Bluetooth TCL restaient activés. Le tableau de bord TCL était désactivé. Le texte exact du message 123 est livré par Android System UI. L’impact éventuel de la désactivation du tableau de bord sur cette touche reste indéterminé. Les vérifications NOVA ont laissé ces états en place.
+
+Google TV reste l’accueil Android. Les essais de Home par injection depuis les applications de diffusion ont atteint le lanceur Google dans les parcours documentés. La liste des candidats HOME comprend NOVA. Le raccourci de NBA Extra a été activé dans les réglages de NOVA sur ce TCL. [Télécommande et touches physiques](REMOTE_CONTROL.md) · [Mesures de démarrage](PERFORMANCE.md)
+
+## Mesures comparées en 0.7.0
+
+Le propriétaire avait relevé environ **1 980 × 1 080**. Les mesures Android donnent **1 920 × 1 080**. Le TCL annonce V8-0015T01-LF1V087, Android 14 API 34, une sortie physique 3 840 × 2 160 à 60 Hz, une densité 320 dpi et une configuration logique Full HD. Les fenêtres de Google TV LauncherX et de NOVA 0.6.0 ainsi que leurs tampons RGBA_8888 ont tous été mesurés à 1 920 × 1 080. Le rapport de déploiement initial donne 1 599 × 900 pour la dernière illustration décodée de démonstration.
+
+La taille logique imposée par WindowManager se retrouve dans les deux lanceurs. NOVA utilise des Views accélérées mesurées à la taille reçue, puis décode ses fonds en fonction de cette taille et de la mémoire disponible. Une préférence de Display.Mode ne change pas cette configuration logique. Aucun mécanisme public propre à cette application n’a été établi pour obtenir un tampon UHD complet sur ce micrologiciel. La mesure porte sur les interfaces de ces deux lanceurs dans cette configuration. Le chemin vidéo HDR des applications a ses propres surfaces. [Préférence de mode Android](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#preferredDisplayModeId) · [Interfaces TV 4K](https://android-developers.googleblog.com/2021/07/android-12-beta-3-for-tv-is-now.html) · [Mémoire des applications TV](https://developer.android.com/training/tv/playback/memory)
+
+Le propriétaire a modifié certains paquets entre les essais. Lors de la reprise, Google TV, le fournisseur de programmes, le tuner, les composants TCL de touches globales et d’appairage étaient activés. Les états détaillés restent dans le dossier de diagnostic local. NOVA n’a effectué aucun changement d’état sur les paquets système.
+
 ## Campagne de réception 0.6.0
 
-Le TCL 65C89L attend sa première validation sur la configuration d’origine. Les neuf phases couvrent les applications, la télécommande, le tuner, la fenêtre UHD et le retour à l’accueil constructeur. [Procédure ordonnée et feuille de résultats](TCL_FIRST_BOOT_VALIDATION.md) · [Diagnostic local et ADB facultatif](HARDWARE_DIAGNOSTICS.md)
+Le 2 décembre 2026, NOVA 0.6.0 a été installée et lancée sur le TCL par ADB sans fil. Le système rapporte Android 14 (API 34) et un mode actif 3 840 × 2 160 à 60 Hz. Sur la configuration d’origine, la taille logique Android, la fenêtre NOVA, sa racine mesurée et le tampon graphique de son activité sont tous en 1 920 × 1 080. Google TV est resté l’accueil par défaut. Les essais avec la télécommande physique, le direct des éditeurs, le tuner, la veille et les entrées HDMI restent à effectuer.
+
+Le dossier local `diagnostics/TCL-65C89L/` conserve séparément les inventaires avant installation, le rapport de déploiement et l’audit des paquets. Il est exclu de Git et des archives source. [Procédure de réception](TCL_FIRST_BOOT_VALIDATION.md) · [Diagnostic local et ADB](HARDWARE_DIAGNOSTICS.md)
 
 
 ## Réception du TCL 65C89L · campagne 0.5.2

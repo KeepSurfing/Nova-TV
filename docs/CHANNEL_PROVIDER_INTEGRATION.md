@@ -1,5 +1,13 @@
 # Compatibilité des chaînes et des diffuseurs
 
+## Applications accessibles depuis ce TCL
+
+Netflix, Prime Video et YouTube ont pu être ouverts au premier plan. Deux publications Netflix de reprise étaient accessibles. Le changement de profil Prime, le droit de lecture des applications et la reprise à la bonne position demandent une vérification par le propriétaire. [Diagnostic des publications](CONTINUE_WATCHING.md)
+
+## Vérifications TCL en 0.7.0
+
+Sur le TCL, Android a ouvert les liens officiels TF1 et M6 dans les applications correspondantes. Depuis le pavé de NOVA, la confirmation au D-pad de 2 et 21 après affichage de la bonne chaîne a également porté Molotov au premier plan. Les deux liens Molotov de France 2 et L’Équipe ont atteint l’activité de réception Molotov. La fiche NBA Extra a atteint CANAL+. Le test de premier plan ne confirme ni la chaîne réellement jouée ni les droits de l’abonné. La procédure conserve les liens Molotov précédemment validés sur RED.
+
 ## Relevé RED et préparation TCL · 0.6.0
 
 Le propriétaire ajoute le bon direct **L’Équipe** dans Molotov après le numéro 21 sur RED 0.5.2. Les cinq directs confirmés sont France 2, ARTE, BFMTV, Franceinfo et L’Équipe. Version Molotov et stratégie finalement résolue non communiquées. Retour ouvre l’accueil Molotov dans cet essai. Les liens utilisés en 0.5.2 sont conservés.

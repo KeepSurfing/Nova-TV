@@ -1,5 +1,15 @@
 # Milestone record
 
+## 0.7.0 · intégration TCL et carte NBA Extra
+
+La version livre le pavé à confirmation explicite, les raccourcis locaux, la navigation animée, la rangée continue et la carte NBA Extra facultative. La mise à jour est installée sur le TCL. Le pavé a ouvert Molotov pour 2 et 21. Les essais suivants portent sur les directs soumis à abonnement, le choix du lanceur par défaut et la disponibilité d’un lien de reprise au début de l’émission. [Réception TCL](TCL_COMPATIBILITY.md) · [NBA Extra](BROADCASTER_INTEGRATION.md)
+
+### Demande initiale · carte NBA Extra
+
+Proposer en option une carte permanente **NBA Extra** en première position de « Continuer à regarder ». Entre 12 h 45 et 13 h 30 (Europe/Paris), vérifier la programmation effective dans le guide ou auprès du diffuseur, y compris les décalages et annulations. Afficher le témoin LIVE uniquement pendant la diffusion confirmée. Étudier les destinations officielles CANAL+ et beIN SPORTS et vérifier si elles permettent de démarrer au début. Une ouverture sur le direct de la chaîne doit être annoncée comme telle.
+
+En dehors de la diffusion, ouvrir le dernier replay officiel disponible, y compris l’édition précédente si celle du jour attend sa publication. Respecter les réglages anti-spoiler, les abonnements, l’authentification et les DRM. Cette demande a été enregistrée après la 0.6.0.
+
 ## 0.6.0 · préparation finale du TCL
 
 Base 0.5.2 au commit 97fd3d0. Cette livraison rend l’historique accessible, indépendant de la rangée visible et contrôlable par compteurs. Elle expose le rôle HOME, l’apprentissage YouTube local, l’aperçu cinéma et le diagnostic matériel. La campagne sur téléviseur précède toute décision sur le décodeur. [Réception TCL](TCL_FIRST_BOOT_VALIDATION.md) · [Vérifications de livraison](TESTING.md)

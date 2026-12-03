@@ -1,5 +1,15 @@
 # Continuer à regarder
 
+## Publications mesurées sur le TCL en 0.7.0
+
+L’autorisation de lecture des programmes était accordée et l’historique local déjà activé sur l’installation du propriétaire. Netflix 13.2.4 build 28901 publiait deux lignes Watch Next accessibles à NOVA, toutes deux de type CONTINUE. Le relevé n’a trouvé aucune chaîne Netflix accessible ni programme de prévisualisation accessible. Aucun titre ni identifiant personnel n’a été consigné. Le test de persistance entre profils est couvert par le banc de tests. Une reprise réelle après sélection manuelle de profils Prime reste à vérifier sur le TCL.
+
+## Rangée et raccourci NBA Extra en 0.7.0
+
+L’index de défilement et l’identité sélectionnée survivent à la reconstruction de la rangée. Quand un titre disparaît, NOVA cherche une publication de même identité ou de la même série puis la position disponible la plus proche. La dernière carte peut être affichée jusqu’à son bord droit. La sélection pilote immédiatement le texte et la demande de fond. Les réponses d’illustrations périmées sont écartées.
+
+L’activation de NBA Extra est indépendante de l’historique privé. La carte porte un identifiant de raccourci et occupe la première position sans consommer le quota de publications. Une publication CANAL+ intitulée NBA Extra est masquée dans cette présentation pendant que le raccourci est actif. Les règles de collecte, de suppression locale et de durée des observations restent celles de la 0.6.0.
+
 ## 0.6.0 · historique local des reprises
 
 Sur la 0.5.2, le réglage de production était désactivé et enfoui sous trois menus. Le dépôt privé survivait au redémarrage, mais recevait uniquement le résultat déjà limité pour l’accueil. Les titres disparus ne pouvaient utiliser que les places encore libres. L’absence d’identifiant de contenu pouvait aussi empêcher la conservation. Le relevé RED ne permet pas de savoir lequel de ces facteurs concernait chaque série Prime.

@@ -1,5 +1,9 @@
 # Product and milestone scope
 
+## 0.7.0 · accueil TCL
+
+Les cinq onglets partagent une barre arrondie. La rangée de reprises avance carte par carte avec trois à six cartes principales et un aperçu de la suivante lorsqu’elle existe. NBA Extra est un raccourci facultatif vers le catalogue officiel. L’historique continue d’agréger les publications accessibles au téléviseur et reste indépendant du raccourci. Il n’existe pas de profil NOVA.
+
 ## Télévision · 0.5.0
 
 Une destination TV rassemble les chaînes nationales, les numéros personnels et les favoris. Un appui bref tente la destination configurée, un appui long ouvre les autres choix et les horaires. Le guide et le lecteur ont des sources indépendantes. L’accueil cinéma, la bibliothèque, la reprise et la NBA restent accessibles par la même barre de navigation. [Parcours complet](NOVA_LIVE.md)

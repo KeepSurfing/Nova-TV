@@ -1,5 +1,11 @@
 # Cinematic Obsidian
 
+## Navigation, rangée et pavé en 0.7.0
+
+Le fond de la barre de navigation détache les cinq destinations du fond cinéma. Une capsule intérieure suit la section affichée. Un contour clair indépendant suit le focus de la télécommande. Le mot-symbole, l’horloge et la date gardent leur place pendant les changements de section.
+
+Le contenu arrive du côté de la nouvelle destination, sur 8 % de la largeur et 250 ms. Le contenu sortant parcourt 4 % en 230 ms. La dernière destination demandée remplace la transition en cours. Les mouvements réduits et la désactivation système des animations donnent un changement immédiat. La rangée conserve les proportions 16:9 des cartes et réserve environ 22 % de carte supplémentaire lorsque la collection déborde. L’effet cinéma et l’assombrissement continuent d’agir séparément.
+
 ## Fond cinématographique en 0.6.0
 
 Dans **Réglages → Apparence → Fond cinématographique**, le choix Classique reproduit le traitement livré sur RED. Naturel, Léger, Cinéma et Intense ajustent une vignette douce autour du point de lumière et une teinte directionnelle. L’assombrissement dispose d’une commande indépendante. Le logiciel compose des dégradés natifs après le placement du bitmap. L’aperçu utilise l’image encore en mémoire ou le fond local, sans nouveau transfert. Le bouton de restauration rétablit Classique et l’assombrissement équilibré.
