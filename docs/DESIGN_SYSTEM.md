@@ -1,5 +1,11 @@
 # Cinematic Obsidian
 
+## Interaction de salon en 0.8.0
+
+La capsule indique la section et le contour indique le focus. Un déplacement horizontal dans le menu ouvre la section, OK garde l’onglet sélectionné et Bas entre dans sa page. Les deux pages et leurs fonds glissent en sens opposés à travers la fenêtre pendant 250 ms, sous le même en-tête. Une nouvelle direction interrompt la transition. Le réglage de mouvement réduit applique directement la destination.
+
+Sur une reprise, toute la rangée grandit de 18 %, le menu sort du cadre et un chevron signale le retour vers le haut. Les dimensions de défilement tiennent compte de cet agrandissement jusqu’à la dernière carte. Une favorite conserve son contour et sa bannière. Le halo utilise un dégradé radial local et une transition de 135 ms. Les marques connues disposent de leur couleur, les autres bannières et les images personnalisées fournissent un échantillon de pixels. [Galerie](visual-qa/0.8.0/README.md)
+
 ## Navigation, rangée et pavé en 0.7.0
 
 Le fond de la barre de navigation détache les cinq destinations du fond cinéma. Une capsule intérieure suit la section affichée. Un contour clair indépendant suit le focus de la télécommande. Le mot-symbole, l’horloge et la date gardent leur place pendant les changements de section.

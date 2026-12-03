@@ -29,3 +29,5 @@ NOVA is a local-first Android TV launcher derived from GPLv3 Plume. Read the mil
 - Prefer the Android Home role and default-app settings. Learn programmable shortcuts only in the foreground. Keep cinematic effect and dimming independent of backdrop geometry. Report the measured window separately from the display mode.
 
 - Compare drawing, window and compositor measurements on the device. Keep RC933B Linux scan codes distinct from app-delivered Android key codes. Require confirmation for virtual channel entry. Isolate synthetic programme shortcuts from retained provider history.
+
+- Keep Home redirection optional and user-authorized in Android Accessibility. Accept only the stock Home window, with no global key events or window content. Verify repeat Home separately from native resolution, standby and boot. Keep the UHD surface probe in instrumentation.

@@ -1,5 +1,9 @@
 # NOVA TV
 
+## NOVA TV 0.8.0
+
+Sur l’accueil, Gauche et Droite ouvrent l’onglet ciblé. Bas entre dans sa page. Le focus sur une reprise agrandit la rangée entière et masque le menu. Haut retrouve l’onglet Accueil. Sur le TCL 65C89L, **Réglages → Télécommande → Bouton Home** permet de vérifier où Android envoie Home et de choisir l’assistance facultative. Pour saisir une chaîne, ouvrir **TV → Pavé numérique**. [Réception sur le TCL](docs/TCL_080_VALIDATION.md) · [Galerie](docs/visual-qa/0.8.0/README.md)
+
 ## NOVA TV 0.7.0
 
 Le pavé de **TV → Pavé numérique** garde les chiffres pendant la navigation. OK confirme la chaîne. **Réglages → Télécommande → Raccourcis** associe une touche reçue par NOVA au guide, au pavé, à NOVA Live ou à une application installée. **Réglages → NBA Extra → Afficher en première position** place le magazine avant les reprises. La lecture du catalogue CANAL+ dispose de son propre consentement. [Validation physique](docs/TCL_COMPATIBILITY.md) · [Galerie 0.7.0](docs/visual-qa/0.7.0/README.md)

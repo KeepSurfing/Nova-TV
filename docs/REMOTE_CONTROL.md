@@ -1,5 +1,9 @@
 # Télécommande de NOVA Live
 
+## RC933B et Home en 0.8.0
+
+Un appui physique sur 123 a été suivi dans cinq applications. Dans NOVA la fenêtre n’a reçu aucun événement exploitable. Le TCL réserve son pavé à certains écrans, dont son application TV. **TV → Pavé numérique** reste le chemin utilisable dans NOVA. Le service Home facultatif écoute uniquement l’apparition de l’accueil Google TV. [Mesures par application et effets du debloat](TCL_080_VALIDATION.md) · [Récupération](RECOVERY.md)
+
 ## Résultats matériels avec la 0.7.0 installée
 
 Avec la page de test NOVA ouverte, un deuxième appui réel sur **123** a reproduit le message « la télécommande virtuelle n’est pas disponible pour cette page ». Le périphérique Bluetooth `BT_RC933B_B1 Consumer Control` a émis l’usage HID `0x000c0052`, suivi de `EV_KEY 240` à l’appui et au relâchement. Aucun mappage de cet usage ou de 240 ne figure dans le fichier de touches examiné. Le journal de fenêtre de cette pression n’était plus disponible lors de la reconnexion. La traduction française exacte et sa variante anglaise « This page does not support virtual remote » figurent dans les ressources installées de l’interface système `com.android.systemui`. Aucune trace d’exécution conservée ne permet de nommer la classe qui l’a affichée ou d’attribuer un code Android à NOVA pour cet appui.

@@ -1,5 +1,9 @@
 # Privacy
 
+## Assistance Accueil facultative en 0.8.0
+
+Cette fonction est désactivée à la première installation. Après activation dans NOVA et confirmation dans Accessibilité, Android lui signale les changements de fenêtre du seul paquet Google TV. NOVA vérifie le nom de l’activité d’accueil, l’état de l’écran, la fin de la configuration et le verrouillage. Le service ne lit aucun contenu de fenêtre, ne sollicite aucune touche, ne conserve aucun historique de navigation et n’émet aucune requête réseau. **Rétablir l’accueil d’origine** désarme la redirection. L’autorisation Android se révoque indépendamment dans Accessibilité. [Récupération](RECOVERY.md)
+
 ## Conservation consentie en 0.6.0
 
 L’historique privé est désactivé à la première installation. Il peut mélanger les titres publiés par plusieurs profils et les rend visibles au foyer. Les deux quotas (durée et nombre) sont indépendants du nombre de cartes à l’écran. Le stockage conserve le paquet, les empreintes de contenu/série, le titre, la saison, l’épisode, l’état de dernière offre, la position/durée connues et les dates. Il peut retenir une ressource d’illustration locale de l’éditeur et un identifiant public de catalogue strictement reconnu. Il n’enregistre aucune URL de lecture ni adresse d’image réseau. Les marqueurs de retrait, bornés et expirables, contiennent uniquement les informations nécessaires pour reconnaître une nouvelle progression. Effacement, révocation, mode privé ou désinstallation entraînent le nettoyage correspondant. Les transferts de configuration et les sauvegardes système excluent les données personnelles. [Commandes et rétention](CONTINUE_WATCHING.md)

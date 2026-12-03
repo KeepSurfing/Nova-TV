@@ -1,5 +1,9 @@
 # TCL 65C89L validation
 
+## TCL 65C89L · version 0.8.0
+
+Le rapport de réception couvre cinq appuis physiques sur 123, les deux modes Home, la veille, le redémarrage, la destination des chaînes 2 et 21 et les mesures de composition. La fenêtre normale dessine en Full HD. Une SurfaceView indépendante atteint le compositeur en UHD 1:1. [Réception détaillée](TCL_080_VALIDATION.md) · [Mesures de fluidité](PERFORMANCE.md)
+
 ## Réception de la 0.7.0 installée
 
 Sur le TCL 65C89L identifié par le propriétaire, Android 14 API 34 rapporte le micrologiciel `V8-0015T01-LF1V087`. Sur la version livrée, la fenêtre, la racine, le dernier canevas Android dessiné et le tampon actif du compositeur mesurent **1 920 × 1 080**. Le mode physique mesuré est **3 840 × 2 160 à 60 Hz**. Le mode UHD seul signalé et la taille logique commune aux deux lanceurs expliquent la différence observée. La production de texte et de cartes suit la fenêtre fournie par le système.

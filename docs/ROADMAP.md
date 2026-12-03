@@ -1,5 +1,9 @@
 # Milestone record
 
+## 0.8.0 · navigation et réception matérielle
+
+Les onglets s’activent au focus, les reprises disposent d’un mode cinéma et les favoris d’un halo issu de leur illustration. Le TCL accepte une couche UHD indépendante. Le rôle HOME attribué et la destination réellement lancée y divergent. Les essais de la RC933B et de l’assistance facultative sont consignés par méthode. Les essais de lecture réelle chez les diffuseurs et la cible de fluidité restent ouverts. [Résultats matériels](TCL_080_VALIDATION.md) · [Mesures](PERFORMANCE.md)
+
 ## 0.7.0 · intégration TCL et carte NBA Extra
 
 La version livre le pavé à confirmation explicite, les raccourcis locaux, la navigation animée, la rangée continue et la carte NBA Extra facultative. La mise à jour est installée sur le TCL. Le pavé a ouvert Molotov pour 2 et 21. Les essais suivants portent sur les directs soumis à abonnement, le choix du lanceur par défaut et la disponibilité d’un lien de reprise au début de l’émission. [Réception TCL](TCL_COMPATIBILITY.md) · [NBA Extra](BROADCASTER_INTEGRATION.md)

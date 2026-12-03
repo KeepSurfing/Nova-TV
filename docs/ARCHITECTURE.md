@@ -1,5 +1,11 @@
 # Architecture
 
+## Entrées actives en 0.8.0
+
+NovaHomeActivity pilote l’onglet courant et son focus. Gauche/Droite sélectionnent et affichent la page, Bas entre dans le contenu et Haut revient au menu. NovaStage déplace le contenu et son fond sous l’en-tête fixe. NovaHomePage conserve l’identité de la reprise, ajuste le défilement à la taille de toute la rangée et rend les contrôles masqués inaccessibles au focus. NovaGlow utilise un cache mémoire de 96 teintes, borné à la durée du processus. NovaLivePage conserve la page sous le pavé et actualise l’aperçu à chaque chiffre.
+
+NovaRemoteSetup interroge séparément RoleManager et la résolution du véritable intent HOME. NovaHomeRedirect exige le choix local et la liaison Android. Son filtre accepte une seule activité de Google TV et ne demande ni touches globales ni contenu des fenêtres. La sonde NovaSurfaceProbe appartient uniquement à l’instrumentation. [Contrôles matériels](TCL_080_VALIDATION.md)
+
 ## Entrées actives en 0.7.0
 
 NovaStage regroupe les Views de contenu dans un FrameLayout natif et conserve l’en-tête séparément. NovaHomeActivity pilote l’ordre des sections, désactive le focus sortant et libère la vue précédente à la fin ou à l’interruption de la transition. NovaHomePage utilise un HorizontalScrollView, une fenêtre de préchargement bornée, la clé de média sélectionnée et l’index de la première carte. Le quadrillage de conception 1 920 × 1 080 est converti en pixels de la fenêtre mesurée. Il n’existe pas de bitmap de page de cette taille.

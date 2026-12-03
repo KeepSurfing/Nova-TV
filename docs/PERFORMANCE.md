@@ -1,5 +1,24 @@
 # Performance
 
+## TCL 65C89L · version 0.8.0
+
+Sur le même téléviseur et avec la même liste de 20 paquets désactivés, chaque version a subi trois lancements à froid depuis un processus arrêté. La 0.7.0 a pris 726, 683 et 703 ms (médiane **703 ms**). La 0.8.0 avant la correction limitée à Home a pris 993, 921 et 936 ms (médiane **936 ms**). Trois séquences de trois ouvertures/fermetures du pavé donnent 46/163 trames tardives en 0.7.0 (**28,22 %**, p50 de 44 à 46 ms, p90 de 150 à 200 ms) et 21/186 en 0.8.0 (**11,29 %**, p50 de 34 à 36 ms, p90 de 61 à 65 ms). Le changement du numéro actualise seulement l’aperçu. Un instantané tuner identique ne reconstruit plus la page. L’échantillon historique mixte guide/pavé de la 0.7.0 était de 26/134. Sur l’APK livré après la correction Home, le parcours mixte guide, chaînes 2 et 21, retour de Molotov et affichage a donné 36/117 (30,77 %, p50 28 ms, p90 150 ms, p95 300 ms). Ce parcours diffère de la séquence dédiée au pavé. Le premier lancement immédiatement après l’installation du correctif a pris 1 620 ms. Cette mesure isolée dépasse 1,5 s.
+
+Trois passages par scénario, sortie 60 Hz. Les déplacements sont injectés depuis ADB. Les pourcentages utilisent le nombre total de trames tardives et le total des trois passages. Les percentiles sont les plages des mesures par passage. Le chiffre de retour externe compte uniquement les trames enregistrées pour NOVA.
+
+| Scénario en 0.8.0 | Tardives / total | Taux | p50 | p90 |
+| --- | ---: | ---: | ---: | ---: |
+| Changements d’onglet | 76/708 | 10,73 % | 32 ms | 61–150 ms |
+| Entrée et sortie du mode cinéma | 32/519 | 6,17 % | 32–34 ms | 34–42 ms |
+| Défilement des reprises avec changement de fond | 59/897 | 6,58 % | 27–34 ms | 27–48 ms |
+| Déplacement entre favoris et halos | 47/528 | 8,90 % | 27 ms | 27 ms |
+| Navigation dans la grille EPG | 0/60 | 0,00 % | 8 ms | 9–11 ms |
+| Retour explicite à NOVA après ouverture de Molotov | 6/6 | 100,00 % | 150 ms | 150 ms |
+
+La grille seule respecte l’objectif de moins de 5 % sur ces trois passages. Le mode cinéma et surtout les transitions d’onglets dépassent le budget. Les deux trames tardives de chaque retour externe décrivent la reprise de la fenêtre NOVA. Leur faible effectif ne permet pas une estimation du rendu continu chez le diffuseur. La PSS a varié de 217 818 à 276 632 Kio sur ces scénarios. Les trois derniers relevés après retour externe sont 276 496, 276 504 et 276 632 Kio. Les instantanés ne démontrent ni une fuite ni la stabilité à long terme.
+
+Les temps du système incluent le coût de création de page, les transitions, la composition et les autres activités du téléviseur. Les mesures ne permettent pas d’attribuer à elles seules la part de chaque cause. Les images du carrousel sont préchargées avec un budget borné. Les animations modifient translation, échelle et opacité. La sonde UHD statique est compilée uniquement dans les tests. [Validation et limites](TCL_080_VALIDATION.md)
+
 ## 0.7.0 · fichiers et mesures du TCL
 
 | APK | Octets | SHA-256 |
