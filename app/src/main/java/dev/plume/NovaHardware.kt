@@ -50,7 +50,7 @@ internal class NovaHardware(private val a:NovaHomeActivity) {
         add(t("Dernier fond / image décodée","Last backdrop / decoded image"),a.lastMediaGeometry?.let {it.size+" / "+it.source} ?: "—")
         add(t("Accueil Android","Android Home"),a.remote.defaultHome ?: "—")
         add(t("NOVA par défaut / rôle disponible","NOVA default / role available"),yes(a.remote.isHome)+" / "+yes(a.remote.roleAvailable))
-        add(t("Service d’accessibilité / filtre global NOVA","NOVA accessibility service / global filter"),t("Aucun / inactif","None / inactive"))
+        add(t("Service d’accessibilité / filtre global NOVA","NOVA accessibility service / global filter"),yes(NovaHomeRedirect.connected)+" / "+t("Inactif","Inactive"))
         add(t("Accès fournisseur TV","TV provider access"),yes(a.checkSelfPermission("android.permission.READ_TV_LISTINGS")==PackageManager.PERMISSION_GRANTED))
         add(t("Images / guide France / ESPN / historique","Artwork / French guide / ESPN / history"),
             listOf(a.prefs.getBoolean("publisher_art",false),a.live.french && a.prefs.getBoolean("tv_epg_network",false),a.nba.consent,a.history.enabled).joinToString(" / ",transform=::yes))

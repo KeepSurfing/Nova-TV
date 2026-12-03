@@ -12,8 +12,8 @@ import java.io.File
 
 /** Runs only against a debug APK. D-pad delivery and display captures go through Android itself. */
 class NovaHomeTest : Instrumentation() {
-    private var tcl=false
-    override fun onCreate(arguments: Bundle?) { super.onCreate(arguments);tcl=arguments?.getString("mode")=="tcl"; start() }
+    private var mode:String?=null
+    override fun onCreate(arguments: Bundle?) { super.onCreate(arguments);mode=arguments?.getString("mode"); start() }
     private fun installedDeviceCheck() {
         var problem:Throwable?=null
         val metrics=Bundle()
@@ -54,6 +54,30 @@ class NovaHomeTest : Instrumentation() {
             }
             runOnMainSync {a.go("tv",true);a.go("nba",true);a.go("apps",true);a.go("home",true)}
             waitPage("home")
+            runOnMainSync {a.ui.findViewWithTag<View>("nav:home").requestFocus()}
+            sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_RIGHT);waitPage("tv")
+            runOnMainSync {check(a.currentFocus?.tag=="nav:tv")}
+            sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+            runOnMainSync {check(a.currentFocus?.tag=="nav:tv")}
+            sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
+            runOnMainSync {check(a.currentFocus?.tag?.toString()?.startsWith("station:")==true)}
+            runOnMainSync {a.go("home",restore="nav:home")}
+            waitPage("home")
+            metrics.putString("tab_right_ok_down","passed")
+            if(a.homeItems().isNotEmpty()){
+                val item=a.homeItems().first()
+                runOnMainSync {check(a.ui.findViewWithTag<View>("card:"+item.stableKey).requestFocus())}
+                SystemClock.sleep(280)
+                runOnMainSync {
+                    check(a.ui.chrome.translationY < -a.ui.px(109))
+                    check(a.ui.findViewWithTag<View>("menu-hint").alpha==1f)
+                    metrics.putString("extra_first",(item.source==NovaProgram.Source.SHORTCUT).toString())
+                }
+                sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_UP)
+                SystemClock.sleep(300)
+                runOnMainSync {check(a.currentFocus?.tag=="nav:home" && a.ui.chrome.translationY==0f)}
+                metrics.putString("immersive_restore","passed")
+            }
             sendKeyDownUpSync(KeyEvent.KEYCODE_TV_NUMBER_ENTRY)
             waitPage("tv:pad")
             fun press(d:String)=runOnMainSync {check(a.ui.findViewWithTag<View>("digit:"+d).performClick())}
@@ -63,7 +87,7 @@ class NovaHomeTest : Instrumentation() {
             sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             waitPage("home")
             runOnMainSync {
-                check(a.hasWindowFocus())
+                check(a.currentFocus?.tag=="nav:home");check(a.hasWindowFocus())
                 for(action in listOf(KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP))
                     check(a.dispatchKeyEvent(KeyEvent(action,KeyEvent.KEYCODE_GUIDE)))
             }
@@ -89,7 +113,8 @@ class NovaHomeTest : Instrumentation() {
         finish(if(problem==null) Activity.RESULT_OK else Activity.RESULT_CANCELED,metrics)
     }
     override fun onStart() {
-        if(tcl){installedDeviceCheck();return}
+        if(mode=="uhd"){surfaceProbe();return}
+        if(mode=="tcl"){installedDeviceCheck();return}
         var a: NovaHomeActivity?=null
         var error: Throwable?=null
         try {

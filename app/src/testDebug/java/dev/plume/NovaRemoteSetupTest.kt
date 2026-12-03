@@ -56,7 +56,8 @@ class NovaRemoteSetupTest {
             shadowOf(manager).addAvailableRole(android.app.role.RoleManager.ROLE_HOME);assertTrue(remote.roleAvailable)
             remote.configureHome()
             assertEquals(manager.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME).action,shadowOf(a).nextStartedActivity.action)
-            shadowOf(manager).addHeldRole(android.app.role.RoleManager.ROLE_HOME);assertTrue(remote.isHome)
+            shadowOf(manager).addHeldRole(android.app.role.RoleManager.ROLE_HOME);assertTrue(remote.holdsHomeRole)
+            assertEquals(remote.defaultHome==a.packageName,remote.isHome)
         }finally{ctrl.pause().stop().destroy()}
     }
 }

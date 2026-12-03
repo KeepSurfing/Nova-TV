@@ -34,13 +34,14 @@ internal object NovaDesign {
 /** Fixed composition in reference units, fitted to the measured window. Never requests a panel mode. */
 internal class NovaStage(c: Context, val unit: Float, val motion: Boolean) : FrameLayout(c) {
     val body=FrameLayout(c).apply { clipChildren=false;clipToPadding=false }
+    val chrome=FrameLayout(c).apply { clipChildren=false; clipToPadding=false }
     var buildingHeader=false
     var retiring=false
     var canvasWidth=0;private set
     var canvasHeight=0;private set
-    init { super.addView(body,-1,LayoutParams(-1,-1)) }
+    init { super.addView(body,-1,LayoutParams(-1,-1));super.addView(chrome,-1,LayoutParams(-1,-1)) }
     override fun addView(child:View,index:Int,params:android.view.ViewGroup.LayoutParams) {
-        if(buildingHeader) super.addView(child,index,params) else body.addView(child,index,params)
+        if(buildingHeader) chrome.addView(child,index,params) else body.addView(child,index,params)
     }
     override fun setBackgroundColor(color:Int) { body.setBackgroundColor(color) }
     override fun onInterceptTouchEvent(ev:android.view.MotionEvent)=retiring || super.onInterceptTouchEvent(ev)
@@ -136,6 +137,8 @@ internal class NovaStage(c: Context, val unit: Float, val motion: Boolean) : Fra
             v.nextFocusLeftId = row.getOrElse(i-1) { v }.id
             v.nextFocusRightId = row.getOrElse(i+1) { v }.id
             v.nextFocusUpId = populated.getOrNull(r-1)?.let { it[i.coerceAtMost(it.lastIndex)].id } ?: v.id
+            if(r==1 && populated.first().any {it.isSelected && it.tag.toString().startsWith("nav:")})
+                v.nextFocusUpId=populated.first().first {it.isSelected}.id
             v.nextFocusDownId = populated.getOrNull(r+1)?.let { it[i.coerceAtMost(it.lastIndex)].id } ?: v.id
         }
     }

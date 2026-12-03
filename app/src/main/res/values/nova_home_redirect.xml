@@ -1,0 +1,4 @@
+<resources>
+    <string name="n_home_assist">NOVA Home assistance</string>
+    <string name="n_home_assist_description">Opens NOVA when the Google TV Home screen appears. Turn on the option in NOVA and allow the service here. It cannot read screens or capture keys.</string>
+</resources>

@@ -28,6 +28,11 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
         text(u,sub,24,79,229,1750,46,muted)
     }
     fun show() {
+        if(a.page=="tv:pad") {
+            u.setBackgroundColor(0xe5111921.toInt())
+            keypad();u.linkRows(rows);u.focus(a.focusKey,rows.first().first())
+            return
+        }
         u.setBackgroundColor(NovaDesign.obsidian)
         u.addView(View(a).apply {background=u.fade(0xff253a49.toInt(),0xff172331.toInt(),NovaDesign.obsidian)},FrameLayout.LayoutParams(-1,-1))
         rows+=novaHeader(a)
@@ -38,7 +43,6 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
             "tv:remote"->remote()
             "tv:status"->status()
             "tv:test"->destination()
-            "tv:pad"->keypad()
             else->catalogue(false)
         }
         u.linkRows(rows)

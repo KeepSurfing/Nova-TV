@@ -1,0 +1,4 @@
+<resources>
+    <string name="n_home_assist">Assistance Accueil NOVA</string>
+    <string name="n_home_assist_description">Ouvre NOVA quand l’écran d’accueil Google TV apparaît. Activez cette option dans NOVA puis autorisez le service ici. Il ne lit pas les écrans et ne capture pas les touches.</string>
+</resources>

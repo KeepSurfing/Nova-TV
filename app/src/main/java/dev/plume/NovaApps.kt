@@ -10,7 +10,7 @@ import android.net.Uri
 import java.util.Locale
 
 internal data class NovaApp(val pkg: String, val label: String, val icon: Drawable? = null, val component: ComponentName? = null,
-    val kind: AppArt = AppArt.NAME, val updated: Long = 0, val category: Int = -1)
+    val kind: AppArt = AppArt.NAME, val updated: Long = 0, val category: Int = -1,val halo:Int=NovaGlow.fallback(pkg))
 
 internal enum class AppArt { BANNER, LOGO, ICON, NAME }
 
@@ -34,8 +34,9 @@ internal fun installedTvApps(c: Context): List<NovaApp> = plumeLaunchers(c.packa
         val info = a.applicationInfo
         fun asset(id: Int) = if (id == 0) null else runCatching { pm.getDrawable(a.packageName,id,info) }.getOrNull()
         val art = resolveAppArt(a,::asset)
+        val updated=runCatching { pm.getPackageInfo(a.packageName,0).lastUpdateTime }.getOrDefault(0L)
         NovaApp(a.packageName, a.loadLabel(pm).toString(), art?.first, ComponentName(a.packageName,a.name), art?.second ?: AppArt.NAME,
-            runCatching { pm.getPackageInfo(a.packageName,0).lastUpdateTime }.getOrDefault(0L), info.category)
+            updated, info.category,runCatching {NovaGlow.banner(a.packageName,updated,art?.first)}.getOrDefault(NovaGlow.neutral))
     }
     .sortedBy { it.label.lowercase(Locale.ROOT) }
 

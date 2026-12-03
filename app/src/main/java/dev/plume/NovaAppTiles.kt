@@ -10,7 +10,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 
-internal fun appTile(a: NovaHomeActivity, app: NovaApp, w: Int, h: Int, dock: Boolean): FrameLayout {
+internal fun appTile(a: NovaHomeActivity, app: NovaApp, w: Int, h: Int, dock: Boolean,halo:FavoriteHalo?=null): FrameLayout {
     val u = a.ui
     val palette = when(app.pkg) {
         preferredPackages[0] -> intArrayOf(0xff612735.toInt(),0xff27151e.toInt(),0xff100e16.toInt())
@@ -42,6 +42,7 @@ internal fun appTile(a: NovaHomeActivity, app: NovaApp, w: Int, h: Int, dock: Bo
         val custom=u.art(14).apply { scaleType=ImageView.ScaleType.FIT_CENTER }
         a.art.load("picked:"+source,app.pkg,false,u.px(w)) { bitmap ->
             if(bitmap!=null && a.ui===u) {
+                if(halo!=null) halo.tint=NovaGlow.custom("picked:"+source,bitmap)
                 custom.setBackgroundColor(Color.rgb(18,23,31)); custom.setImageBitmap(bitmap)
                 u.place(box,custom,0,0,w,h)
             }
@@ -49,6 +50,10 @@ internal fun appTile(a: NovaHomeActivity, app: NovaApp, w: Int, h: Int, dock: Bo
     }
     val key=(if(dock) "dock:" else "app:")+app.pkg
     u.interactive(box,key,14) { a.launchApp(app.pkg) }
+    if(halo!=null){
+        val border=box.onFocusChangeListener
+        box.setOnFocusChangeListener {v,on->border.onFocusChange(v,on);halo.light(on)}
+    }
     box.setOnLongClickListener {
         val pins=a.favoriteApps().map { it.pkg }
         val hidden=a.prefs.getStringSet("apps_hidden",emptySet()).orEmpty()

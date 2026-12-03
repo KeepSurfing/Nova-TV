@@ -77,12 +77,68 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
     private val gap=if(count>4) 20 else 28
     private val width=carouselCardWidth(1920-2*left,count,gap,items.size)
     private lateinit var rail: HorizontalScrollView
+    private lateinit var strip:FrameLayout
+    private lateinit var span:FrameLayout
+    private val hint=u.label("⌃",38,NovaDesign.pearl).apply {
+        gravity=Gravity.CENTER;tag="menu-hint"
+        importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+    private val shade=View(a).apply {background=u.fade(0xa0111921.toInt(),0x00111921)}
+    var immersive=false
+        private set
+    private fun cinema(on:Boolean) {
+        if(immersive==on || !::rail.isInitialized)return
+        immersive=on
+        val scale=if(on)1.18f else 1f
+        val total=items.size*(width+gap)-gap
+        span.minimumWidth=u.px((total*scale).toInt()+40)
+        if(!on) {
+            val index=items.indexOfFirst {it.stableKey==a.selected?.stableKey}
+            if(index>=0)loadWindow(index)
+        }
+        val chrome=u.chrome
+        chrome.descendantFocusability=if(on) android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS else android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS
+        chrome.importantForAccessibility=if(on) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        val off=if(on)-u.px(140).toFloat()-u.insetY else 0f
+        fun move(v:View,y:Float,s:Float=1f,alpha:Float=1f){
+            v.animate().cancel()
+            if(u.motion) v.animate().translationY(y).scaleX(s).scaleY(s).alpha(alpha).setDuration(180).setInterpolator(NovaDesign.ease).start()
+            else {v.translationY=y;v.scaleX=s;v.scaleY=s;v.alpha=alpha}
+        }
+        // The header frame fills the window. Its controls occupy the first 110 design units.
+        move(chrome,off);move(strip,0f,scale)
+        move(shade,0f,alpha=if(on)1f else 0f);move(hint,0f,alpha=if(on)1f else 0f)
+        fun shiftY(v:View,units:Int){
+            val y=if(on)u.px(units).toFloat() else 0f
+            if(u.motion) v.animate().translationY(y).setInterpolator(NovaDesign.ease).setDuration(180).start() else v.translationY=y
+        }
+        for(v in listOf(eyebrow,title,metadata,summary)+actions) shiftY(v,-62)
+        shiftY(rowLabel,-64);shiftY(rail,-64)
+        val shift=if(on)u.px((width*9/16*.18f).toInt()-64).toFloat() else 0f
+        for(v in dockLabels+dock) {
+            if(u.motion) v.animate().translationY(shift).setDuration(180).start() else v.translationY=shift
+        }
+    }
+    private lateinit var rowLabel:View
+    private val dockLabels=mutableListOf<View>()
+    fun restoreMenu() {
+        cinema(false)
+        u.findViewWithTag<View>("nav:home")?.requestFocus()
+    }
     private fun loadWindow(index:Int) {
-        first=when { index<first -> index; index>=first+count -> index-count+1; else -> first }.coerceIn(0,(cards.size-count).coerceAtLeast(0))
+        val scale=if(immersive)1.18f else 1f
+        val usable=1920-2*left
+        val slots=if(immersive)((usable/scale+gap)/(width+gap)).toInt().coerceIn(1,count) else count
+        first=when { index<first -> index; index>=first+slots -> index-slots+1; else -> first }.coerceIn(0,(cards.size-slots).coerceAtLeast(0))
         a.carouselFirst=first
-        val last=(items.size*(width+gap)-gap-(1920-2*left)).coerceAtLeast(0)
-        val x=u.px(if(first>0 && first==items.size-count) last else minOf(first*(width+gap),last))
-        if(rail.width==0) rail.post { rail.scrollTo(x,0) } else if(u.motion) rail.smoothScrollTo(x,0) else rail.scrollTo(x,0)
+        val last=((items.size*(width+gap)-gap)*scale-usable).toInt().coerceAtLeast(0)
+        val x=u.px(if(first>0 && first==items.size-slots) last else minOf((first*(width+gap)*scale).toInt(),last))
+        if(rail.width==0) rail.post { rail.scrollTo(x,0) } else {
+            val leftEdge=u.px((index*(width+gap)*scale).toInt())
+            val rightEdge=leftEdge+u.px((width*scale).toInt())
+            if(!u.motion || leftEdge<rail.scrollX || rightEdge>rail.scrollX+rail.width) rail.scrollTo(x,0)
+            else rail.smoothScrollTo(x,0)
+        }
         val range=(first-1).coerceAtLeast(0)..(first+count).coerceAtMost(cards.lastIndex)
         if(!a.demo && behavior!="wall"){
             val heroWidth=maxOf(a.window.decorView.width,u.px(1920))
@@ -124,7 +180,8 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         a.selected=items.firstOrNull {it.stableKey==a.selected?.stableKey} ?: items.firstOrNull()
         if (a.selected != null) {
             actions += more
-            u.place(u,u.label(t(R.string.n_continue),34,NovaDesign.pearl,"sans-serif-medium"),left,512,1200,49)
+            rowLabel=u.label(t(R.string.n_continue),34,NovaDesign.pearl,"sans-serif-medium")
+            u.place(u,rowLabel,left,512,1200,49)
             rail=object:HorizontalScrollView(a) {
                 override fun dispatchDraw(canvas:android.graphics.Canvas) {
                     val save=canvas.save()
@@ -133,11 +190,16 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
                     canvas.restoreToCount(save)
                 }
             }.apply { isHorizontalScrollBarEnabled=false; isFocusable=false; overScrollMode=View.OVER_SCROLL_NEVER }
-            val strip=u.frame()
+            strip=u.frame()
+            strip.pivotX=u.px(20).toFloat();strip.pivotY=u.px(18).toFloat()
+            span=u.frame()
             val total=items.size*(width+gap)-gap+40
             strip.minimumWidth=u.px(total)
-            rail.addView(strip,FrameLayout.LayoutParams(u.px(total),u.px(width*9/16+36)))
-            u.place(u,rail,left-20,542,1920-2*left+40,width*9/16+36)
+            span.addView(strip,FrameLayout.LayoutParams(u.px(total),u.px(width*9/16+36)))
+            rail.addView(span,FrameLayout.LayoutParams(-2,-1))
+            u.place(u,rail,left-20,542,1920-2*left+40,(width*9/16*1.18f).toInt()+40)
+            shade.alpha=0f;hint.alpha=0f
+            u.place(u,shade,0,0,1920,128);u.place(u,hint,908,7,104,68)
             for ((i,p) in items.withIndex()) {
                 val card=card(p,width,i)
                 u.place(strip,card,20+i*(width+gap),18,width,width*9/16)
@@ -163,12 +225,15 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
             play.text=t(R.string.n_apps); play.setCompoundDrawables(null,null,null,null)
         }
         val top = if (cards.isEmpty()) 552 else 560+width*9/16+12
-        u.place(u,u.label(t(R.string.n_favorites),28,NovaDesign.pearl,"sans-serif-medium"),left,top,1100,39)
+        val favoritesTitle=u.label(t(R.string.n_favorites),28,NovaDesign.pearl,"sans-serif-medium")
+        dockLabels+=favoritesTitle;u.place(u,favoritesTitle,left,top,1100,39)
         var x=left
         val favorites=a.favoriteApps()
         val appWidth=minOf(190,(1920-2*left-270-19*favorites.size)/favorites.size.coerceAtLeast(1))
         for (app in favorites) {
-            val tile = appTile(a,app,appWidth,appWidth*9/16,true)
+            val halo=FavoriteHalo(u,app.halo).apply {tag="halo:"+app.pkg};dockLabels+=halo
+            u.place(u,halo,x-30,top+27,appWidth+60,appWidth*9/16+48)
+            val tile = appTile(a,app,appWidth,appWidth*9/16,true,halo)
             u.place(u,tile,x,top+51,appWidth,appWidth*9/16); dock += tile; x+=appWidth+19
         }
         val all = u.button(t(R.string.n_all),"all",icon=R.drawable.ic_apps) { a.go("apps") }
@@ -180,7 +245,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
             cards.firstOrNull { it.tag == "card:"+a.selected?.stableKey } ?: play else play
         (nav+actions+dock).forEach { v->
             val original=v.onFocusChangeListener
-            v.setOnFocusChangeListener { view,on->original?.onFocusChange(view,on); if(on) focusBackground(view.tag as? String) }
+            v.setOnFocusChangeListener { view,on->original?.onFocusChange(view,on); if(on) {cinema(false);focusBackground(view.tag as? String)} }
         }
         u.focus(a.focusKey, fallback)
         focusBackground(u.findFocus()?.tag as? String)
@@ -227,7 +292,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         }
         box.contentDescription = listOf(p.title,a.platform(p),a.meta(p)).filter(String::isNotBlank).joinToString(", ")
         u.interactive(box,"card:"+p.stableKey,NovaDesign.cardRadius,{ if(cards.size==items.size) {
-            loadWindow(index)
+            cinema(true);loadWindow(index)
             dock.getOrNull(index.coerceAtMost(dock.lastIndex))?.nextFocusUpId=box.id
             play.nextFocusDownId=box.id; more.nextFocusDownId=box.id
         }
@@ -268,7 +333,7 @@ internal fun novaHeader(a: NovaHomeActivity): List<View> {
         val b=u.label(a.getString(res),26,if(active) NovaDesign.pearl else NovaDesign.muted,if(active) "sans-serif-medium" else "sans-serif").apply {
             gravity=Gravity.CENTER;isSelected=active
         }
-        u.interactive(b,"nav:"+key,32,lift=false) { a.go(key,fromTab=true) }
+        u.interactive(b,"nav:"+key,32,lift=false) { if(a.page!=key || a.currentFocus?.tag!="nav:"+key) a.go(key,fromTab=true,restore=if(a.page!=key)"nav:"+key else null) }
         u.place(pill,b,x-320+13,11,w,59);nav+=b;x+=w+8
     }
     val state=listOfNotNull(if(a.demo) a.getString(R.string.n_demo) else null,if(a.feed.status==ListingStatus.OFFLINE || !a.demo && a.offline) a.getString(R.string.n_offline) else null).joinToString("  ·  ")

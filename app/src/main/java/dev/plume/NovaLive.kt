@@ -400,7 +400,13 @@ internal class NovaLive(val a:NovaHomeActivity) {
             main.post { if(ver==token && !a.isDestroyed && !s.isCanceled) {tuner=snap;tunerShows=snap.shows.groupBy { it.channel };if(a.page.startsWith("tv") && pending.isEmpty()) a.draw()} }
         }
     }
-    fun start(){main.removeCallbacks(minute);main.postDelayed(minute,60000-System.currentTimeMillis()%60000);if(!a.demo) {refreshTuner();if(guideJob?.isDone!=false) {if(!loadedGuide) loadGuide(null,false) else maybeGuide()}}}
+    private var lastTunerRequest=0L
+    fun start(){main.removeCallbacks(minute);main.postDelayed(minute,60000-System.currentTimeMillis()%60000);if(!a.demo) {
+        val stamp=android.os.SystemClock.elapsedRealtime()
+        if(a.page!="tv:pad" || lastTunerRequest==0L || stamp-lastTunerRequest>=60000L){
+            lastTunerRequest=stamp;refreshTuner()
+        }
+        if(guideJob?.isDone!=false) {if(!loadedGuide) loadGuide(null,false) else maybeGuide()}}}
     fun pause(){main.removeCallbacks(minute);token++;generation++;signal?.cancel();guideJob?.cancel(true);tunerJob?.cancel(true);held.clear();cancelNumber();recording=false;events.clear()}
     fun close(){pause();worker.shutdownNow();main.removeCallbacksAndMessages(null)}
     fun stopDownload(){generation++;guideJob?.cancel(true)}

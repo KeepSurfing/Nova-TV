@@ -14,6 +14,14 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.8.0
+
+- Move left or right across the top menu to open a section.
+- Focus a Continue Watching card to expand the row. Press Up to restore the Home tab.
+- See the color of a favorite app around its focused banner.
+- Open the channel keypad over the current page. Press Back to return to the previous selection.
+- Check the Home role and the actual Home destination separately in remote settings.
+
 ## 0.7.0
 
 - Open the channel keypad with a supported number-entry key.

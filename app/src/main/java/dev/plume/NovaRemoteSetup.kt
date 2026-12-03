@@ -13,7 +13,10 @@ internal class NovaRemoteSetup(private val a:NovaHomeActivity) {
     private fun roles()=if(Build.VERSION.SDK_INT>=29) a.getSystemService(RoleManager::class.java) else null
     val roleAvailable get()=Build.VERSION.SDK_INT>=29 && roles()?.isRoleAvailable(RoleManager.ROLE_HOME)==true
     val defaultHome get()=a.packageManager.resolveActivity(homeIntent,PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-    val isHome get()=defaultHome==a.packageName || (Build.VERSION.SDK_INT>=29 && roleAvailable && roles()?.isRoleHeld(RoleManager.ROLE_HOME)==true)
+    val holdsHomeRole get()=Build.VERSION.SDK_INT>=29 && roleAvailable && roles()?.isRoleHeld(RoleManager.ROLE_HOME)==true
+    val isHome get()=defaultHome==a.packageName
+    val candidates get()=a.packageManager.queryIntentActivities(homeIntent,PackageManager.MATCH_DEFAULT_ONLY).map {it.activityInfo.packageName}
+    val stockAvailable get()="com.google.android.apps.tv.launcherx" in candidates
     fun systemHome() {
         if(!a.launch(Intent(Settings.ACTION_HOME_SETTINGS)) && !a.launch(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)))
             if(!a.launch(Intent(Settings.ACTION_SETTINGS))) a.message(R.string.n_unavailable)
@@ -85,12 +88,16 @@ internal class NovaRemoteSetup(private val a:NovaHomeActivity) {
         else -> null
     }
     fun key(e:KeyEvent):Boolean {
-        if(a.live.recording || !safeKey(e.keyCode) || e.isPrintingKey || a.currentFocus is android.widget.EditText) return false
+        val remote=e.device
+        val physical=e.scanCode==240 && e.keyCode==KeyEvent.KEYCODE_UNKNOWN &&
+            remote?.vendorId==0x0417 && remote.productId==0x0304 && remote.name.contains("RC933B",true)
+        if(a.live.recording || (!physical && !safeKey(e.keyCode)) || e.isPrintingKey || a.currentFocus is android.widget.EditText) return false
         val id=Remap.id(e);val press=e.deviceId to id
+        val mappedKey=if(physical) KeyEvent.KEYCODE_TV_NUMBER_ENTRY else e.keyCode
         if(e.action==KeyEvent.ACTION_DOWN){
             if(press==held) return true
             val learnHere=learning && a.page in setOf("settings:youtube","settings:shortcuts")
-            if(held!=null || e.isCanceled || e.repeatCount!=0 || (!learnHere && action(id,e.keyCode) in listOf(null,"native"))) return false
+            if(held!=null || e.isCanceled || e.repeatCount!=0 || (!learnHere && action(id,mappedKey) in listOf(null,"native"))) return false
             held=press;captured=learnHere;return true
         }
         if(e.action!=KeyEvent.ACTION_UP || press!=held) return false
@@ -104,7 +111,7 @@ internal class NovaRemoteSetup(private val a:NovaHomeActivity) {
                 a.words("Associer à YouTube dans NOVA","Assign to YouTube inside NOVA") to {
                     a.prefs.edit().putString("youtube_key",id).remove(prefix+id).apply();a.draw()
                 }, a.getString(R.string.n_close) to {a.draw()}))
-        } else action(id,e.keyCode)?.let(::perform)
+        } else action(id,mappedKey)?.let(::perform)
         return true
     }
 }

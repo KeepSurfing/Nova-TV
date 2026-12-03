@@ -57,9 +57,68 @@ class NovaHomeActivity : Activity() {
     internal var libraryQuery = ""
     private var artPackage: String? = null
     internal fun words(fr: String,en: String) = if (resources.configuration.locales[0].language == "fr") fr else en
-    internal fun canResume(p: NovaProgram) = safeResume(p.pkg,p.resume)?.resolveActivity(packageManager) != null
+    private val destinations=android.util.LruCache<Pair<String,String>,Boolean>(40)
+    internal fun canResume(p:NovaProgram):Boolean {
+        val uri=p.resume ?: return false
+        val key=p.pkg to uri
+        return destinations.get(key) ?: (safeResume(p.pkg,uri)?.resolveActivity(packageManager)!=null).also {destinations.put(key,it)}
+    }
     private var keypadReturn="tv"
-    internal fun closeKeypad(){go(keypadReturn)}
+    private var keypadFocus:String?=null
+    private var underPad:NovaStage?=null
+    private val pageFocus=mutableMapOf<String,String>()
+    private var parkedHome:NovaHomePage?=null
+    private var parkedFeed:NovaFeed?=null
+    private var parkedApps:List<NovaApp>?=null
+    private fun releasePadBackground(){
+        parkedHome?.dispose(false);parkedHome=null;parkedFeed=null;parkedApps=null;underPad=null
+    }
+    internal fun closeKeypad(){
+        val origin=underPad
+        if(parkedHome!=null && origin!=null && origin.width==host.width && parkedFeed===feed && parkedApps===apps){
+            live.pause();remote.reset();host.removeView(ui)
+            ui=origin;page="home";homePage=parkedHome
+            parkedHome=null;parkedFeed=null;parkedApps=null;underPad=null
+            ui.retiring=false;ui.descendantFocusability=android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS
+            ui.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            focusKey=keypadFocus
+            ui.focus(focusKey,ui.findViewWithTag<View>("hero"))
+        }else go(keypadReturn,restore=keypadFocus)
+    }
+    private fun headerKey(event:KeyEvent):Boolean {
+        val tag=focusedKey() ?: return false
+        if(tag.startsWith("card:") && page=="home" && event.keyCode==KeyEvent.KEYCODE_DPAD_UP){
+            if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0) homePage?.restoreMenu()
+            return true
+        }
+        if(!tag.startsWith("nav:"))return false
+        val current=tag.removePrefix("nav:")
+        val index=novaSections.indexOf(current)
+        if(index<0)return false
+        when(event.keyCode){
+            KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT->{
+                if(event.action==KeyEvent.ACTION_DOWN){
+                    val offset=if(event.keyCode==KeyEvent.KEYCODE_DPAD_LEFT)-1 else 1
+                    novaSections.getOrNull(index+offset)?.let {go(it,true,restore="nav:"+it)}
+                }
+            }
+            KeyEvent.KEYCODE_ENTER,KeyEvent.KEYCODE_DPAD_CENTER->{
+                if(current!=page)return false
+            }
+            KeyEvent.KEYCODE_DPAD_DOWN->{
+                if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0){
+                    val saved=if(page=="tv") "station:"+live.selected else pageFocus[page]
+                    val target=saved?.let {ui.findViewWithTag<View>(it)}?.takeIf {it.isShown && it.isFocusable}
+                    if(target==null || !target.requestFocus()){
+                        val next=currentFocus?.nextFocusDownId ?: View.NO_ID
+                        ui.findViewById<View>(next)?.requestFocus()
+                    }
+                }
+            }
+            else->return false
+        }
+        return true
+    }
     internal var carouselFirst=0
     internal val extra by lazy {NovaExtra(this)}
     internal fun homeItems(items:List<NovaProgram> = feed.items):List<NovaProgram> =
@@ -102,7 +161,7 @@ class NovaHomeActivity : Activity() {
     private fun focusedKey() = if (::ui.isInitialized) ui.findFocus()?.tag as? String else null
     private val refresh = Runnable { read() }
     private val observer = object : ContentObserver(main) { override fun onChange(selfChange: Boolean) = schedule() }
-    private val packages = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { packagesDirty=true
+    private val packages = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { packagesDirty=true;destinations.evictAll()
         if(i.action==Intent.ACTION_PACKAGE_REMOVED && !i.getBooleanExtra(Intent.EXTRA_REPLACING,false)) {
             i.data?.schemeSpecificPart?.let(history::uninstall)
             comparison.clear()
@@ -119,6 +178,7 @@ class NovaHomeActivity : Activity() {
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         page = state?.getString("page") ?: if (intent.action == Intent.ACTION_ALL_APPS) "apps" else "home"
         keypadReturn=state?.getString("pad_return") ?: "tv"
+        keypadFocus=state?.getString("pad_focus")
         carouselFirst=state?.getInt("carousel_first") ?: 0
         selectedSeries=state?.getString("series"); selectedKey = state?.getString("selected"); focusKey = state?.getString("focus"); homeKey = state?.getString("home")
         artPackage = state?.getString("artPackage")
@@ -151,7 +211,7 @@ class NovaHomeActivity : Activity() {
         super.onNewIntent(value); setIntent(value)
         if (scenarioFrom(value)) resetSource()
         dialog?.dismiss()
-        go(if (value.action == Intent.ACTION_ALL_APPS) "apps" else "home")
+        go(if (value.action == Intent.ACTION_ALL_APPS) "apps" else "home",restore=if(value.hasCategory(Intent.CATEGORY_HOME)) "nav:home" else null)
         if (active) read()
     }
     override fun onResume() {
@@ -261,14 +321,14 @@ class NovaHomeActivity : Activity() {
     override fun onPause() {
         extra.pause();retirePage?.invoke();hardware.stop();remote.reset(); live.recording=false;live.events.clear()
         active = false; nbaView?.cancelPress();live.pause(); probeSignal?.cancel(); main.removeCallbacks(lateRefresh); nba.stop(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
-        interruptedArtwork=art.cancelPending()
+        destinations.evictAll();interruptedArtwork=art.cancelPending()
         contentResolver.unregisterContentObserver(observer); unregisterReceiver(packages)
         connectivity.unregisterNetworkCallback(networkCallback)
         super.onPause()
     }
-    override fun onDestroy() { dialog?.dismiss(); main.removeCallbacksAndMessages(null); extra.close();nba.close(); live.close(); art.close(); io.shutdownNow(); super.onDestroy() }
+    override fun onDestroy() { releasePadBackground();dialog?.dismiss(); main.removeCallbacksAndMessages(null); extra.close();nba.close(); live.close(); art.close(); io.shutdownNow(); super.onDestroy() }
     override fun onSaveInstanceState(out: Bundle) {
-        out.putString("pad_return",keypadReturn)
+        out.putString("pad_return",keypadReturn);out.putString("pad_focus",keypadFocus)
         out.putInt("carousel_first",carouselFirst)
         out.putString("series",selected?.let { p -> p.seriesId?.let { p.pkg+"/"+it } }); out.putString("artPackage",artPackage); out.putString("nbaDay",nba.day.toString()); out.putString("nbaFilter",nba.filter)
         out.putBoolean("catalogue_return",hasCatalogueReturn);out.putInt("catalogue_group",catalogueGroup);out.putString("catalogue_channel",catalogueChannel);out.putBoolean("tv_external",returnToFirstChannel)
@@ -277,8 +337,15 @@ class NovaHomeActivity : Activity() {
         super.onSaveInstanceState(out); out.putString("page",page); out.putString("selected",selected?.stableKey ?: selectedKey)
         out.putString("focus",focusedKey() ?: focusKey); out.putString("home",homeKey)
     }
-    internal fun go(next: String, fromTab:Boolean=false) {
-        if(next=="tv:pad" && page!=next) keypadReturn=page
+    internal fun go(next: String, fromTab:Boolean=false,restore:String?=null) {
+        val origin=focusedKey()
+        if(origin!=null && !origin.startsWith("nav:") && page in novaSections) pageFocus[page]=origin
+        if(next=="tv:pad" && page!=next) {
+            retirePage?.invoke()
+            keypadReturn=page;keypadFocus=origin
+            underPad=if(::ui.isInitialized) ui else null
+            parkedHome=homePage;parkedFeed=feed;parkedApps=apps
+        } else if(next!="tv:pad") releasePadBackground()
         if(page!=next) remote.reset()
         if(page=="diag:hardware" && page!=next) hardware.stop()
         if(!next.startsWith("tv")) hasCatalogueReturn=false
@@ -298,27 +365,38 @@ class NovaHomeActivity : Activity() {
             else {live.group=catalogueGroup;live.selected=catalogueChannel}
         }
         previousSection=novaSection(page).takeIf {it!=novaSection(next)}
-        page = next; if (next == "nba" && active) nba.enter(); focusKey = if (next == "home") homeKey else null
+        page = next; if (next == "nba" && active) nba.enter(); focusKey = restore ?: if (next == "home") homeKey else null
         draw(false)
     }
+    private var refreshAfterSwipe=false
     internal fun draw(remember: Boolean = true) {
+        if(remember && retirePage!=null){refreshAfterSwipe=true;return}
+        refreshAfterSwipe=false
         if (host.width <= 0 || host.height <= 0 || isDestroyed) return
         if (remember && dialog == null) focusKey = focusedKey() ?: focusKey
         val unit = minOf(host.width/1920f,host.height/1080f)
+        val interruptedOffset=if(retirePage!=null && ::ui.isInitialized) ui.body.translationX else 0f
         retirePage?.invoke()
         val previous=previousSection
         val old=if(::ui.isInitialized) ui else null
-        val animate=previous!=null && old!=null && old.motion && android.animation.ValueAnimator.areAnimatorsEnabled()
+        val animate=previous!=null && page!="tv:pad" && old!=null && !old.retiring && old.motion && android.animation.ValueAnimator.areAnimatorsEnabled()
         val oldHome=homePage
-        if(!animate) oldHome?.dispose()
+        if(!animate && oldHome!==parkedHome) oldHome?.dispose()
         homePage=null;nbaView?.cancelPress();nbaView=null
         previousCanvas=lastCanvas
         ui = NovaStage(this,unit,android.animation.ValueAnimator.areAnimatorsEnabled() && !prefs.getBoolean("reduced",false) && prefs.getString("quality","auto") != "performance")
         if(animate && old!=null) {
+            for(i in host.childCount-1 downTo 0) if(host.getChildAt(i)!==old) host.removeViewAt(i)
             old.retiring=true; old.descendantFocusability=android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
             old.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             for(i in 1 until old.childCount) old.getChildAt(i).visibility=View.INVISIBLE
-        } else host.removeAllViews()
+        } else {
+            for(i in host.childCount-1 downTo 0) if(host.getChildAt(i)!==underPad) host.removeViewAt(i)
+            underPad?.apply {
+                retiring=true;descendantFocusability=android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            }
+        }
         if(page=="home") {
             ui.insetX=(host.width-ui.px(1920))/2; ui.insetY=(host.height-ui.px(1080))/2
             host.addView(ui,FrameLayout.LayoutParams(-1,-1))
@@ -343,9 +421,16 @@ class NovaHomeActivity : Activity() {
                 Unit
             }
             retirePage=cleanup
-            current.body.translationX=distance*.08f;current.body.alpha=0f
-            old.body.animate().translationX(-distance*.04f).alpha(0f).setDuration(230).setInterpolator(NovaDesign.ease).start()
-            current.body.animate().translationX(0f).alpha(1f).setDuration(250).setInterpolator(NovaDesign.ease).withEndAction {if(ui===current) retirePage?.invoke()}.start()
+            val offset=if(interruptedOffset*sign<0f) interruptedOffset else 0f
+            old.body.translationX=offset
+            current.body.translationX=distance+offset;current.body.alpha=.94f
+            old.body.animate().translationX(-distance.toFloat()).alpha(.94f).setDuration(250).setInterpolator(NovaDesign.ease).start()
+            current.body.animate().translationX(0f).alpha(1f).setDuration(250).setInterpolator(NovaDesign.ease).withEndAction {
+                if(ui===current){
+                    retirePage?.invoke()
+                    if(refreshAfterSwipe && active) draw()
+                }
+            }.start()
         }
         live.restoreBanner()
     }
@@ -502,18 +587,18 @@ class NovaHomeActivity : Activity() {
     internal fun privacyChanged() {
         previewArt=null
         if(prefs.getBoolean("private",false)) { history.clear();comparison.clear();lastProviderSuccess=0 }
-        art.clear();if(!online) art.clearPersistent(); netflixPreviewResult="—";lastPlayback=null;backdropInfo=null;lastMediaGeometry=null;lastMediaOriginal=null;lastBackdropKey=null;observe(); loaded=false; selected=null; selectedKey=null; selectedSeries=null; feed=NovaFeed(emptyList()); draw(); read()
+        destinations.evictAll();art.clear();if(!online) art.clearPersistent(); netflixPreviewResult="—";lastPlayback=null;backdropInfo=null;lastMediaGeometry=null;lastMediaOriginal=null;lastBackdropKey=null;observe(); loaded=false; selected=null; selectedKey=null; selectedSeries=null; feed=NovaFeed(emptyList()); draw(); read()
     }
     override fun onRequestPermissionsResult(code: Int,permissions: Array<out String>,results: IntArray) {
         super.onRequestPermissionsResult(code,permissions,results); read()
     }
     override fun dispatchKeyEvent(event:KeyEvent):Boolean {
-        if(active && ::ui.isInitialized && dialog==null && (remote.key(event) || live.key(event))) return true
+        if(active && ::ui.isInitialized && dialog==null && (headerKey(event) || remote.key(event) || live.key(event))) return true
         return super.dispatchKeyEvent(event)
     }
     @Deprecated("Remote Back")
     override fun onBackPressed() {
-        if(page=="tv:pad") closeKeypad() else if(page in setOf("settings:homebutton","settings:youtube","settings:shortcuts")) go("tv:remote") else if(page.startsWith("settings:")) go("settings") else if(page=="tv:test") go("tv:status") else if(page in setOf("tv:guide","tv:manage")) go("tv") else if(page in setOf("tv:status","tv:remote","tv:settings")) go("settings") else if(page.startsWith("diag:")) go("settings") else if (page != "home") go("home") else if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+        if(page=="home" && homePage?.immersive==true) homePage?.restoreMenu() else if(page=="tv:pad") closeKeypad() else if(page in setOf("settings:homebutton","settings:youtube","settings:shortcuts")) go("tv:remote") else if(page.startsWith("settings:")) go("settings") else if(page=="tv:test") go("tv:status") else if(page in setOf("tv:guide","tv:manage")) go("tv") else if(page in setOf("tv:status","tv:remote","tv:settings")) go("settings") else if(page.startsWith("diag:")) go("settings") else if (page != "home") go("home") else if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             ui.findViewWithTag<View>("hero")?.requestFocus() ?: ui.findViewWithTag<View>("all")?.requestFocus()
         } else super.onBackPressed()
     }

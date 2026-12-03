@@ -125,7 +125,7 @@ class NovaViewTest {
             val a=screen.get()
             val end=System.nanoTime()+TimeUnit.SECONDS.toNanos(10)
             while((!a.loaded || a.ui.width==0) && System.nanoTime()<end) { shadowOf(Looper.getMainLooper()).idle();Thread.sleep(10) }
-            fun clocks()=(0 until a.ui.childCount).map { a.ui.getChildAt(it) }.filterIsInstance<android.widget.TextClock>()
+            fun clocks()=(0 until a.ui.chrome.childCount).map { a.ui.chrome.getChildAt(it) }.filterIsInstance<android.widget.TextClock>()
             val date=clocks().single { it.format24Hour.toString().contains("EEEE") }
             date.timeZone="Europe/Paris"
             assertEquals("dimanche 23 août",date.text.toString())
@@ -325,7 +325,7 @@ class NovaViewTest {
                 val beyond=edge.focusSearch(View.FOCUS_RIGHT)
                 assertEquals("card:"+many[n].stableKey,beyond.tag)
                 assertTrue(beyond.requestFocus()); waitHero()
-                val rail=beyond.parent.parent as android.widget.HorizontalScrollView
+                val rail=generateSequence(beyond.parent) {it.parent}.filterIsInstance<android.widget.HorizontalScrollView>().first()
                 assertTrue("The selected card must enter the viewport",rail.scrollX>0)
                 val favorite=beyond.focusSearch(View.FOCUS_DOWN); assertTrue(favorite.requestFocus())
                 assertEquals(beyond,favorite.focusSearch(View.FOCUS_UP))

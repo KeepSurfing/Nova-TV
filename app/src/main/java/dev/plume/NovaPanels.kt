@@ -149,11 +149,35 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
         val r=a.remote
         line(a.words("Android choisit l’accueil ouvert par la touche Home. Sélectionnez NOVA dans le dialogue système si le téléviseur le permet.",
             "Android routes Home. Select NOVA in the system chooser if your TV supports it."))
+        fun flag(value:Boolean)=if(value)a.words("Oui","Yes") else a.words("Non","No")
+        val assist=prefs.getBoolean(NovaHomeRedirect.ACTIVE,false)
+        val status=when {
+            r.isHome->a.words("Accueil Android natif","Native Android Home")
+            assist && NovaHomeRedirect.connected->a.words("Redirection facultative active","Optional Home redirection active")
+            r.holdsHomeRole->a.words("Rôle attribué, ouverture dirigée ailleurs","Role held, Home opens elsewhere")
+            else->a.words("Configuration incomplète","Configuration incomplete")
+        }
+        line(status)
+        line(a.words("Candidat HOME","HOME eligible")+"   "+flag(a.packageName in r.candidates)+"     ·     "+a.words("Titulaire du rôle HOME","Holds HOME role")+"   "+flag(r.holdsHomeRole))
+        line(a.words("Récupération Google TV","Google TV recovery")+"   "+flag(r.stockAvailable)+"     ·     "+a.words("Service autorisé","Service connected")+"   "+flag(NovaHomeRedirect.connected))
+        line(a.words("Touche physique, démarrage et veille : à vérifier sur le téléviseur","Physical Home, boot and wake: verify on the TV"))
         line(a.words("Accueil par défaut","Default Home")+"   "+(if(r.isHome) "NOVA TV" else r.defaultHome ?: "—"))
         row("home:configure",a.words("Choisir NOVA comme accueil","Choose NOVA as Home"),
             if(r.roleAvailable) a.words("Rôle Android","Android role") else a.words("Réglages Android","Android settings")){r.configureHome()}
+        row("home:assist",t(R.string.n_home_assist),flag(assist)) {
+            if(assist){prefs.edit().remove(NovaHomeRedirect.ACTIVE).apply();a.draw()}
+            else a.menu(t(R.string.n_home_assist),t(R.string.n_home_assist_description),listOf(
+                t(R.string.n_close) to {},
+                a.words("Activer et ouvrir Accessibilité","Enable and open Accessibility") to {
+                    prefs.edit().putBoolean(NovaHomeRedirect.ACTIVE,true).apply()
+                    if(!a.launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) a.draw()
+                }))
+        }
+        if(assist && !NovaHomeRedirect.connected)row("home:access",a.words("Ouvrir Accessibilité","Open Accessibility settings")){
+            a.launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
         row("home:test",a.words("Tester la destination Home","Test Home destination")){r.testHome()}
-        row("home:restore",a.words("Rétablir l’accueil d’origine","Restore original Home")){r.systemHome()}
+        row("home:restore",a.words("Rétablir l’accueil d’origine","Restore original Home")){prefs.edit().remove(NovaHomeRedirect.ACTIVE).apply();r.systemHome()}
         row("home:system",t(R.string.n_system)){if(!a.launch(Intent(Settings.ACTION_SETTINGS))) a.message(R.string.n_unavailable)}
         line(a.words("Pour revenir au lanceur d’origine, sélectionnez-le dans les applications par défaut. Aucune autorisation d’accessibilité requise.",
             "To restore the stock launcher, select it in default apps. No accessibility permission is required."))
