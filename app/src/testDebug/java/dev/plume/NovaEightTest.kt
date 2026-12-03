@@ -19,6 +19,12 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk=[34],qualifiers="fr-w960dp-h540dp-land-television-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class NovaEightTest {
+    @Test fun secondHomePressCanRedirectAsSoonAsGoogleHomeReturns(){
+        assertFalse(NovaHomeRedirect.freshHomeEvent(9900,10000,10025))
+        assertFalse(NovaHomeRedirect.freshHomeEvent(10000,10000,10025))
+        assertTrue(NovaHomeRedirect.freshHomeEvent(10023,10000,10025))
+        assertFalse(NovaHomeRedirect.freshHomeEvent(10023,10000,10300))
+    }
     @Test fun tabsCinemaPadAndGlowStayWithTheFocusedItem(){
         val ctrl=Robolectric.buildActivity(NovaHomeActivity::class.java).setup()
         try{
