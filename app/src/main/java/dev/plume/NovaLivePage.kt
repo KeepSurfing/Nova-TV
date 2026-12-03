@@ -189,19 +189,25 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
             v.fontFeatureSettings="tnum";v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,u.px(42).toFloat());u.place(u,v,77+col*230,320+r*135,208,106);v
         }}
         rows+=listOf(action(t("Annuler","Cancel"),"pad:cancel",77,875,668){live.cancelNumber();a.closeKeypad()})
-        val channel=live.channels.firstOrNull { it.enabled && it.number==live.pending.toIntOrNull() }
-        text(u,live.pending.ifEmpty { "—" },78,825,332,642,104,accent).fontFeatureSettings="tnum"
-        if(channel!=null) {
-            val icon=ImageView(a)
-            u.place(u,icon,832,471,195,113)
-            live.paintLogo(channel,icon,195)
-            text(u,channel.name,45,830,613,720,75)
-            text(u,live.routeName(channel.preferred),29,832,697,720,52,muted)
-            val now=live.guideClock.millis()
-            live.programmes(channel).firstOrNull { now in it.start until it.end }?.let {
-                text(u,it.title,27,832,758,740,83)
-            }
-        } else text(u,if(live.pending.isEmpty()) t("Numéro de chaîne","Channel number") else t("Aucune chaîne correspondante","No matching channel"),30,830,474,740,90,muted)
+        val preview=u.frame()
+        u.place(u,preview,820,320,780,560)
+        fun update(){
+            preview.removeAllViews()
+            val channel=live.channels.firstOrNull { it.enabled && it.number==live.pending.toIntOrNull() }
+            text(preview,live.pending.ifEmpty { "—" },78,5,12,642,104,accent).fontFeatureSettings="tnum"
+            if(channel!=null) {
+                val icon=ImageView(a)
+                u.place(preview,icon,12,151,195,113);live.paintLogo(channel,icon,195)
+                text(preview,channel.name,45,10,293,720,75)
+                text(preview,live.routeName(channel.preferred),29,12,377,720,52,muted)
+                val now=live.guideClock.millis()
+                live.programmes(channel).firstOrNull { now in it.start until it.end }?.let {
+                    text(preview,it.title,27,12,438,740,83)
+                }
+            } else text(preview,if(live.pending.isEmpty()) t("Numéro de chaîne","Channel number") else t("Aucune chaîne correspondante","No matching channel"),30,10,154,740,90,muted)
+        }
+        a.refreshPad=::update
+        update()
     }
     private fun backup() {
         a.menu(t("Sauvegarde des chaînes","Channel backup"),t("Catalogue, numéros, favoris et destinations.","Catalogue, numbers, favorites and destinations."),

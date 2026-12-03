@@ -313,12 +313,12 @@ internal class NovaLive(val a:NovaHomeActivity) {
     fun virtualDigit(digit:Int) {
         main.removeCallbacks(expire)
         digits.appendVirtual(digit)
-        a.draw()
+        a.refreshPad?.invoke()
     }
-    fun virtualErase() { main.removeCallbacks(expire); digits.delete(); a.draw() }
+    fun virtualErase() { main.removeCallbacks(expire); digits.delete(); a.refreshPad?.invoke() }
     fun confirm(){
         val result=digits.finish(channels)
-        if(a.page=="tv:pad") a.draw()
+        if(a.page=="tv:pad") a.refreshPad?.invoke()
         applyNumber(result)
     }
     fun erase(){digits.delete();main.removeCallbacks(expire);if(pending.isEmpty()) removeOverlay() else {banner(pending,null,false);main.postAtTime(expire,digits.deadline)}}
@@ -397,7 +397,7 @@ internal class NovaLive(val a:NovaHomeActivity) {
         val list=channels;val now=guideClock.millis();val ver=++token
         tunerJob=worker.submit {
             val snap=runCatching { tunerRead(a,list,s,now) }.getOrNull() ?: return@submit
-            main.post { if(ver==token && !a.isDestroyed && !s.isCanceled) {tuner=snap;tunerShows=snap.shows.groupBy { it.channel };if(a.page.startsWith("tv") && pending.isEmpty()) a.draw()} }
+            main.post { if(ver==token && !a.isDestroyed && !s.isCanceled && snap!=tuner) {tuner=snap;tunerShows=snap.shows.groupBy { it.channel };if(a.page=="tv:pad") a.refreshPad?.invoke() else if(a.page.startsWith("tv") && pending.isEmpty()) a.draw()} }
         }
     }
     private var lastTunerRequest=0L

@@ -65,6 +65,7 @@ class NovaHomeActivity : Activity() {
     }
     private var keypadReturn="tv"
     private var keypadFocus:String?=null
+    internal var refreshPad:(()->Unit)?=null
     private var underPad:NovaStage?=null
     private val pageFocus=mutableMapOf<String,String>()
     private var parkedHome:NovaHomePage?=null
@@ -74,6 +75,7 @@ class NovaHomeActivity : Activity() {
         parkedHome?.dispose(false);parkedHome=null;parkedFeed=null;parkedApps=null;underPad=null
     }
     internal fun closeKeypad(){
+        refreshPad=null
         val origin=underPad
         if(parkedHome!=null && origin!=null && origin.width==host.width && parkedFeed===feed && parkedApps===apps){
             live.pause();remote.reset();host.removeView(ui)
@@ -372,6 +374,7 @@ class NovaHomeActivity : Activity() {
     internal fun draw(remember: Boolean = true) {
         if(remember && retirePage!=null){refreshAfterSwipe=true;return}
         refreshAfterSwipe=false
+        refreshPad=null
         if (host.width <= 0 || host.height <= 0 || isDestroyed) return
         if (remember && dialog == null) focusKey = focusedKey() ?: focusKey
         val unit = minOf(host.width/1920f,host.height/1080f)
