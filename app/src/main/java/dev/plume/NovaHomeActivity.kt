@@ -227,6 +227,8 @@ class NovaHomeActivity : Activity() {
     private var dialogReturn: String? = null
     private fun focusedKey() = if (::ui.isInitialized) ui.findFocus()?.tag as? String else null
     private val refresh = Runnable { read() }
+    /** Waits for the system to connect the assistance before NOVA says it is off. */
+    private val assistCheck = Runnable { if(active && dialog==null && page in novaSections) warnAssistanceOff() }
     private val observer = object : ContentObserver(main) { override fun onChange(selfChange: Boolean) = schedule() }
     private val packages = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { packagesDirty=true;destinations.evictAll()
         if(i.action==Intent.ACTION_PACKAGE_REMOVED && !i.getBooleanExtra(Intent.EXTRA_REPLACING,false)) {
@@ -285,6 +287,7 @@ class NovaHomeActivity : Activity() {
     }
     override fun onResume() {
         super.onResume(); if(packagesChangedSinceLastCheck()) packagesDirty=true; active = true;extra.start(); if (page=="nba") nba.enter()
+        main.removeCallbacks(assistCheck); main.postDelayed(assistCheck,assistNoticeDelayMs)
         if(returnToFirstChannel) {
             returnToFirstChannel=false
             if(page=="tv") {live.firstCataloguePage();focusKey=null;draw(false)}
@@ -397,6 +400,7 @@ class NovaHomeActivity : Activity() {
     override fun onPause() {
         cancelSectionEntry(null)
         extra.pause();retirePage?.invoke();hardware.stop();remote.reset(); live.recording=false;live.events.clear()
+        main.removeCallbacks(assistCheck)
         active = false; nbaView?.cancelPress();live.pause(); probeSignal?.cancel(); main.removeCallbacks(lateRefresh); nba.stop(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
         destinations.evictAll();interruptedArtwork=art.cancelPending()
         contentResolver.unregisterContentObserver(observer); unregisterReceiver(packages)

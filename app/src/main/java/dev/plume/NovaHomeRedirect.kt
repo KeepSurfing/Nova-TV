@@ -17,6 +17,8 @@ class NovaHomeRedirect : AccessibilityService() {
             eventTime>handledThrough && uptime-eventTime in 0..250
         var connected=false
             private set
+        /** The notice about a cut assistance shows once for each NOVA process. */
+        var announced=false
     }
     private var handledThrough=-1L
     override fun onServiceConnected(){ connected=true }
@@ -41,4 +43,21 @@ class NovaHomeRedirect : AccessibilityService() {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching {startActivity(home)}.onSuccess { handledThrough=uptime }
     }
+}
+
+internal const val assistNoticeDelayMs=2000L
+
+/**
+ * On some TVs the system refuses to start NOVA for its assistance after a reboot or an update, while the
+ * switch in Accessibility can still look on. It accepts the binding once NOVA runs: say how to restore it.
+ */
+internal fun NovaHomeActivity.warnAssistanceOff() {
+    if(NovaHomeRedirect.announced || NovaHomeRedirect.connected || !prefs.getBoolean(NovaHomeRedirect.ACTIVE,false))return
+    NovaHomeRedirect.announced=true
+    menu(words("Assistance Accueil coupée","Home assistance is off"),
+        words("La touche Accueil ne ramène plus à NOVA. Dans Accessibilité, ouvrez Assistance Accueil NOVA, désactivez-la puis réactivez-la, même si elle paraît active.",
+            "The Home button no longer returns to NOVA. In Accessibility, open NOVA Home assistance, turn it off, then turn it on again, even if it looks on."),
+        listOf(words("Ouvrir Accessibilité","Open Accessibility settings") to {
+            if(!launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) message(R.string.n_unavailable)
+        },getString(R.string.n_close) to {}))
 }

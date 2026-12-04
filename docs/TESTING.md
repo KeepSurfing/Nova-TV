@@ -1,5 +1,17 @@
 # Validation and screenshots
 
+## Avertissement d’assistance coupée (0.8.7)
+
+**Ajout.** Quand l’assistance Accueil est choisie dans NOVA mais que le service n’est pas lié deux secondes après l’affichage d’un onglet principal, un message demande de la désactiver puis de la réactiver dans Accessibilité, et propose d’ouvrir cet écran. Il s’affiche une fois par processus de NOVA, ne remplace pas un dialogue déjà ouvert et n’écrit aucun réglage Android.
+
+**Hôte.** 124 tests dans 25 suites, sans échec, dont 5 nouveaux (`NovaAssistNoticeTest`) : message après le délai avec le premier bouton ciblé et l’ouverture d’Accessibilité, une seule fois par processus, absent sans le choix, absent si le service est lié, absent si NOVA quitte l’écran avant le contrôle. Lint : 0 erreur, 28 avertissements, 6 filtrés. Rendu français `assist-off.png` inspecté ; le texte anglais n’a pas de rendu. Release non signée : 813 705 octets, SHA-256 `4d4a9382ba1d8014f1795da946b1bda6aaa3539d10f27360329a80f288527b39`.
+
+**Instrumentation.** L’APK d’instrumentation compile ; aucun AVD utilisable.
+
+**TV.** Release signée avec la clé du projet, 826 124 octets, SHA-256 `0ff563df6ef67f542fae8f1456679914a1e95b6e2cd3e9437e8c290c0dcdf507`, identique sur le TCL après installation en place pour l’utilisateur 0, puis compilée en `speed-profile`. Comme prévu, TCL a refusé de lier le service à l’installation et l’accessibilité s’est désactivée. NOVA a ensuite été lancé par ADB (démarrage à froid en 302 ms, un seul essai) : sur une capture prise environ 7 s plus tard, le message est affiché, avec le focus sur « Ouvrir Accessibilité ». L’ouverture de NOVA n’a pas réactivé l’accessibilité.
+
+**Réactivation depuis le message.** Au journal, NOVA ouvre l’écran d’accessibilité à 00 h 12 min 57, puis le propriétaire entre dans « Assistance Accueil NOVA » et agit sur le réglage : une seule application est journalisée, à 00 h 13 min 05, sans refus de TCL. Le service est lié dans le même processus, `AUTO_START` restant `ignore`. Un appui Accueil injecté depuis les paramètres Android affiche l’accueil Google TV, puis NOVA 0,3 s après. La touche Accueil physique après cette réactivation et l’affichage du message après un redémarrage restent à vérifier.
+
 ## Redémarrage complet sur la 0.8.6
 
 **Signalement.** Après un redémarrage, la TV arrive sur Google TV et la touche Accueil y ramène.

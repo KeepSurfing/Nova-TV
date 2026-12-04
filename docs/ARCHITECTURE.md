@@ -4,7 +4,7 @@
 
 NovaHomeActivity pilote l’onglet courant et son focus. Gauche/Droite sélectionnent et affichent la page, Bas entre dans le contenu et Haut revient au menu. NovaStage déplace le contenu et son fond sous l’en-tête fixe. NovaHomePage conserve l’identité de la reprise, ajuste le défilement à la taille de toute la rangée et rend les contrôles masqués inaccessibles au focus. NovaGlow utilise un cache mémoire de 96 teintes, borné à la durée du processus. NovaLivePage conserve la page sous le pavé et actualise l’aperçu à chaque chiffre.
 
-NovaRemoteSetup interroge séparément RoleManager et la résolution du véritable intent HOME. NovaHomeRedirect exige le choix local et la liaison Android. Son filtre accepte une seule activité de Google TV et ne demande ni touches globales ni contenu des fenêtres. La sonde NovaSurfaceProbe appartient uniquement à l’instrumentation. [Contrôles matériels](TCL_080_VALIDATION.md)
+NovaRemoteSetup interroge séparément RoleManager et la résolution du véritable intent HOME. NovaHomeRedirect exige le choix local et la liaison Android. Son filtre accepte une seule activité de Google TV et ne demande ni touches globales ni contenu des fenêtres. La sonde NovaSurfaceProbe appartient uniquement à l’instrumentation. [Contrôles matériels](TCL_080_VALIDATION.md) Depuis la 0.8.7, quand le choix local est actif sans liaison, NovaHomeActivity affiche un message deux secondes après la reprise d’un onglet principal, une fois par processus, avec l’ouverture d’Accessibilité.
 
 ## Entrées actives en 0.7.0
 
