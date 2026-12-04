@@ -200,6 +200,8 @@ class NovaHomeActivity : Activity() {
         scenarioFrom(intent)
         host = FrameLayout(this).apply { setBackgroundColor(NovaDesign.obsidian) }
         setContentView(host)
+        // host already paints the full window: the theme's window background was a hidden extra layer (audit P9).
+        window.setBackgroundDrawable(null)
         host.addOnLayoutChangeListener { _,l,t,r,b,ol,ot,orr,ob ->
             if(firstLayoutMs==null && r>l && b>t) firstLayoutMs=SystemClock.elapsedRealtime()-startedAt
             if (r-l != orr-ol || b-t != ob-ot) host.post { if (!isDestroyed) draw() }

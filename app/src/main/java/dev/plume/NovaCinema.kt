@@ -35,6 +35,8 @@ internal class NovaCinema(private val stage:NovaStage,private val container:Fram
         horizontal.alpha=if(effect<0) 1f else .80f
         vertical.alpha=if(effect<0) 1f else .73f
         tone.strength=effect.coerceIn(0,100);tone.invalidate()
+        // At strength 0 the tone layer paints two transparent full-screen rectangles: skip it (audit P9).
+        tone.visibility=if(tone.strength>0) View.VISIBLE else View.GONE
     }
 }
 
