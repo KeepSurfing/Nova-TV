@@ -1,5 +1,37 @@
 # Performance
 
+## Étape D · pages de sections conservées, 0.8.4 mesurée sur le TCL
+
+Campagnes du 4 décembre sur le même TCL : release non débogable livrée (SHA-256 `b73a7469…5ba52`), trois cycles, Netflix en arrière-plan sans lecture. La référence est la 0.8.3 corrigée.
+
+**Protocole modifié.** À la demande du propriétaire, NOVA n’est plus arrêté de force, ce qui le retirerait des services d’accessibilité.
+
+- `verify` (`20261204-215907-0.8.4-release-sans-arret-v2`) : le processus est conservé et chaque cycle repart d’un aller-retour vers Netflix. Le démarrage à froid n’est pas mesuré, et la comparaison avec la 0.8.3, mesurée sur un processus neuf, est moins stricte.
+- `speed-profile` (`20261204-220518-0.8.4-release-sans-arret-speed-profile`) : NOVA est mis en arrière-plan puis fermé par `am kill` avant chaque cycle, qui commence donc à froid.
+- Bas depuis le menu revient désormais au dernier élément utilisé. Avant les scénarios Reprises et Favoris, la mesure rétablit le chemin de la 0.8.3 par le bouton Reprendre. Une première campagne `verify` sans cette mise en place (`20261204-215237-0.8.4-release-sans-arret`) suivait d’autres chemins ; elle est écartée du tableau.
+- Un scénario s’ajoute : un second passage sur les onglets, aussitôt après le premier.
+
+| Mesure | 0.8.3 verify | 0.8.4 verify | 0.8.3 speed-profile | 0.8.4 speed-profile |
+| --- | ---: | ---: | ---: | ---: |
+| Démarrage à froid | 333 ms | non mesuré | 309 ms | 295 ms |
+| Retour depuis Netflix | 153 ms | 82 ms | 148 ms | 82 ms |
+| PSS au repos, Accueil seul | 117,9 Mio | 130,9 Mio | 116,0 Mio | 125,4 Mio |
+| PSS en arrière-plan | 149,4 Mio | 153,4 Mio | 149,7 Mio | 144,7 Mio |
+| Trames tardives aux changements d’onglet | 8,77 % | 5,64 % | 8,57 % | 6,59 % |
+| Onglets, durée au 90ᵉ percentile | 34 ms | 32 ms | 34 ms | 32 ms |
+| Onglets, durée au 99ᵉ percentile (médiane) | 61 ms | 42 ms | 48 ms | 46 ms |
+| Onglets déjà visités, trames tardives | non mesuré | 4,28 % | non mesuré | 4,05 % |
+| Trames tardives sur appui long simple | 5,41 % | 4,05 % | 5,41 % | 4,95 % |
+| Trames tardives sur la rangée Reprises | 6,19 % | 6,12 % | 6,35 % | 6,12 % |
+| Trames tardives sur les favoris | 8,47 % | 9,19 % | 8,47 % | 8,94 % |
+| Vues au repos / en arrière-plan | 119 / 238 | 119 / 119 | 119 / 238 | 119 / 119 |
+
+**Fluidité.** Les changements d’onglet gagnent 2 à 3 points. Le premier passage, qui construit encore les pages TV, NBA, Applications et Réglages, reste au-dessus de 5 % : ce critère n’est pas atteint. Sur des pages déjà visitées, il l’est. Le critère de 99ᵉ percentile sous 100 ms est atteint dans les deux cas. Les favoris perdent 0,5 à 0,7 point, soit environ une trame par cycle, sans cause établie. Les trois autres scénarios sont égaux ou meilleurs.
+
+**Mémoire.** Au repos sur l’Accueil, en `speed-profile`, l’écart avec la 0.8.3 est de +9,4 Mio, sous le plafond de 15 Mio. Le critère d’un PSS en arrière-plan inférieur de 30 % au repos n’est pas atteint : il reste supérieur au repos, comme dans les versions précédentes. La mesure « au repos » ne contient que l’Accueil. Après un parcours des cinq onglets sans quitter NOVA, un relevé unique donne 190 Mio et 422 vues, puis 188 Mio et 292 vues après la libération de la page Applications : les pages conservées coûtent de la mémoire pendant l’usage, au-delà de l’objectif de 150 Mio de l’audit. Ces deux relevés précèdent le correctif de la rangée.
+
+**Préconstruction.** Non faite. L’écart entre les deux passages sur les onglets est d’environ une trame tardive par première visite. Construire à l’avance les seules pages TV et NBA ramènerait donc le premier passage à environ 5 %, au prix de plus de mémoire au repos : c’est une estimation, non mesurée.
+
 ## Étape C · en-tête unique, 0.8.3 mesurée sur le TCL
 
 Campagnes du 4 décembre sur le même TCL et avec le même protocole que la 0.8.2 : release non débogable, trois cycles, Netflix en arrière-plan sans lecture. La 0.8.3 (code 13) est mesurée par `20261204-191024-0.8.3-fix-release` (`verify`) et `20261204-191422-0.8.3-fix-release-speed-profile`.
