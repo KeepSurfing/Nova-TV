@@ -1,5 +1,13 @@
 # Validation and screenshots
 
+## Redémarrage complet sur la 0.8.6
+
+**Signalement.** Après un redémarrage, la TV arrive sur Google TV et la touche Accueil y ramène.
+
+**Journal.** À 23 h 21 min 52, environ 6 s après que le système est prêt, TCL refuse de lier `NovaHomeRedirect` : `callee_does't_have_OP_AUTO_START_permission`. À environ 100 s de fonctionnement, NOVA n’a aucun processus, l’accessibilité est désactivée et aucun service n’est lié, bien que le rôle HOME désigne toujours NOVA. `appops` indique `AUTO_START: ignore`.
+
+**Portée.** Le service ne démarre pas : aucun code de NOVA ne s’exécute et le délai de 90 s après démarrage n’entre pas en jeu. Une correction dans l’application ne peut pas lever ce refus. Il faut que le propriétaire autorise NOVA au démarrage automatique de TCL. L’autorisation donnée plus tôt dans la journée n’est pas en vigueur ; le moment où elle l’a perdue, ou si elle a jamais porté sur ce réglage, n’est pas établi. `com.tcl.guard` est désactivé pour l’utilisateur principal ; qu’il héberge l’écran d’autorisation n’est pas vérifié. Rien n’a été modifié sur la TV.
+
 ## Touche Accueil après la veille (0.8.6)
 
 **Correction.** L’assistance n’ignore plus l’accueil Google TV pendant les 10 s qui suivent le réveil : sa première apparition ouvre NOVA, y compris quand la TV l’affiche d’elle-même. Le délai de 90 s après démarrage, la fraîcheur de l’événement et les contrôles de verrouillage et de configuration restent.
