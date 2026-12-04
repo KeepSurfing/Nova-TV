@@ -30,12 +30,13 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         val key=if(show) p?.stableKey else null
         if(requested==key) { snapshot();return }
         requested=key;val generation=++heroVersion;heroRequest?.cancel();heroRequest=null
-        hero.setBackgroundResource(if(show && p?.source==NovaProgram.Source.SHORTCUT) R.drawable.nova_extra else neutralWall(a))
+        hero.wall(if(show && p?.source==NovaProgram.Source.SHORTCUT) R.drawable.nova_extra else neutralWall(a))
         if(!show) {
             backgroundState="neutral";hero.tag=null;hero.show(null,u.motion);snapshot();return
         }
         backgroundState="loading";hero.tag=null;snapshot()
         val focusStarted=android.os.SystemClock.elapsedRealtime()
+        resolving=true
         heroRequest=a.art.program(p,true,a.online,maxOf(hero.width,a.window.decorView.width,u.px(1920))) { bitmap ->
             if(a.ui===u && generation==heroVersion && requested==p.stableKey) {
                 hero.tag=p.stableKey;backgroundState=if(bitmap==null) "fallback" else "media"
@@ -49,9 +50,12 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
                         }
                     })
                 }
-                hero.show(bitmap,u.motion);snapshot()
+                // Audit B2: an image already in memory when this page is built appears at once. A rebuilt Home
+                // (return from an app, new data) no longer fades its backdrop in again from the neutral wall.
+                hero.show(bitmap,u.motion && !(resolving && firstBackdrop));firstBackdrop=false;snapshot()
             }
         }
+        resolving=false
         if(backgroundState=="loading") hero.show(null,u.motion)
     }
     private val title = u.label("",82,NovaDesign.pearl,"sans-serif-light")
@@ -64,6 +68,8 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
     private lateinit var play: TextView
     private lateinit var more: TextView
     private var heroVersion = 0
+    private var resolving=false
+    private var firstBackdrop=true
     private var heroRequest: ArtRequest?=null
     private val warm=mutableMapOf<Int,ArtRequest>()
     private val thumbs=mutableMapOf<Int,ArtRequest>()
@@ -259,7 +265,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         if(artworkAllowed!=old.artworkAllowed || old.backgroundState!="media" ||
             old.items.firstOrNull {it.stableKey==key}?.images(true)!=p.images(true)) return
         hero.adopt(old.hero)
-        requested=key;hero.tag=key;backgroundState="media"
+        requested=key;hero.tag=key;backgroundState="media";firstBackdrop=false
     }
     private fun updateConsent() {
         consent?.visibility=if(items.any { it.images(true).any { uri->uri.startsWith("https://",true) } }) View.VISIBLE else View.GONE

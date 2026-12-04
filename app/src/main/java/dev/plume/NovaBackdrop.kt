@@ -3,6 +3,7 @@ package dev.plume
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.*
+import android.graphics.drawable.Drawable
 import android.view.View
 import java.util.Locale
 
@@ -19,8 +20,19 @@ internal fun backdropGeometry(sw:Int,sh:Int,w:Int,h:Int):BackdropGeometry {
     return BackdropGeometry(src,dest,scale,dx,dy,fit)
 }
 internal data class BackdropInfo(val focus:String,val state:String,val preset:String,val size:String,val source:String,val transform:String,val rects:String,val covers:Boolean)
+/**
+ * A plain View, not an ImageView (audit P11): the bitmap is drawn by onDraw only, so setImageDrawable() no longer
+ * requests a layout of the whole page each time the backdrop switches between an image and none.
+ * The neutral wall is skipped while an image covers the whole view (audit P9).
+ */
 internal class NovaBackdrop(context:Context):View(context) {
     private var current:Bitmap?=null
+    /** The image shown, or null when only the neutral wall is visible. */
+    val bitmap:Bitmap? get()=current
+    /** True while a crossfade runs. Read by the diagnostics and the tests. */
+    val fading:Boolean get()=fraction<1f
+    private var wallRes=0
+    private var wall:Drawable?=null
     private var previous:Bitmap?=null
     private var animation:ValueAnimator?=null
     private var fraction=1f
@@ -29,10 +41,15 @@ internal class NovaBackdrop(context:Context):View(context) {
     private val matrix=Matrix()
     private var geometry:BackdropGeometry?=null
     private var previousGeometry:BackdropGeometry?=null
-    init { setBackgroundResource(neutralWall(context)); importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO }
+    init { wall(neutralWall(context)); importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO }
+    /** Neutral wall drawn under the image. The drawable is created once per resource. */
+    fun wall(res:Int) {
+        if(res==wallRes) return
+        wallRes=res;wall=context.getDrawable(res)?.apply { setBounds(0,0,width,height) };invalidate()
+    }
     private fun geometryOf(b:Bitmap?)=if(b!=null && width>0 && height>0) backdropGeometry(b.width,b.height,width,height) else null
     private fun measureImages() { geometry=geometryOf(current);previousGeometry=geometryOf(previous) }
-    override fun onSizeChanged(w:Int,h:Int,ow:Int,oh:Int) { super.onSizeChanged(w,h,ow,oh);measureImages() }
+    override fun onSizeChanged(w:Int,h:Int,ow:Int,oh:Int) { super.onSizeChanged(w,h,ow,oh);wall?.setBounds(0,0,w,h);measureImages() }
     fun show(b:Bitmap?,motion:Boolean) {
         if(current===b) return
         animation?.cancel()
@@ -46,7 +63,9 @@ internal class NovaBackdrop(context:Context):View(context) {
                 addUpdateListener { fraction=it.animatedValue as Float; if(fraction>=1f) {previous=null;previousGeometry=null};invalidate() };start() }
         } else { previous=null;previousGeometry=null;fraction=1f;invalidate() }
     }
+    /** Takes over the image of the backdrop this one replaces, opaque on its first frame. */
     fun adopt(other:NovaBackdrop) {
+        if(other.wallRes!=0) wall(other.wallRes)
         current=other.current
         fraction=1f
         geometry=geometryOf(current) ?: other.geometry
@@ -54,6 +73,8 @@ internal class NovaBackdrop(context:Context):View(context) {
     }
     fun release() { animation?.cancel();animation=null;previous=null;current=null;geometry=null;previousGeometry=null;invalidate() }
     override fun onDraw(canvas:Canvas) {
+        val covered=current!=null && geometry?.fit==false && fraction>=1f
+        if(!covered) wall?.draw(canvas)
         fun layer(b:Bitmap?,g:BackdropGeometry?,alpha:Float) {
             if(b==null || g==null || alpha<=0) return
             matrix.setScale(g.scale,g.scale);matrix.postTranslate(g.dx,g.dy)

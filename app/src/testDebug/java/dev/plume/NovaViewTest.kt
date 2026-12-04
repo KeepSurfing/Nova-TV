@@ -168,7 +168,7 @@ class NovaViewTest {
             layout(a.ui,1920,1080); write(a.ui,name)
         }
         fun waitHero() {
-            settle { val hero=a.ui.body.getChildAt(0) as? NovaBackdrop; hero!=null && hero.info("card","media","balanced").source!="—" && hero.tag==a.selected?.stableKey }
+            settle { val hero=a.ui.body.getChildAt(0) as? NovaBackdrop; hero?.bitmap!=null && hero.tag==a.selected?.stableKey }
         }
         try {
             layout(a.window.decorView,1920,1080)
