@@ -157,6 +157,15 @@ class NovaHomeActivity : Activity() {
     private var selectedSeries: String? = null
     private var installedCache: List<NovaApp>? = null
     @Volatile private var packagesDirty = true
+    // Audit P6: every return to NOVA used to reload all launchable apps, their banners and halo colours.
+    // The package manager's change counter tells whether anything was installed, updated or removed meanwhile.
+    private var packageSequence=-1
+    private fun packagesChangedSinceLastCheck():Boolean {
+        val changed=runCatching {packageManager.getChangedPackages(maxOf(packageSequence,0))}.getOrNull()
+        val first=packageSequence<0
+        if(changed!=null) packageSequence=changed.sequenceNumber
+        return first || changed!=null || packageSequence<0
+    }
     private var task: Future<*>? = null
     private var signal: CancellationSignal? = null
     private var active = false
@@ -224,7 +233,7 @@ class NovaHomeActivity : Activity() {
         if (active) read()
     }
     override fun onResume() {
-        super.onResume(); packagesDirty=true; active = true;extra.start(); if (page=="nba") nba.enter()
+        super.onResume(); if(packagesChangedSinceLastCheck()) packagesDirty=true; active = true;extra.start(); if (page=="nba") nba.enter()
         if(returnToFirstChannel) {
             returnToFirstChannel=false
             if(page=="tv") {live.firstCataloguePage();focusKey=null;draw(false)}
