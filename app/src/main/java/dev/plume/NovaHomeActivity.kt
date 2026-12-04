@@ -42,7 +42,8 @@ class NovaHomeActivity : Activity() {
     private var catalogueGroup=0
     private var catalogueChannel="tf1"
     internal val live by lazy { NovaLive(this) }
-    internal val nba by lazy { NovaNbaController(this) }
+    private val nbaController=lazy { NovaNbaController(this) }
+    internal val nba by nbaController
     internal val lastCanvas get()=if(::ui.isInitialized && ui.canvasWidth>0) "${ui.canvasWidth} × ${ui.canvasHeight}" else previousCanvas
     private var previousCanvas:String?=null
     internal var lastMediaOriginal:String?=null
@@ -245,7 +246,7 @@ class NovaHomeActivity : Activity() {
         observe()
         main.removeCallbacks(lateRefresh); if(!demo) main.postDelayed(lateRefresh,2800)
         // A refresh deferred during a slide is lost when onPause cancels the slide: withEndAction never runs (audit B5).
-        if (interruptedArtwork || refreshAfterSwipe) { interruptedArtwork=false; draw() }
+        if (interruptedArtwork || refreshAfterSwipe || trimmedUi) { interruptedArtwork=false; draw() }
         read()
     }
     private fun observe() {
@@ -339,6 +340,24 @@ class NovaHomeActivity : Activity() {
         connectivity.unregisterNetworkCallback(networkCallback)
         super.onPause()
     }
+    // Audit P8: while an app plays video, NOVA keeps only what a quick return needs. Android 14 delivers
+    // UI_HIDDEN when NOVA leaves the screen and BACKGROUND when the system starts to look for memory.
+    private var trimmedUi=false
+    override fun onTrimMemory(level:Int) {
+        super.onTrimMemory(level)
+        if(active) return
+        if(level>=ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+            retirePage?.invoke();releasePadBackground();homePage?.dispose(false);homePage=null
+            nbaView?.cancelPress();nbaView=null
+            if(::host.isInitialized && ::ui.isInitialized && host.childCount>0) {
+                // An empty stage replaces the page so its views and bitmaps can be collected. Pending image
+                // callbacks compare their stage with ui and are dropped. onResume or the next Home rebuilds.
+                host.removeAllViews();ui=NovaStage(this,ui.unit,false);trimmedUi=true
+            }
+            art.trim(true)
+        } else if(level>=ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) art.trim(false)
+        if(level>=ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN && nbaController.isInitialized()) nba.trimImages()
+    }
     override fun onDestroy() { releasePadBackground();dialog?.dismiss(); main.removeCallbacksAndMessages(null); extra.close();nba.close(); live.close(); art.close(); io.shutdownNow(); super.onDestroy() }
     override fun onSaveInstanceState(out: Bundle) {
         out.putString("pad_return",keypadReturn);out.putString("pad_focus",keypadFocus)
@@ -410,6 +429,7 @@ class NovaHomeActivity : Activity() {
         if(remember && retirePage!=null){refreshAfterSwipe=true;return}
         refreshAfterSwipe=false
         refreshPad=null
+        trimmedUi=false
         if (host.width <= 0 || host.height <= 0 || isDestroyed) return
         if (remember && dialog == null) focusKey = focusedKey() ?: focusKey
         val unit = minOf(host.width/1920f,host.height/1080f)

@@ -177,6 +177,8 @@ internal class NovaArtwork(private val context: Context,
     }
     fun clearPersistent(){disk.invalidate();io.execute {disk.purge()}}
     fun clear() { cancelPending(); cache.evictAll(); failures.evictAll(); traces.evictAll(); stationLoads.evictAll() }
+    /** Background memory release (audit P8): keep a quarter of the decoded images, or none when [full]. */
+    fun trim(full:Boolean) { if(full) cache.evictAll() else cache.trimToSize(cache.maxSize()/4) }
     fun close() { clear(); io.shutdownNow() }
     companion object {
         internal fun decode(bytes:ByteArray,target:Int,budget:Int):Bitmap=decodedArt(bytes,target,budget).bitmap

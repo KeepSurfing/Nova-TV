@@ -45,6 +45,8 @@ internal class NovaNbaController(private val a: NovaHomeActivity,
     private val worker=Executors.newSingleThreadExecutor()
     private val images=ThreadPoolExecutor(2,2,0,TimeUnit.SECONDS,ArrayBlockingQueue(100))
     private val bitmaps=object : LruCache<String,Bitmap>(4 shl 20) { override fun sizeOf(key: String,value: Bitmap)=value.byteCount }
+    /** Team logos are decoded again from the disk cache when the NBA tab is shown next (audit P8). */
+    fun trimImages(){bitmaps.evictAll()}
     private val imageWaiters=mutableMapOf<String,MutableList<(Bitmap)->Unit>>()
     private val imageSignals=mutableListOf<CancellationSignal>()
     private var request: Future<*>?=null
