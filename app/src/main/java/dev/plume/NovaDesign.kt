@@ -4,7 +4,6 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Canvas
-import android.graphics.Path
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
@@ -53,15 +52,15 @@ internal class NovaStage(c: Context, val unit: Float, val motion: Boolean) : Fra
     var insetX=0; var insetY=0
     fun px(n: Int) = (n * unit).roundToInt()
     fun frame() = FrameLayout(context).apply { clipChildren = false; clipToPadding = false }
-    fun roundedFrame(radius: Int) = object : FrameLayout(context) {
-        private val path=Path()
-        override fun onSizeChanged(w: Int,h: Int,ow: Int,oh: Int) {
-            super.onSizeChanged(w,h,ow,oh); path.reset()
-            val r=px(radius).toFloat(); path.addRoundRect(0f,0f,w.toFloat(),h.toFloat(),r,r,Path.Direction.CW)
+    // Rounded corners use the outline clip (a rounded rectangle the renderer handles cheaply), never clipPath():
+    // a path clip costs a stencil or mask pass on every frame, notably while cards scale (audit P10).
+    private fun roundOutline(radius: Int) = object : android.view.ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: android.graphics.Outline) {
+            outline.setRoundRect(0,0,view.width,view.height,px(radius).toFloat())
         }
-        override fun dispatchDraw(canvas: Canvas) {
-            val save=canvas.save(); canvas.clipPath(path); super.dispatchDraw(canvas); canvas.restoreToCount(save)
-        }
+    }
+    fun roundedFrame(radius: Int) = FrameLayout(context).apply {
+        outlineProvider=roundOutline(radius); clipToOutline=true
     }
     fun place(parent: FrameLayout, v: View, x: Int, y: Int, w: Int, h: Int) {
         parent.addView(v, LayoutParams(px(w), px(h)).apply { leftMargin = px(x)+(if(parent===this@NovaStage) insetX else 0); topMargin = px(y)+(if(parent===this@NovaStage) insetY else 0) })
@@ -73,21 +72,12 @@ internal class NovaStage(c: Context, val unit: Float, val motion: Boolean) : Fra
             gravity = Gravity.CENTER_VERTICAL; includeFontPadding = false
             maxLines = lines; ellipsize = TextUtils.TruncateAt.END
         }
-    fun art(radius: Int = 0) = object : ImageView(context) {
-        private val crop = Path()
-        init { scaleType = ScaleType.CENTER_CROP; importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
-        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-            super.onSizeChanged(w,h,oldw,oldh)
-            crop.reset()
-            val r = px(radius).toFloat()
-            crop.addRoundRect(0f,0f,w.toFloat(),h.toFloat(),r,r,Path.Direction.CW)
-        }
-        override fun onDraw(canvas: Canvas) {
-            val saved = canvas.save()
-            if (radius == 0) canvas.clipRect(0,0,width,height) else canvas.clipPath(crop)
-            super.onDraw(canvas)
-            canvas.restoreToCount(saved)
-        }
+    fun art(radius: Int = 0) = ImageView(context).apply {
+        scaleType = ImageView.ScaleType.CENTER_CROP; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        // A CENTER_CROP image is larger than the view and NovaStage frames do not clip their children: keep the
+        // former rectangle clip (cheap) and take the rounded corners from the outline.
+        cropToPadding = true
+        if (radius > 0) { outlineProvider = roundOutline(radius); clipToOutline = true }
     }
     fun shape(color: Int, radius: Int, stroke: Int = 0, width: Int = 1) = GradientDrawable().apply {
         cornerRadius = px(radius).toFloat(); setColor(color)
