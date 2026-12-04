@@ -1,5 +1,26 @@
 # Performance
 
+## Étape C · en-tête unique, 0.8.3 mesurée sur le TCL
+
+Campagnes du 4 décembre sur le même TCL et avec le même protocole que la 0.8.2 : release non débogable, trois cycles, Netflix en arrière-plan sans lecture. La 0.8.3 (code 13) est mesurée par `20261204-191024-0.8.3-fix-release` (`verify`) et `20261204-191422-0.8.3-fix-release-speed-profile`.
+
+| Mesure | 0.8.2 verify | 0.8.3 verify | 0.8.2 speed-profile | 0.8.3 speed-profile |
+| --- | ---: | ---: | ---: | ---: |
+| Démarrage à froid | 336 ms | 333 ms | 314 ms | 309 ms |
+| Retour depuis Netflix | 167 ms | 153 ms | 158 ms | 148 ms |
+| PSS au repos | 117,9 Mio | 117,9 Mio | 114,9 Mio | 116,0 Mio |
+| PSS en arrière-plan | 162,4 Mio | 149,4 Mio | 180,9 Mio | 149,7 Mio |
+| Trames tardives aux changements d’onglet | 9,64 % | 8,77 % | 8,61 % | 8,57 % |
+| Onglets, durée au 90ᵉ percentile | 36 ms | 34 ms | 34 ms | 34 ms |
+| Trames tardives sur appui long simple | 5,83 % | 5,41 % | 5,41 % | 5,41 % |
+| Trames tardives sur la rangée Reprises | 6,19 % | 6,19 % | 6,17 % | 6,35 % |
+| Trames tardives sur les favoris | 8,17 % | 8,47 % | 7,92 % | 8,47 % |
+| Vues au repos / en arrière-plan | 116 / 232 | 119 / 238 | 116 / 232 | 119 / 238 |
+
+**Lecture.** L’étape C prépare l’étape D et ne produit pas de gain de fluidité net : les écarts restent de l’ordre de la variation entre campagnes. L’objectif de moins de 5 % de trames tardives aux changements d’onglet n’est pas atteint. Les trois vues supplémentaires par activité viennent de la fabrique qui a construit l’en-tête. L’écart de PSS en arrière-plan n’est pas attribué à l’étape C, pour la raison exposée dans la section 0.8.2.
+
+**Fuite mesurée puis corrigée.** La première 0.8.3 (`20261204-185758-0.8.3-release` et `20261204-190157-0.8.3-release-speed-profile`) retenait les pages Accueil quittées. En `verify`, par rapport à la 0.8.2 : PSS au repos de 117,9 à 136,9 Mio, mémoire graphique de 36,5 à 45,1 Mio, vues au repos de 116 à 149, vues en arrière-plan de 232 à 793, PSS en arrière-plan de 162,4 à 217,2 Mio. La version corrigée l’a remplacée sur la TV. Les chiffres du tableau sont ceux de la version corrigée.
+
 ## Lot 2 · 0.8.2 mesurée sur le TCL
 
 Campagnes du 4 décembre sur le TCL 65C89L, release non débogable, trois cycles, Netflix ouvert en arrière-plan sans lecture, 20 paquets désactivés. La 0.8.2 (code 12) comprend le correctif 14 (étape B) et les correctifs 08 à 12 et 15. Les colonnes `verify` sont les campagnes `20261204-171940-0.8.1-release-A` et `20261204-182751-0.8.2-release`. Les colonnes `speed-profile` sont `20261204-180508-0.8.1-release-A-speed-profile` et `20261204-183201-0.8.2-release-speed-profile`. Temps et PSS sont des médianes, les pourcentages agrègent les trames de chaque scénario.
@@ -26,7 +47,7 @@ Campagnes du 4 décembre sur le TCL 65C89L, release non débogable, trois cycles
 
 Diagnostic du 4 décembre sur la 0.8.1 avec l’étape A (`diagnostics/TCL-65C89L/art-diag-20261204-174229.txt`). NOVA détient le rôle Android Home. La commande demandait le filtre `speed`, le journal montre un lancement de dex2oat avec `--compiler-filter=speed-profile`. Ce comportement correspond à la règle du service ART qui impose `speed-profile` au détenteur du rôle Home. Sans profil d’usage, ce filtre retombe en `verify`, comme dans les essais faits juste après installation. Après la campagne et les contrôles, la même commande a produit `speed-profile` et le fichier compilé est passé de 475 276 à 1 039 028 octets. Le rapport ne montre ni refus d’artd ni propriété TCL en cause, et `/data` dispose de 44 Go libres.
 
-Sauf mention de `speed-profile`, les campagnes consignées ici ont été mesurées en `verify`. Après une mise à jour, il faut utiliser NOVA puis lancer `cmd package compile -m speed-profile -f dev.novatv.launcher` et relever `pm art dump`. Les écarts mesurés entre les deux filtres figurent dans le tableau de la 0.8.2 ci-dessus. La 0.8.2 installée est restée en `speed-profile`.
+Sauf mention de `speed-profile`, les campagnes consignées ici ont été mesurées en `verify`. Après une mise à jour, il faut utiliser NOVA puis lancer `cmd package compile -m speed-profile -f dev.novatv.launcher` et relever `pm art dump`. Les écarts mesurés entre les deux filtres figurent dans le tableau de la 0.8.2 ci-dessus. La 0.8.2 puis la 0.8.3 installées sont restées en `speed-profile`.
 
 ## Fluidité A · accueil actualisé en place
 

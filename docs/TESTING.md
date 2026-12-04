@@ -1,5 +1,21 @@
 # Validation and screenshots
 
+## Étape C · en-tête unique (0.8.3)
+
+**Application.** Le logo, les onglets, l’indicateur, le badge d’état et les horloges sont construits une fois par `NovaHeader`, puis déplacés dans la page affichée. La spécification prévoit une couche racine distincte. Les vues sont ici rattachées à l’en-tête de chaque `NovaStage`, car les pages et les tests cherchent les onglets dans la page courante. L’étape D devra revoir ce rattachement si deux pages conservées glissent ensemble. Un changement d’horloge, de langue, d’échelle ou d’animation reconstruit l’en-tête.
+
+**Défaut trouvé et corrigé.** La première 0.8.3 retenait en mémoire les pages Accueil quittées : l’Accueil enveloppe les écouteurs de focus des onglets, qui sont désormais conservés. La campagne de mesure l’a révélé (voir PERFORMANCE.md). Un test a reproduit la fuite avec trois pages retenues, puis passe après la remise en place des écouteurs propres aux onglets à chaque rattachement.
+
+**Hôte.** Les 100 tests des 21 suites passent. Quatre tests nouveaux vérifient l’identité des onglets et des deux horloges après dix changements d’onglet, les sous-pages et le pavé, la libération des pages Accueil quittées et la reconstruction après un réglage d’horloge. Les assertions de focus de `NovaEightTest` sont inchangées. Le lint debug signale 28 avertissements, aucune erreur, et en filtre 6. Les APK debug, release et instrumentation sont compilés. L’APK release non signé fait 810 761 octets, SHA-256 `a68166b23cc3a5077c96bb10ab548887af25c14d7a1bcd2a0ab2001155efdf8e`.
+
+**Rendus.** 101 rendus comparés à ceux de la 0.8.2. La bande de l’en-tête, soit les 126 pixels du haut, est identique sur tous. Onze images diffèrent plus bas. Dix d’entre elles diffèrent aussi entre deux exécutions du code 0.8.2. La onzième, `missing.png`, présente un écart reproductible et faible sur un aperçu de papier peint : au plus 16 niveaux sur 255.
+
+**TCL 65C89L.** La 0.8.3 corrigée (code 13, non débogable) est installée en place avec le même certificat. L’APK signé fait 822 028 octets, SHA-256 `b873b3d1f8ce46bb8f8d879b77e1d9057d20ecd36f71cd0018f223b3212114bf`, identique sur la TV. ART indique `verify` juste après l’installation, puis `speed-profile` après usage et compilation. Sur cet APK, Haut depuis l’Accueil atteint l’onglet « Accueil », un aller-retour vers TV et NBA revient à l’Accueil, deux appuis sur Bas masquent l’en-tête en mode cinéma et Haut le rétablit avec « Accueil » sélectionné. Les 20 paquets désactivés sont inchangés. Android n’accorde toujours pas l’accessibilité à NOVA.
+
+Les contrôles suivants ont porté sur la première 0.8.3, avant la correction de la fuite, et n’ont pas été rejoués : focus des onglets sur chaque section, aller-retour entre l’onglet Applications et ses filtres, pavé ouvert par-dessus l’en-tête puis refermé sur son bouton, et capture vidéo d’un glissement montrant un en-tête immobile et un indicateur mobile sur 37 images.
+
+**Instrumentation.** Compilée, non exécutée.
+
 ## 0.8.2 sur le TCL 65C89L
 
 Contrôles physiques du 4 décembre, pilotés par ADB, après la validation sur l’hôte décrite plus bas.
