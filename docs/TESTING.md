@@ -1,5 +1,26 @@
 # Validation and screenshots
 
+## Étape D · pages de sections conservées (0.8.4)
+
+**Application.** Les cinq pages de section sont construites à la première visite puis gardées, cachées. Un changement d’onglet fait glisser deux pages existantes. Une page cachée est reconstruite quand ce dont elle dépend a changé : dimensions, en-tête, réglages, applications installées, et les données propres à sa section. L’Accueil met ses cartes à jour sans reconstruction. La page Applications est libérée 30 s après avoir été quittée. Quand NOVA quitte l’écran, les pages cachées sont libérées sauf l’Accueil, dont les vignettes hors fenêtre sont rendues. Sur `TRIM_MEMORY_BACKGROUND` et au-delà, tout est libéré.
+
+**Écarts avec la spécification.**
+
+- Une comparaison à la visite suivante remplace les marques « à rafraîchir » et `refresh()`. `draw()` reconstruit seulement la page affichée.
+- Les sous-pages restent des pages éphémères distinctes, hors de la page de leur section.
+- Sur `TRIM_MEMORY_BACKGROUND`, l’Accueil est libéré lui aussi, comme depuis la 0.8.2.
+- La préconstruction des pages TV et NBA pendant l’inactivité n’est pas faite. À décider après la mesure.
+
+**Mise au point.** Après Haut depuis une carte, Bas depuis le menu ne revenait pas à cette carte. NOVA mémorise désormais, par section, l’élément d’où part chaque appui. Le repli de la touche Bas lit le focus de la page affichée, car `Activity.currentFocus` reste vide sous Robolectric.
+
+**Hôte.** Les 112 tests des 22 suites passent. Douze tests nouveaux (`NovaPagesTest`) couvrent la conservation de l’Accueil et du dernier élément focalisé, dix allers-retours sans nouvelle page, les cinq sections, les images des cartes après un retour, la reconstruction après un réglage, la mise à jour des données, la liste TV, la libération à 30 s et en arrière-plan, le pavé, un glissement interrompu et la libération mémoire des pages remplacées. Le test de fuite de `NovaHeaderTest` porte maintenant sur les pages remplacées, les pages conservées restant vivantes. Les assertions de focus de `NovaEightTest` sont inchangées. Le lint debug signale 28 avertissements, aucune erreur, et en filtre 6. Les APK debug, release et instrumentation sont compilés. L’APK release non signé fait 812 985 octets, SHA-256 `28124ac891967c15533117f9a05be4b88479df13580dfdceb8d34481497dea34`.
+
+**Rendus.** 101 rendus comparés à ceux de la 0.8.2. La bande de l’en-tête est identique. Seize images diffèrent plus bas, dont dix qui diffèrent aussi entre deux exécutions du code 0.8.2. Parmi les six autres, `missing.png` garde l’écart faible déjà vu en 0.8.3 (au plus 17 niveaux sur 255). Les cinq restantes sont des vues de l’Accueil où une image de carte ou de fond n’est pas décodée au même instant. Avec une pause réelle ajoutée temporairement avant les captures de `NovaEightTest`, `v80-glow` et `v80-restored` deviennent identiques à la 0.8.2, et `v80-cinema` et `v80-pad` ne diffèrent plus que par le fond désormais chargé. `v70-motion-00-home`, qui montre des images de cartes plus tôt qu’en 0.8.2, n’a pas été rejoué avec pause.
+
+**TCL 65C89L.** La 0.8.4 n’est pas installée : le 4 décembre au soir, le téléviseur ne répondait ni au ping ni à ADB. Aucun contrôle physique ni aucune mesure de cette version. Les critères de fluidité et de mémoire de l’étape D restent donc ouverts. Le téléviseur porte la 0.8.3.
+
+**Instrumentation.** Compilée, non exécutée.
+
 ## Étape C · en-tête unique (0.8.3)
 
 **Application.** Le logo, les onglets, l’indicateur, le badge d’état et les horloges sont construits une fois par `NovaHeader`, puis déplacés dans la page affichée. La spécification prévoit une couche racine distincte. Les vues sont ici rattachées à l’en-tête de chaque `NovaStage`, car les pages et les tests cherchent les onglets dans la page courante. L’étape D devra revoir ce rattachement si deux pages conservées glissent ensemble. Un changement d’horloge, de langue, d’échelle ou d’animation reconstruit l’en-tête.
