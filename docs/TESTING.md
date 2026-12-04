@@ -1,5 +1,15 @@
 # Validation and screenshots
 
+## Fluidité A · mises à jour de l’accueil
+
+**Compilation.** Le wrapper a produit les APK debug, release et instrumentation. La release installée sur le TCL est la 0.8.1 (code 11), signée avec le certificat de test convenu. Son SHA-256 est `14696515d93670593e4f2e354480d0270db7c65a30a8bf0dbcdfefc943fedfaa`. Après mise à jour en place avec vérification de l’APK installé, `pm art dump` indique `arm: verify`, motif `cmdline`.
+
+**Hôte.** Les 89 tests debug de 19 suites passent. Sur un accueil de trois cartes, le scénario renouvelle le titre de la troisième puis supprime la première. Il vérifie l’identité de la page, le maintien du focus sur le même contenu et le repli sur la voisine si le contenu sélectionné disparaît. Un test de dessin contrôle le pixel de la première image reprise après reconstruction. Le parcours de l’activité vérifie aussi la présence immédiate du fond après reconstruction forcée. Inspection des rendus de l’accueil, du fond brut, des rangées de trois et six cartes et des applications.
+
+**TCL physique.** Une carte sélectionnée a ouvert Netflix, dont la session Android indiquait une lecture active. Un lancement explicite de l’activité NOVA a ramené le focus sur la carte Netflix. Une capture de huit secondes commencée une seconde avant le retour a fourni 74 images. La comparaison d’une zone du fond à droite, avec des références prises sur l’accueil neutre puis sur la carte, a trouvé zéro image correspondant au papier peint neutre. La zone finale concorde avec le fond avant lecture. Ce contrôle porte sur une reprise et une région de l’écran. Seuls les résultats numériques sont conservés. Les mesures de démarrage, mémoire et trames figurent dans PERFORMANCE.md.
+
+**Instrumentation.** L’AVD Android TV API 34 requiert un pilote d’accélération absent sur cet hôte. L’essai en émulation logicielle est resté hors ligne au cours de la fenêtre d’essai de cinq minutes. L’instrumentation est compilée, son exécution reste à vérifier.
+
 ## Étape 4 · retrait du code Plume inactif
 
 L’étiquette locale `archive/plume-1.8` conserve le commit `4447ef6` avant nettoyage. Les 36 fichiers Plume inventoriés, l’ancienne activité, CueSports, Remap et leurs ressources inutilisées ont été retirés. NOVA conserve le tri des applications TV, l’affichage des numéros d’épisode, la lecture des horaires et la construction des requêtes NBA, l’identité des touches et le transfert versionné des chaînes.

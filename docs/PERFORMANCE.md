@@ -1,5 +1,23 @@
 # Performance
 
+## Fluidité A · accueil actualisé en place
+
+Comparaison sur le TCL 65C89L de la release nettoyée et de la release A, toutes deux en version 0.8.1, code 11, ART arm `verify`. Les campagnes `20261204-171513-0.8.1-release-avant-A` et `20261204-171940-0.8.1-release-A` comportent chacune trois cycles. Elles utilisent le même port, le même scénario Netflix et le même script d’audit. Les pourcentages agrègent les trames de chaque scénario. L’appui long utilise la commande simple acceptée par le TCL.
+
+| Mesure | Avant A | Après A | Écart |
+| --- | ---: | ---: | ---: |
+| Démarrage à froid | 368 ms | 350 ms | -18 ms |
+| Retour depuis Netflix | 147 ms | 149 ms | +2 ms |
+| PSS au repos | 139,4 Mio | 124,6 Mio | -14,8 Mio |
+| PSS en arrière-plan | 162,3 Mio | 187,9 Mio | +25,6 Mio |
+| Trames tardives aux changements d’onglet | 10,97 % | 10,71 % | -0,26 pt |
+| Onglets, durée au 90ᵉ percentile | 46 ms | 38 ms | -8 ms |
+| Trames tardives sur appui long simple | 6,09 % | 6,06 % | -0,03 pt |
+| Trames tardives sur la rangée Reprises | 6,36 % | 6,35 % | -0,01 pt |
+| Trames tardives sur les favoris | 8,2 % | 7,92 % | -0,28 pt |
+
+Médianes des rubriques de mémoire en arrière-plan, avant puis après A : Java Heap 6,6 → 7 Mio, Native Heap 83,6 → 108,6 Mio, Code 21,3 → 22,8 Mio, Graphics 36,6 → 35,9 Mio, System 11,3 → 9,9 Mio. Les relevés décrivent deux campagnes successives et ne permettent pas d’attribuer l’écart à une allocation précise. L’étape B est suspendue à la suite des hausses mesurées.
+
 ## Étape 4 · release 0.8.1 avant et après le nettoyage Plume
 
 Les campagnes `20261204-103713-0.8.1-release` et `20261204-163703-0.8.1-release-cleanup` portent sur le même TCL, en release non débogable (code 11), avec ART arm `verify`, trois cycles et Netflix en arrière-plan. Les pourcentages agrègent toutes les trames de chaque scénario. Les temps et les PSS sont des médianes. La commande disponible sur ce TCL permet un appui long simple.

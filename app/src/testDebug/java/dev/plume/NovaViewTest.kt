@@ -168,7 +168,7 @@ class NovaViewTest {
             layout(a.ui,1920,1080); write(a.ui,name)
         }
         fun waitHero() {
-            settle { val hero=a.ui.body.getChildAt(0) as? ImageView; hero?.drawable is BitmapDrawable && hero.tag==a.selected?.stableKey }
+            settle { val hero=a.ui.body.getChildAt(0) as? NovaBackdrop; hero!=null && hero.info("card","media","balanced").source!="—" && hero.tag==a.selected?.stableKey }
         }
         try {
             layout(a.window.decorView,1920,1080)
@@ -176,6 +176,7 @@ class NovaViewTest {
             waitHero()
             a.ui.findViewWithTag<View>("hero").requestFocus(); snap("home")
             a.rawBackdrop=true;a.draw()
+            assertEquals(a.selected?.stableKey,a.ui.body.getChildAt(0).tag)
             a.ui.findViewWithTag<View>("hero").requestFocus();waitHero();snap("v4-raw-home")
             write(a.ui.body.getChildAt(0),"v4-raw-layer")
             write(a.ui.findViewWithTag<View>("art:"+a.selected!!.stableKey),"v4-card-art")
@@ -225,7 +226,7 @@ class NovaViewTest {
             for((i,pkg) in preferredPackages.withIndex()) {
                 assertTrue(a.ui.findViewWithTag<View>("dock:"+pkg).requestFocus()); snap("dock-"+i)
             }
-            assertNull((a.ui.body.getChildAt(0) as ImageView).tag)
+            assertNull(a.ui.body.getChildAt(0).tag)
             a.ui.findViewWithTag<View>("nav:home").requestFocus();snap("v4-nav-neutral")
             a.ui.findViewWithTag<View>("card:"+a.selected!!.stableKey).requestFocus();waitHero()
             a.ui.findViewWithTag<View>("details").requestFocus();waitHero()

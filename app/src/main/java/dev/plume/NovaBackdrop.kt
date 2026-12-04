@@ -3,8 +3,7 @@ package dev.plume
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.*
-import android.graphics.drawable.BitmapDrawable
-import android.widget.ImageView
+import android.view.View
 import java.util.Locale
 
 /** Coordinates are physical pixels of the decoded image and of the measured viewport. */
@@ -20,7 +19,7 @@ internal fun backdropGeometry(sw:Int,sh:Int,w:Int,h:Int):BackdropGeometry {
     return BackdropGeometry(src,dest,scale,dx,dy,fit)
 }
 internal data class BackdropInfo(val focus:String,val state:String,val preset:String,val size:String,val source:String,val transform:String,val rects:String,val covers:Boolean)
-internal class NovaBackdrop(context:Context):ImageView(context) {
+internal class NovaBackdrop(context:Context):View(context) {
     private var current:Bitmap?=null
     private var previous:Bitmap?=null
     private var animation:ValueAnimator?=null
@@ -40,14 +39,20 @@ internal class NovaBackdrop(context:Context):ImageView(context) {
         val outgoing=if(current!=null) current else previous
         previousAlpha=if(current!=null) fraction else previousAlpha*(1-fraction)
         previous=outgoing;current=b
-        setImageDrawable(b?.let { BitmapDrawable(resources,it) }); measureImages()
+        measureImages()
         if(motion && ValueAnimator.areAnimatorsEnabled() && (previous?.byteCount ?: 0).toLong()+(b?.byteCount ?: 0)<=32L*1024*1024) {
             fraction=0f
             animation=ValueAnimator.ofFloat(0f,1f).apply { duration=280
                 addUpdateListener { fraction=it.animatedValue as Float; if(fraction>=1f) {previous=null;previousGeometry=null};invalidate() };start() }
         } else { previous=null;previousGeometry=null;fraction=1f;invalidate() }
     }
-    fun release() { animation?.cancel();animation=null;previous=null;current=null;geometry=null;previousGeometry=null;setImageDrawable(null) }
+    fun adopt(other:NovaBackdrop) {
+        current=other.current
+        fraction=1f
+        geometry=geometryOf(current) ?: other.geometry
+        invalidate()
+    }
+    fun release() { animation?.cancel();animation=null;previous=null;current=null;geometry=null;previousGeometry=null;invalidate() }
     override fun onDraw(canvas:Canvas) {
         fun layer(b:Bitmap?,g:BackdropGeometry?,alpha:Float) {
             if(b==null || g==null || alpha<=0) return

@@ -1,9 +1,5 @@
 package dev.plume
 
-import android.animation.ValueAnimator
-import android.graphics.Color
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.TransitionDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.*
@@ -71,11 +67,17 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
     private var heroRequest: ArtRequest?=null
     private val warm=mutableMapOf<Int,ArtRequest>()
     private val thumbs=mutableMapOf<Int,ArtRequest>()
-    private val items=a.homeItems()
+    private var items=a.homeItems()
+    private lateinit var nav:List<View>
+    private var consent:View?=null
+    private val artworkAllowed=a.online
+    private class CardViews(val box:FrameLayout,val image:ImageView,val provider:TextView,val title:TextView,
+                            val meta:TextView,val badge:TextView,val track:View,val progress:View)
+    private val cardViews=mutableMapOf<String,CardViews>()
     private var first=a.carouselFirst
     private val count=visibleCards(a.prefs.getString("visible_cards","auto"),a.prefs.getString("layout","cinema"))
     private val gap=if(count>4) 20 else 28
-    private val width=carouselCardWidth(1920-2*left,count,gap,items.size)
+    private var width=carouselCardWidth(1920-2*left,count,gap,items.size)
     private lateinit var rail: HorizontalScrollView
     private lateinit var strip:FrameLayout
     private lateinit var span:FrameLayout
@@ -167,7 +169,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         if(!NovaDemo.available || !a.rawBackdrop) {
             NovaCinema(u,u).apply(preset,a.prefs.getInt("cinema_effect",-1))
         }
-        val nav = novaHeader(a)
+        nav = novaHeader(a)
         eyebrow.letterSpacing=.16f
         u.place(u,eyebrow,left,137,1100,36)
         u.place(u,title,left,173,1220,104)
@@ -206,9 +208,10 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
                 cards+=card
             }
             loadWindow(items.indexOf(a.selected).coerceAtLeast(0))
-            if(!a.demo && !a.online && items.any { it.images(true).any { uri->uri.startsWith("https://",true) } }) {
+            if(!a.demo && !a.online) {
                 val opt=u.button(a.words("Activer les illustrations","Enable artwork"),"enable_art") { a.artConsent() }
-                u.place(u,opt,810,419,335,61); actions+=opt
+                u.place(u,opt,810,419,335,61); actions+=opt;consent=opt
+                updateConsent()
             }
             bind(a.selected!!)
         } else {
@@ -238,7 +241,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         }
         val all = u.button(t(R.string.n_all),"all",icon=R.drawable.ic_apps) { a.go("apps") }
         u.place(u,all,x,top+61,270,70); dock+=all
-        u.linkRows(listOf(nav,actions,cards,dock))
+        linkRows()
         // Down from any card remembers its column. Up from the corresponding dock tile returns to that card.
         more.nextFocusDownId=cards.firstOrNull { it.tag == "card:"+a.selected?.stableKey }?.id ?: dock.first().id
         val fallback=if (a.selected == null) dock.first() else if (a.focusKey?.startsWith("card:") == true)
@@ -249,6 +252,96 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         }
         u.focus(a.focusKey, fallback)
         focusBackground(u.findFocus()?.tag as? String)
+    }
+    fun adopt(old:NovaHomePage) {
+        val key=old.requested ?: return
+        val p=items.firstOrNull { it.stableKey==key } ?: return
+        if(artworkAllowed!=old.artworkAllowed || old.backgroundState!="media" ||
+            old.items.firstOrNull {it.stableKey==key}?.images(true)!=p.images(true)) return
+        hero.adopt(old.hero)
+        requested=key;hero.tag=key;backgroundState="media"
+    }
+    private fun updateConsent() {
+        consent?.visibility=if(items.any { it.images(true).any { uri->uri.startsWith("https://",true) } }) View.VISIBLE else View.GONE
+    }
+    private fun linkRows() = u.linkRows(listOf(nav,actions.filter {it.visibility==View.VISIBLE},cards,dock))
+    private fun bindCard(p:NovaProgram) {
+        val v=cardViews.getValue(p.stableKey)
+        val platform=a.platform(p)
+        v.provider.text=platform
+        val labelWidth=u.px((platform.length*12+38).coerceIn(85,width-48))
+        if(v.provider.layoutParams.width!=labelWidth) v.provider.layoutParams=v.provider.layoutParams.apply {width=labelWidth}
+        v.title.text=p.title;v.meta.text=a.meta(p)
+        v.badge.visibility=if(p.source==NovaProgram.Source.SHORTCUT && p.live) View.VISIBLE else View.GONE
+        val fraction=p.progress
+        v.track.visibility=if(fraction==null) View.GONE else View.VISIBLE
+        v.progress.visibility=v.track.visibility
+        val fill=u.px(((width-52)*(fraction ?: 0f)).toInt())
+        if(v.progress.layoutParams.width!=fill) v.progress.layoutParams=v.progress.layoutParams.apply {width=fill}
+        v.box.contentDescription=listOf(p.title,platform,a.meta(p)).filter(String::isNotBlank).joinToString(", ")
+    }
+    fun refreshShortcut() {
+        val i=items.indexOfFirst {it.source==NovaProgram.Source.SHORTCUT}
+        if(i<0) return
+        val p=a.extra.card()
+        if(items[i]!=p) {
+            items=items.toMutableList().apply {set(i,p)}
+            bindCard(p)
+        }
+        if(a.selected?.stableKey==p.stableKey) bind(p)
+    }
+    fun update(next:List<NovaProgram>):Boolean {
+        if(items.isEmpty() || next.isEmpty()) return false
+        val focus=u.findFocus()?.tag as? String
+        val old=items
+        val oldIndex=old.indexOfFirst {"card:"+it.stableKey==focus}
+        val selection=next.firstOrNull {"card:"+it.stableKey==focus} ?: next.firstOrNull {it.stableKey==a.selected?.stableKey}
+            ?: next[oldIndex.coerceIn(next.indices)]
+        val structural=old.map {it.stableKey}!=next.map {it.stableKey}
+        items=next
+        if(structural) {
+            thumbs.values.forEach {it.cancel()};thumbs.clear()
+            warm.values.forEach {it.cancel()};warm.clear()
+            val oldHeight=width*9/16
+            width=carouselCardWidth(1920-2*left,count,gap,next.size)
+            val h=width*9/16
+            val total=items.size*(width+gap)-gap
+            strip.minimumWidth=u.px(total+40)
+            strip.layoutParams=strip.layoutParams.apply {this.width=u.px(total+40);height=u.px(h+36)}
+            span.minimumWidth=u.px((total*(if(immersive)1.18f else 1f)).toInt()+40)
+            rail.layoutParams=rail.layoutParams.apply {height=u.px((h*1.18f).toInt()+40)}
+            for(v in dockLabels+dock) {
+                v.layoutParams=(v.layoutParams as FrameLayout.LayoutParams).apply {topMargin+=u.px(h)-u.px(oldHeight)}
+                if(immersive) v.translationY=u.px((h*.18f).toInt()-64).toFloat()
+            }
+            cards.clear();cardViews.clear();strip.removeAllViews()
+            for((i,p) in next.withIndex()) {
+                val v=card(p,width,i)
+                u.place(strip,v,20+i*(width+gap),18,width,h);cards+=v
+            }
+        } else {
+            for((i,p) in next.withIndex()) if(old[i]!=p) {
+                bindCard(p)
+                if(old[i].images(false)!=p.images(false)) {
+                    thumbs.remove(i)?.cancel()
+                    cardViews.getValue(p.stableKey).image.setImageResource(if(p.source==NovaProgram.Source.SHORTCUT) R.drawable.nova_extra else R.drawable.nova_wall)
+                }
+                if(old[i].images(true)!=p.images(true)) warm.remove(i)?.cancel()
+            }
+        }
+        if(requested!=null && old.firstOrNull {it.stableKey==requested}?.images(true)!=next.firstOrNull {it.stableKey==requested}?.images(true)) {
+            requested=null;heroRequest?.cancel();heroVersion++;hero.tag=null
+            backgroundState="neutral";hero.show(null,false)
+        }
+        updateConsent();linkRows();bind(selection)
+        val i=next.indexOf(selection)
+        val v=cards[i]
+        loadWindow(i)
+        if(oldIndex>=0 && structural) v.requestFocus()
+        more.nextFocusDownId=v.id;play.nextFocusDownId=v.id
+        dock[i.coerceAtMost(dock.lastIndex)].nextFocusUpId=v.id
+        focusBackground(u.findFocus()?.tag as? String)
+        return true
     }
     private fun bind(p: NovaProgram) {
         a.selected=p
@@ -280,24 +373,27 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         }
         val tagWidth=(a.platform(p).length*12+38).coerceIn(85,w-48)
         u.place(box,provider,21,20,tagWidth,36)
-        if(p.source==NovaProgram.Source.SHORTCUT && p.live) {
-            val badge=u.label("LIVE",18,NovaDesign.pearl,"sans-serif-medium").apply {gravity=Gravity.CENTER;background=u.shape(0xff9d3439.toInt(),9)}
-            u.place(box,badge,w-82,20,64,34)
-        }
-        u.place(box,u.label(p.title,if(count>4) 25 else 35,NovaDesign.pearl,"sans-serif-medium"),if(count>4) 13 else 25,h-if(count>4) 79 else 112,w-if(count>4) 26 else 50,if(count>4) 33 else 51)
-        u.place(box,u.label(a.meta(p),if(count>4) 18 else 22,NovaDesign.muted),if(count>4) 13 else 26,h-if(count>4) 45 else 61,w-if(count>4) 26 else 52,31)
-        p.progress?.let { progress ->
-            u.place(box,View(a).apply { background=u.shape(0x65FFFFFF,2) },26,h-15,w-52,4)
-            u.place(box,View(a).apply { background=u.shape(NovaDesign.accent,2) },26,h-15,((w-52)*progress).toInt(),4)
-        }
-        box.contentDescription = listOf(p.title,a.platform(p),a.meta(p)).filter(String::isNotBlank).joinToString(", ")
-        u.interactive(box,"card:"+p.stableKey,NovaDesign.cardRadius,{ if(cards.size==items.size) {
-            cinema(true);loadWindow(index)
-            dock.getOrNull(index.coerceAtMost(dock.lastIndex))?.nextFocusUpId=box.id
-            play.nextFocusDownId=box.id; more.nextFocusDownId=box.id
-        }
-        bind(p); focusBackground("card:"+p.stableKey) }) { a.resume(p) }
-        box.setOnLongClickListener { a.itemMenu(p); true }
+        val badge=u.label("LIVE",18,NovaDesign.pearl,"sans-serif-medium").apply {gravity=Gravity.CENTER;background=u.shape(0xff9d3439.toInt(),9)}
+        u.place(box,badge,w-82,20,64,34)
+        val name=u.label("",if(count>4) 25 else 35,NovaDesign.pearl,"sans-serif-medium")
+        val meta=u.label("",if(count>4) 18 else 22,NovaDesign.muted)
+        u.place(box,name,if(count>4) 13 else 25,h-if(count>4) 79 else 112,w-if(count>4) 26 else 50,if(count>4) 33 else 51)
+        u.place(box,meta,if(count>4) 13 else 26,h-if(count>4) 45 else 61,w-if(count>4) 26 else 52,31)
+        val track=View(a).apply { background=u.shape(0x65FFFFFF,2) }
+        val progress=View(a).apply { background=u.shape(NovaDesign.accent,2) }
+        u.place(box,track,26,h-15,w-52,4)
+        u.place(box,progress,26,h-15,0,4)
+        cardViews[p.stableKey]=CardViews(box,img,provider,name,meta,badge,track,progress)
+        bindCard(p)
+        u.interactive(box,"card:"+p.stableKey,NovaDesign.cardRadius,{
+            if(cards.size==items.size) {
+                cinema(true);loadWindow(index)
+                dock.getOrNull(index.coerceAtMost(dock.lastIndex))?.nextFocusUpId=box.id
+                play.nextFocusDownId=box.id; more.nextFocusDownId=box.id
+                bind(items[index]);focusBackground(box.tag as? String)
+            }
+        }) { a.resume(items[index]) }
+        box.setOnLongClickListener { a.itemMenu(items[index]); true }
         return box
     }
 }

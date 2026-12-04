@@ -317,9 +317,12 @@ class NovaHomeActivity : Activity() {
                         selectedKey = selected?.stableKey
                         selectedSeries=selected?.let { p -> p.seriesId?.let { p.pkg+"/"+it } }
                         val wasLoaded = loaded
-                        val changed = !wasLoaded || feed.copy(checked=result.checked) != result || (page.startsWith("diag") || page=="settings:history") || apps.map { Triple(it.pkg,it.label,it.updated) } != available.map { Triple(it.pkg,it.label,it.updated) }
+                        val appsChanged = apps.map { Triple(it.pkg,it.label,it.updated) } != available.map { Triple(it.pkg,it.label,it.updated) }
+                        val feedChanged = feed.copy(checked=result.checked) != result
+                        val offlineBadgeChanged = (feed.status==ListingStatus.OFFLINE) != (result.status==ListingStatus.OFFLINE)
                         feed = result; apps = available; loaded = true
-                        if (changed) draw(remember = wasLoaded)
+                        if (!wasLoaded || appsChanged || offlineBadgeChanged || page.startsWith("diag") || page=="settings:history") draw(remember=wasLoaded)
+                        else if (feedChanged && !updateHome(options)) draw()
                     }
                 }
             } catch (_: OperationCanceledException) {} catch (_: InterruptedException) {}
@@ -393,6 +396,13 @@ class NovaHomeActivity : Activity() {
         draw(false)
         if(deferEntry && (next.startsWith("tv") || next=="nba")) { entryPending=true;main.postDelayed(sectionEntry,320) }
     }
+    internal fun updateHome(items:List<NovaProgram>) =
+        page=="home" && retirePage==null && homePage?.update(items)==true
+
+    internal fun refreshShortcut() {
+        if(page=="home") homePage?.refreshShortcut()
+    }
+
     private var refreshAfterSwipe=false
     internal fun draw(remember: Boolean = true) {
         if(remember && retirePage!=null){refreshAfterSwipe=true;return}
@@ -407,7 +417,8 @@ class NovaHomeActivity : Activity() {
         val old=if(::ui.isInitialized) ui else null
         val animate=previous!=null && page!="tv:pad" && old!=null && !old.retiring && old.motion && android.animation.ValueAnimator.areAnimatorsEnabled()
         val oldHome=homePage
-        if(!animate && oldHome!==parkedHome) oldHome?.dispose()
+        val replacingHome=page=="home" && oldHome!=null && oldHome!==parkedHome && !animate
+        if(!animate && !replacingHome && oldHome!==parkedHome) oldHome?.dispose()
         homePage=null;nbaView?.cancelPress();nbaView=null
         previousCanvas=lastCanvas
         ui = NovaStage(this,unit,android.animation.ValueAnimator.areAnimatorsEnabled() && !prefs.getBoolean("reduced",false) && prefs.getString("quality","auto") != "performance")
@@ -430,7 +441,10 @@ class NovaHomeActivity : Activity() {
         when(page) {
             "settings:walls" -> wallpaperSettings(this)
             "settings:cinema" -> cinemaSettings(this)
-            "home" -> NovaHomePage(this).also { homePage=it }.show()
+            "home" -> NovaHomePage(this).also {
+                homePage=it
+                if(replacingHome) { it.adopt(oldHome!!);oldHome.dispose(false) }
+            }.show()
             "nba" -> NovaNbaHub(this).also { nbaView=it }.show()
             else -> if(page.startsWith("tv")) NovaLivePage(this).show() else if(page.startsWith("diag:")) NovaDiagnostics(this).show() else NovaPanels(this).show()
         }

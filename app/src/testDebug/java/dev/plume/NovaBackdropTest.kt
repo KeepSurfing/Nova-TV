@@ -24,6 +24,19 @@ class NovaBackdropTest {
         v.layout(0,0,w,h)
         return Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888).also { v.draw(Canvas(it)) }
     }
+    @Test fun adoptedBitmapIsOpaqueOnTheFirstFrame() {
+        val ctx=RuntimeEnvironment.getApplication()
+        val bitmap=Bitmap.createBitmap(32,18,Bitmap.Config.ARGB_8888).apply {eraseColor(Color.CYAN)}
+        val old=NovaBackdrop(ctx)
+        old.show(bitmap,true)
+        val rebuilt=NovaBackdrop(ctx)
+        rebuilt.adopt(old)
+        old.release()
+        rebuilt.show(bitmap,true)
+        val first=render(rebuilt,64,36)
+        assertEquals(Color.CYAN,first.getPixel(32,18))
+        first.recycle();rebuilt.release();bitmap.recycle()
+    }
     @Test fun calibrationBoundariesAndCenterSurviveEveryNativeViewport() {
         val ctx=RuntimeEnvironment.getApplication()
         val source=Bitmap.createBitmap(1280,720,Bitmap.Config.ARGB_8888)

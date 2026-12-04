@@ -124,7 +124,7 @@ internal class NovaExtra(private val a:NovaHomeActivity) {
         handler.removeCallbacks(tick)
         if(running && enabled)handler.postDelayed(tick,(extraNextChange(a.live.extraListings(),now())-now()).coerceAtLeast(1))
     }
-    fun guideChanged(){if(!running || !enabled)return;schedule();if(a.page=="home") a.draw()}
+    fun guideChanged(){if(!running || !enabled)return;schedule();a.refreshShortcut()}
     private fun refresh(){
         if(!running || !enabled || !catalog || a.demo || job?.isDone==false)return
         val stamp=now()

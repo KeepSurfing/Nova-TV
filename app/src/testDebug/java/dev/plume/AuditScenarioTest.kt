@@ -31,6 +31,34 @@ class AuditScenarioTest {
         } finally { ctrl.pause().stop().destroy() }
     }
 
+    @Test fun feedRefreshRetainsStageSelectedCardAndLatestTitle()=withHome {a,settle->
+        val deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(10)
+        while(!a.loaded && System.nanoTime()<deadline) { Thread.sleep(10);settle() }
+        assertTrue(a.loaded)
+        val original=a.feed.items
+        val selected=original[2]
+        val tag="card:"+selected.stableKey
+        val stage=a.ui
+        val card=stage.findViewWithTag<View>(tag)
+        card.requestFocus()
+        val renamed=original.toMutableList().apply {set(2,selected.copy(title="Titre actualisé"))}
+        fun refresh(list:List<NovaProgram>) {
+            a.feed=a.feed.copy(items=list)
+            assertTrue(a.updateHome(a.homeItems()))
+            assertSame(stage,a.ui)
+        }
+        refresh(renamed)
+        assertSame(card,stage.findFocus())
+        assertEquals("Titre actualisé",a.selected?.title)
+        assertTrue(card.contentDescription.startsWith("Titre actualisé"))
+        refresh(renamed.drop(1))
+        assertEquals(tag,stage.findFocus()?.tag)
+        assertEquals(selected.stableKey,a.selected?.stableKey)
+        refresh(renamed.take(2))
+        assertEquals("card:"+renamed[1].stableKey,stage.findFocus()?.tag)
+        assertFalse(a.updateHome(emptyList()))
+    }
+
     /** B3 · patch 04. In demo mode, completing a number opens a dialog while the key is still pressed. */
     @Test fun digitPressedAfterADialogIsNotSwallowed()=withHome {a,settle->
         assertTrue("debug variant runs on demo data",a.demo)
