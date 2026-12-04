@@ -23,7 +23,7 @@ internal class NovaHeader(private val a:NovaHomeActivity,val signature:String,un
     private val slots=mutableListOf<Slot>()
     private val indicator=View(a)
     private val tabs=mutableListOf<TextView>()
-    private val ownFocus=mutableListOf<View.OnFocusChangeListener>()
+    private var shown:NovaStage?=null
     private val badge:TextView
 
     init {
@@ -39,7 +39,10 @@ internal class NovaHeader(private val a:NovaHomeActivity,val signature:String,un
             val (key,res,w)=entry
             val tab=u.label(a.getString(res),26,NovaDesign.muted).apply { gravity=Gravity.CENTER }
             u.interactive(tab,"nav:"+key,32,lift=false) { if(a.page!=key || a.currentFocus?.tag!="nav:"+key) a.go(key,fromTab=true,restore=if(a.page!=key)"nav:"+key else null) }
-            u.place(pill,tab,13+headerOffset(i),11,w,59);tabs+=tab;ownFocus+=tab.onFocusChangeListener
+            val own=tab.onFocusChangeListener
+            // The tabs outlive the pages: a page reacts to them through its stage, never by wrapping their listeners.
+            tab.setOnFocusChangeListener {v,on->own.onFocusChange(v,on);if(on) shown?.onTabFocus?.invoke(v)}
+            u.place(pill,tab,13+headerOffset(i),11,w,59);tabs+=tab
         }
         val clock=a.prefs.getBoolean("clock",true)
         badge=u.label("",21,NovaDesign.muted).apply { gravity=Gravity.END or Gravity.CENTER_VERTICAL }
@@ -64,8 +67,7 @@ internal class NovaHeader(private val a:NovaHomeActivity,val signature:String,un
 
     /** Moves the header to [u] and shows the current section. Returns the tabs, for the page's focus links. */
     fun attach(u:NovaStage):List<View> {
-        // A page may wrap these listeners (Home does). Kept, each wrapper would hold its page for ever.
-        tabs.forEachIndexed {i,tab->tab.onFocusChangeListener=ownFocus[i]}
+        shown=u
         u.buildingHeader=true
         for(s in slots) {
             (s.view.parent as? ViewGroup)?.removeView(s.view)
@@ -102,7 +104,7 @@ internal class NovaHeader(private val a:NovaHomeActivity,val signature:String,un
     }
 
     companion object {
-        fun signature(a:NovaHomeActivity,u:NovaStage)=listOf(u.unit,u.motion,a.prefs.getBoolean("clock",true),
+        fun signature(a:NovaHomeActivity,unit:Float,motion:Boolean)=listOf(unit,motion,a.prefs.getBoolean("clock",true),
             a.prefs.getString("clock_size","large"),a.prefs.getBoolean("clock_date",true),
             a.applicationContext.resources.configuration.locales[0],a.resources.configuration.locales[0],
             a.resources.configuration.fontScale).joinToString("|")

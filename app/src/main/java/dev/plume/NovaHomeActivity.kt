@@ -70,24 +70,70 @@ class NovaHomeActivity : Activity() {
     internal var refreshPad:(()->Unit)?=null
     private var underPad:NovaStage?=null
     private val pageFocus=mutableMapOf<String,String>()
-    private var parkedHome:NovaHomePage?=null
-    private var parkedFeed:NovaFeed?=null
-    private var parkedApps:List<NovaApp>?=null
+    /** Audit step D: the section pages, attached to the window and hidden between two visits. */
+    private val pages=mutableMapOf<String,NovaStage>()
+    private val releaseApps=Runnable { pages["apps"]?.takeIf {it!==ui && it!==underPad}?.let(::drop) }
+    private fun motionAllowed()=android.animation.ValueAnimator.areAnimatorsEnabled() && !prefs.getBoolean("reduced",false) && prefs.getString("quality","auto") != "performance"
+    private fun pageUnit()=minOf(host.width/1920f,host.height/1080f)
+    private fun stampOf(section:String)=pageStamp(section,pageUnit(),motionAllowed(),host.width,host.height)
+    private fun block(stage:NovaStage) {
+        stage.retiring=true;stage.descendantFocusability=ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        stage.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+    }
+    /** Takes a page off screen: a kept section page stays attached and hidden, any other page is dropped. */
+    private fun retire(stage:NovaStage) {
+        if(!pages.containsValue(stage)) { drop(stage);return }
+        stage.body.animate().cancel();stage.body.translationX=0f
+        block(stage);stage.visibility=View.GONE
+        stage.page?.leave()
+        if(pages["apps"]===stage) { main.removeCallbacks(releaseApps);main.postDelayed(releaseApps,appsKeepMs) }
+    }
+    private fun drop(stage:NovaStage) {
+        pages.values.remove(stage)
+        if(!stage.released) { stage.released=true;stage.body.animate().cancel();stage.page?.release() }
+        host.removeView(stage)
+    }
+    /** Drops the kept pages that are not on screen. */
+    private fun releaseHidden(spared:String?=null) {
+        pages.filter {it.key!=spared && it.value!==ui && it.value!==underPad}.values.toList().forEach(::drop)
+    }
+    /** Nothing kept may be shown again. The page on screen stays until the next one replaces it. */
+    private fun forgetPages() { if(::ui.isInitialized) releaseHidden();pages.clear() }
     private fun releasePadBackground(){
-        parkedHome?.dispose(false);parkedHome=null;parkedFeed=null;parkedApps=null;underPad=null
+        val under=underPad ?: return
+        underPad=null
+        if(under!==ui) retire(under)
+    }
+    /** Puts a kept section page back on screen, with the header and the focus asked for. */
+    private fun showKept(stage:NovaStage) {
+        ui=stage
+        stage.visibility=View.VISIBLE;stage.retiring=false;stage.body.alpha=1f;stage.body.translationX=0f
+        stage.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        if(pages["apps"]===stage) main.removeCallbacks(releaseApps)
+        // Moving the header must not hand the focus to whatever the kept page holds first.
+        stage.descendantFocusability=ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        val tabs=attachHeader(stage)
+        stage.descendantFocusability=ViewGroup.FOCUS_AFTER_DESCENDANTS
+        homePage=stage.page as? NovaHomePage;nbaView=stage.page as? NovaNbaHub
+        stage.page?.enter(tabs)
     }
     internal fun closeKeypad(){
         refreshPad=null
-        val origin=underPad
-        if(parkedHome!=null && origin!=null && origin.width==host.width && parkedFeed===feed && parkedApps===apps){
-            live.pause();remote.reset();host.removeView(ui)
-            ui=origin;page="home";homePage=parkedHome
-            parkedHome=null;parkedFeed=null;parkedApps=null;underPad=null
-            ui.retiring=false;ui.descendantFocusability=android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS
-            ui.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
-            focusKey=keypadFocus
-            ui.focus(focusKey,ui.findViewWithTag<View>("hero"))
-        }else go(keypadReturn,restore=keypadFocus)
+        val under=underPad
+        if(under==null || under===ui || pages[keypadReturn]!==under || under.stamp!=stampOf(keypadReturn)) { go(keypadReturn,restore=keypadFocus);return }
+        // The page under the pad was never left: it only takes the focus back.
+        remote.reset()
+        if(keypadReturn=="tv") live.cancelNumber() else live.pause()
+        underPad=null;drop(ui)
+        page=keypadReturn;focusKey=keypadFocus
+        showKept(under)
+        if(page=="tv" && active) live.start()
+        if(page=="nba" && active) nba.enter()
+    }
+    /** Down from the menu returns to the item the remote last acted from, on a kept page as on a rebuilt one. */
+    private fun rememberContentFocus() {
+        val tag=focusedKey() ?: return
+        if(!tag.startsWith("nav:") && page in novaSections) pageFocus[page]=tag
     }
     private var lastTabMove=Long.MIN_VALUE/2
     private fun headerKey(event:KeyEvent):Boolean {
@@ -118,7 +164,7 @@ class NovaHomeActivity : Activity() {
                     val saved=if(page=="tv") "station:"+live.selected else pageFocus[page]
                     val target=saved?.let {ui.findViewWithTag<View>(it)}?.takeIf {it.isShown && it.isFocusable}
                     if(target==null || !target.requestFocus()){
-                        val next=currentFocus?.nextFocusDownId ?: View.NO_ID
+                        val next=ui.findFocus()?.nextFocusDownId ?: View.NO_ID
                         ui.findViewById<View>(next)?.requestFocus()
                     }
                 }
@@ -128,7 +174,7 @@ class NovaHomeActivity : Activity() {
         return true
     }
     internal fun attachHeader(u:NovaStage):List<View> {
-        val signature=NovaHeader.signature(this,u)
+        val signature=NovaHeader.signature(this,u.unit,u.motion)
         return (header?.takeIf {it.signature==signature} ?: NovaHeader(this,signature,u.unit,u.motion).also {header=it}).attach(u)
     }
     internal var carouselFirst=0
@@ -260,6 +306,8 @@ class NovaHomeActivity : Activity() {
         observe()
         main.removeCallbacks(lateRefresh); if(!demo) main.postDelayed(lateRefresh,2800)
         // A refresh deferred during a slide is lost when onPause cancels the slide: withEndAction never runs (audit B5).
+        // Pausing cancelled the pending images of the hidden pages too: they are built again on their next visit.
+        if (interruptedArtwork) releaseHidden()
         if (interruptedArtwork || refreshAfterSwipe || trimmedUi) { interruptedArtwork=false; draw() }
         read()
     }
@@ -339,7 +387,8 @@ class NovaHomeActivity : Activity() {
                         val offlineBadgeChanged = (feed.status==ListingStatus.OFFLINE) != (result.status==ListingStatus.OFFLINE)
                         feed = result; apps = available; loaded = true
                         if (!wasLoaded || appsChanged || offlineBadgeChanged || page.startsWith("diag") || page=="settings:history") draw(remember=wasLoaded)
-                        else if (feedChanged && !updateHome(options)) draw()
+                        // The other section pages do not show the feed, and Home compares it on its next visit.
+                        else if (feedChanged && (page=="home" && !updateHome(options) || page !in novaSections && !page.startsWith("tv"))) draw()
                     }
                 }
             } catch (_: OperationCanceledException) {} catch (_: InterruptedException) {}
@@ -364,18 +413,24 @@ class NovaHomeActivity : Activity() {
             // The released page takes its focus with it: record it for the rebuild. The empty stage of an
             // earlier release has no focus and keeps what was recorded.
             if(dialog==null) focusKey=focusedKey() ?: focusKey
-            retirePage?.invoke();releasePadBackground();homePage?.dispose();homePage=null
+            retirePage?.invoke();releasePadBackground();homePage=null
             nbaView?.cancelPress();nbaView=null
             if(::host.isInitialized && ::ui.isInitialized && host.childCount>0) {
-                // An empty stage replaces the page so its views and bitmaps can be collected. Pending image
-                // callbacks compare their stage with ui and are dropped. onResume or the next Home rebuilds.
+                // An empty stage replaces the pages so their views and bitmaps can be collected. Pending image
+                // callbacks find their stage released. onResume or the next Home rebuilds.
+                main.removeCallbacks(releaseApps);pages.clear()
+                for(i in host.childCount-1 downTo 0) (host.getChildAt(i) as? NovaStage)?.let(::drop)
                 host.removeAllViews();ui=NovaStage(this,ui.unit,false);header=null;trimmedUi=true
             }
             art.trim(true)
-        } else if(level>=ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) art.trim(false)
+        } else if(level>=ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            // Only Home is worth keeping behind the page that will be shown again.
+            if(::ui.isInitialized) { releaseHidden("home");pages["home"]?.takeIf {it!==ui}?.page?.trim() }
+            art.trim(false)
+        }
         if(level>=ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN && nbaController.isInitialized()) nba.trimImages()
     }
-    override fun onDestroy() { releasePadBackground();dialog?.dismiss(); main.removeCallbacksAndMessages(null); extra.close();nba.close(); live.close(); art.close(); io.shutdownNow(); super.onDestroy() }
+    override fun onDestroy() { releasePadBackground();forgetPages();dialog?.dismiss(); main.removeCallbacksAndMessages(null); extra.close();nba.close(); live.close(); art.close(); io.shutdownNow(); super.onDestroy() }
     override fun onSaveInstanceState(out: Bundle) {
         out.putString("pad_return",keypadReturn);out.putString("pad_focus",keypadFocus)
         out.putInt("carousel_first",carouselFirst)
@@ -409,7 +464,6 @@ class NovaHomeActivity : Activity() {
             retirePage?.invoke()
             keypadReturn=page;keypadFocus=origin
             underPad=if(::ui.isInitialized) ui else null
-            parkedHome=homePage;parkedFeed=feed;parkedApps=apps
         } else if(next!="tv:pad") releasePadBackground()
         if(page!=next) remote.reset()
         if(page=="diag:hardware" && page!=next) hardware.stop()
@@ -431,7 +485,7 @@ class NovaHomeActivity : Activity() {
         }
         previousSection=novaSection(page).takeIf {it!=novaSection(next)}
         page = next; if (next == "nba" && active && !deferEntry) nba.enter(); focusKey = restore ?: if (next == "home") homeKey else null
-        draw(false)
+        present(false,true)
         if(deferEntry && (next.startsWith("tv") || next=="nba")) { entryPending=true;main.postDelayed(sectionEntry,320) }
     }
     internal fun updateHome(items:List<NovaProgram>) =
@@ -442,7 +496,9 @@ class NovaHomeActivity : Activity() {
     }
 
     private var refreshAfterSwipe=false
-    internal fun draw(remember: Boolean = true) {
+    /** The shown page changed: build it again. The other section pages compare their stamp on their next visit. */
+    internal fun draw(remember: Boolean = true) = present(remember,false)
+    private fun present(remember:Boolean,reuse:Boolean) {
         if(remember && retirePage!=null){refreshAfterSwipe=true;return}
         refreshAfterSwipe=false
         refreshPad=null
@@ -450,46 +506,57 @@ class NovaHomeActivity : Activity() {
         trimmedUi=false
         if (host.width <= 0 || host.height <= 0 || isDestroyed) return
         if (remember && dialog == null) focusKey = focusedKey() ?: focusKey
-        val unit = minOf(host.width/1920f,host.height/1080f)
+        val unit = pageUnit()
         val interruptedOffset=if(retirePage!=null && ::ui.isInitialized) ui.body.translationX else 0f
         retirePage?.invoke()
         val previous=previousSection
         val old=if(::ui.isInitialized) ui else null
         val animate=previous!=null && page!="tv:pad" && old!=null && !old.retiring && old.motion && android.animation.ValueAnimator.areAnimatorsEnabled()
-        val oldHome=homePage
-        val replacingHome=page=="home" && oldHome!=null && oldHome!==parkedHome && !animate
-        if(!animate && !replacingHome && oldHome!==parkedHome) oldHome?.dispose()
+        val section=page.takeIf {it in novaSections}
+        var kept=section?.let {pages[it]}
+        if(section!=null && kept!=null && (!reuse || kept.stamp!=stampOf(section))) {
+            pages.remove(section)
+            if(kept!==old) drop(kept)
+            kept=null
+        }
+        // A Home rebuilt in place hands its backdrop to its successor before it goes.
+        val replacedHome=(old?.page as? NovaHomePage)?.takeIf {page=="home" && !animate && old!==kept && old!==underPad}
         homePage=null;nbaView?.cancelPress();nbaView=null
         previousCanvas=lastCanvas
-        ui = NovaStage(this,unit,android.animation.ValueAnimator.areAnimatorsEnabled() && !prefs.getBoolean("reduced",false) && prefs.getString("quality","auto") != "performance")
-        if(animate && old!=null) {
-            for(i in host.childCount-1 downTo 0) if(host.getChildAt(i)!==old) host.removeViewAt(i)
-            old.retiring=true; old.descendantFocusability=android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
-            old.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            for(i in 1 until old.childCount) old.getChildAt(i).visibility=View.INVISIBLE
+        if(old!=null && old!==kept) {
+            if(animate) block(old)
+            else if(old!==underPad) { if(pages.containsValue(old)) retire(old) else host.removeView(old) }
+        }
+        for(i in host.childCount-1 downTo 0) (host.getChildAt(i) as? NovaStage)?.let {
+            if(it!==old && it!==underPad && !pages.containsValue(it)) drop(it)
+        }
+        underPad?.let(::block)
+        if(kept!=null) {
+            if(kept!==old) host.bringChildToFront(kept)
+            showKept(kept)
         } else {
-            for(i in host.childCount-1 downTo 0) if(host.getChildAt(i)!==underPad) host.removeViewAt(i)
-            underPad?.apply {
-                retiring=true;descendantFocusability=android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
-                importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            ui = NovaStage(this,unit,motionAllowed())
+            if(page=="home") {
+                ui.insetX=(host.width-ui.px(1920))/2; ui.insetY=(host.height-ui.px(1080))/2
+                host.addView(ui,FrameLayout.LayoutParams(-1,-1))
+            } else host.addView(ui,FrameLayout.LayoutParams(ui.px(1920),ui.px(1080),Gravity.CENTER))
+            when(page) {
+                "settings:walls" -> wallpaperSettings(this)
+                "settings:cinema" -> cinemaSettings(this)
+                "home" -> NovaHomePage(this).also {
+                    homePage=it;ui.page=it
+                    if(replacedHome!=null) it.adopt(replacedHome)
+                }.show()
+                "nba" -> NovaNbaHub(this).also { nbaView=it;ui.page=it }.show()
+                else -> if(page.startsWith("tv")) NovaLivePage(this).also { ui.page=it }.show()
+                    else if(page.startsWith("diag:")) NovaDiagnostics(this).show()
+                    else NovaPanels(this).also { ui.page=it }.show()
             }
+            if(section!=null) { ui.stamp=stampOf(section);pages[section]=ui }
         }
-        if(page=="home") {
-            ui.insetX=(host.width-ui.px(1920))/2; ui.insetY=(host.height-ui.px(1080))/2
-            host.addView(ui,FrameLayout.LayoutParams(-1,-1))
-        } else host.addView(ui,FrameLayout.LayoutParams(ui.px(1920),ui.px(1080),Gravity.CENTER))
-        when(page) {
-            "settings:walls" -> wallpaperSettings(this)
-            "settings:cinema" -> cinemaSettings(this)
-            "home" -> NovaHomePage(this).also {
-                homePage=it
-                if(replacingHome) { it.adopt(oldHome!!);oldHome.dispose(false) }
-            }.show()
-            "nba" -> NovaNbaHub(this).also { nbaView=it }.show()
-            else -> if(page.startsWith("tv")) NovaLivePage(this).show() else if(page.startsWith("diag:")) NovaDiagnostics(this).show() else NovaPanels(this).show()
-        }
+        if(!animate && old!=null && old!==ui && old!==underPad && !pages.containsValue(old)) drop(old)
         previousSection=null
-        if(animate && old!=null) {
+        if(animate && old!=null && old!==ui) {
             val current=ui
             val sign=novaSections.indexOf(novaSection(page)).compareTo(novaSections.indexOf(previous))
             val distance=host.width*sign
@@ -497,8 +564,7 @@ class NovaHomeActivity : Activity() {
                 retirePage=null
                 old.body.animate().cancel();current.body.animate().cancel()
                 current.body.alpha=1f;current.body.translationX=0f
-                host.removeView(old);oldHome?.dispose(false)
-                Unit
+                retire(old)
             }
             retirePage=cleanup
             val offset=if(interruptedOffset*sign<0f) interruptedOffset else 0f
@@ -615,6 +681,8 @@ class NovaHomeActivity : Activity() {
         val rows=feed.items.filter {it.observedAt==null || key!=null && it.hiddenKey!=key}
         feed=feed.copy(items=rows)
         if(selected !in rows) selected=rows.firstOrNull()
+        // A removed title must not stay in the views of a hidden page.
+        releaseHidden()
         draw()
     }
     internal fun itemMenu(p:NovaProgram) {
@@ -664,6 +732,7 @@ class NovaHomeActivity : Activity() {
         previewArt=null;comparison.clear();lastProviderSuccess=0
         art.clear(); lastBackdropKey=null;lastMediaGeometry=null;lastMediaOriginal=null;backdropInfo=null;lastPlayback=null
         if (active) observe()
+        forgetPages()
         loaded=false; selected=null; selectedKey=null; selectedSeries=null; apps=emptyList(); feed=NovaFeed(emptyList())
     }
     internal fun retryArt() {
@@ -681,7 +750,7 @@ class NovaHomeActivity : Activity() {
             getString(R.string.n_close) to {}))
     }
     internal fun privacyChanged() {
-        previewArt=null
+        previewArt=null;forgetPages()
         if(prefs.getBoolean("private",false)) { history.clear();comparison.clear();lastProviderSuccess=0 }
         destinations.evictAll();art.clear();if(!online) art.clearPersistent(); netflixPreviewResult="—";lastPlayback=null;backdropInfo=null;lastMediaGeometry=null;lastMediaOriginal=null;lastBackdropKey=null;observe(); loaded=false; selected=null; selectedKey=null; selectedSeries=null; feed=NovaFeed(emptyList()); draw(); read()
     }
@@ -694,7 +763,10 @@ class NovaHomeActivity : Activity() {
         if(!hasFocus) { live.releaseKeys(); remote.releaseKeys() }
     }
     override fun dispatchKeyEvent(event:KeyEvent):Boolean {
-        if(active && ::ui.isInitialized && dialog==null && (headerKey(event) || remote.key(event) || live.key(event))) return true
+        if(active && ::ui.isInitialized && dialog==null) {
+            if(event.action==KeyEvent.ACTION_DOWN) rememberContentFocus()
+            if(headerKey(event) || remote.key(event) || live.key(event)) return true
+        }
         return super.dispatchKeyEvent(event)
     }
     @Deprecated("Remote Back")

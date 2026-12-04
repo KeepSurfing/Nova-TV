@@ -41,7 +41,7 @@ internal fun appTile(a: NovaHomeActivity, app: NovaApp, w: Int, h: Int, dock: Bo
     a.prefs.getString("art:"+app.pkg,null)?.let { source ->
         val custom=u.art(14).apply { scaleType=ImageView.ScaleType.FIT_CENTER }
         a.art.load("picked:"+source,app.pkg,false,u.px(w)) { bitmap ->
-            if(bitmap!=null && a.ui===u) {
+            if(bitmap!=null && !u.released) {
                 if(halo!=null) halo.tint=NovaGlow.custom("picked:"+source,bitmap)
                 custom.setBackgroundColor(Color.rgb(18,23,31)); custom.setImageBitmap(bitmap)
                 u.place(box,custom,0,0,w,h)

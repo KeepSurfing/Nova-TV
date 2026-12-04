@@ -56,6 +56,8 @@ internal class NovaLive(val a:NovaHomeActivity) {
     val french get()=prefs.getBoolean("tv_epg_fr",false)
     private val cache get()=AtomicFile(File(a.cacheDir,if(french) "nova-epg-fr-v1" else "nova-xmltv-v1"))
     var guideInfo:StationGuideData?=null
+    /** Changes whenever the listings shown by the channel list may have changed. */
+    val dataStamp:List<Any?> get()=listOf(tuner,guideStamp,guideState,System.identityHashCode(xmlShows))
     var guideHttp=0
     var guideSize=0
     var guideGzip=false

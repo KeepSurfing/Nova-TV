@@ -15,7 +15,7 @@ import java.time.*
 import java.time.format.DateTimeFormatter
 import org.json.JSONArray
 
-internal class NovaNbaHub(private val a: NovaHomeActivity) {
+internal class NovaNbaHub(private val a: NovaHomeActivity):NovaSectionPage {
     private val u=a.ui
     private val n=a.nba
     private val locale=a.resources.configuration.locales[0]
@@ -27,6 +27,11 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
     private val widgets=linkedMapOf<String,MatchCard>()
     private var structure: List<Pair<String,GameState>>?=null
     private var emptyKey=""
+    private var grid=listOf<List<View>>()
+    private val crests=mutableListOf<Pair<View,()->Unit>>()
+    private var retryCrests=false
+    private lateinit var scroll:ScrollView
+    private lateinit var firstDate:View
     private fun t(fr: String,en: String)=a.words(fr,en)
     private fun format(pattern: String,time: Instant)=DateTimeFormatter.ofPattern(pattern,locale).withZone(n.zone).format(time)
     private fun btn(label: String,key: String,on: Boolean=false,click: ()->Unit)=u.button(label,key,lift=false,click=click).apply {
@@ -115,12 +120,24 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
         }
         u.place(u,network,1598,356,246,51); tabs+=network; rows+=tabs
         u.place(u,stamp,76,421,1750,38)
-        val scroll=ScrollView(a).apply { isFocusable=false; isVerticalScrollBarEnabled=false; clipToPadding=false
+        scroll=ScrollView(a).apply { isFocusable=false; isVerticalScrollBarEnabled=false; clipToPadding=false
             setPadding(u.px(18),u.px(12),u.px(18),u.px(23)); addView(content) }
         u.place(u,scroll,58,465,1804,582)
         update()
-        u.focus(a.focusKey,dates.firstOrNull { it.tag=="nba:date:"+java.time.temporal.ChronoUnit.DAYS.between(start,n.day) } ?: dates[1])
+        firstDate=dates.firstOrNull { it.tag=="nba:date:"+java.time.temporal.ChronoUnit.DAYS.between(start,n.day) } ?: dates[1]
+        u.focus(a.focusKey,firstDate)
     }
+    override fun enter(tabs:List<View>) {
+        rows[0]=tabs
+        // Leaving the tab cancelled the logo requests still pending: ask again with the next scores.
+        retryCrests=true
+        update()
+        u.linkRows(rows+grid)
+        if(a.focusKey?.startsWith("nav:")!=false) scroll.scrollTo(0,0)
+        u.focus(a.focusKey,firstDate)
+    }
+    override fun leave()=cancelPress()
+    override fun release()=cancelPress()
     fun update() {
         val board=n.board
         val games=board.games.filter { g -> when(n.filter) {
@@ -145,9 +162,13 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
             board.failed || board.stale && board.saved==0L -> t("Calendrier indisponible","Schedule unavailable")
             else -> t("Aucun match pour cette sélection","No games for this selection")
         } else ""
-        if(structure==ids && emptyKey==empty) { games.forEach { widgets[it.id]?.bind(it) }; return }
+        if(structure==ids && emptyKey==empty) {
+            games.forEach { widgets[it.id]?.bind(it) }
+            if(retryCrests) { retryCrests=false;crests.filter { it.first.visibility!=View.GONE }.forEach { it.second() } }
+            return
+        }
         val focus=u.findFocus()?.tag as? String
-        cancelPress();structure=ids; emptyKey=empty; widgets.clear(); content.removeAllViews()
+        cancelPress();structure=ids; emptyKey=empty; widgets.clear(); content.removeAllViews();crests.clear()
         val grid=mutableListOf<List<View>>()
         if(games.isEmpty()) content.addView(u.label(empty,34,NovaDesign.muted),LinearLayout.LayoutParams(-1,u.px(115)))
         for((section,list) in games.groupBy(::group)) {
@@ -164,6 +185,7 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
                 content.addView(strip,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=u.px(18) })
             }
         }
+        this.grid=grid
         u.linkRows(rows+grid)
         if(focus?.startsWith("game:")==true) u.focus(focus,grid.firstOrNull()?.firstOrNull() ?: rows.last().first())
     }
@@ -175,10 +197,12 @@ internal class NovaNbaHub(private val a: NovaHomeActivity) {
             gravity=Gravity.CENTER; background=u.shape(Color.rgb(26+Color.red(ink)/5,31+Color.green(ink)/5,40+Color.blue(ink)/5),size/2,0x65798899)
         }
         u.place(box,text,0,0,size,size)
-        n.logo(team.logo,u.px(size)) { bm ->
-            if(a.nbaView===this) { text.visibility=View.GONE
+        fun request() { n.logo(team.logo,u.px(size)) { bm ->
+            if(a.nbaView===this && text.visibility!=View.GONE) { text.visibility=View.GONE
                 val image=ImageView(a).apply { scaleType=ImageView.ScaleType.FIT_CENTER; setImageBitmap(bm) }; u.place(box,image,0,0,size,size) }
-        }; return box
+        } }
+        crests+=text to { request() };request()
+        return box
     }
     private inner class MatchCard(initial: NbaGame) {
         var game=initial

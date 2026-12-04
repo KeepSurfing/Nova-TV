@@ -36,6 +36,13 @@ internal class NovaStage(c: Context, val unit: Float, val motion: Boolean) : Fra
     val chrome=FrameLayout(c).apply { clipChildren=false; clipToPadding=false }
     var buildingHeader=false
     var retiring=false
+    /** The page that owns this stage, when it is a section page. */
+    var page:NovaSectionPage?=null
+    var stamp:List<Any?>?=null
+    /** Set by the page: what a header tab does to it when it takes the focus. */
+    var onTabFocus:((View)->Unit)?=null
+    /** Set once the page is dropped: image requests that finish later leave it alone. */
+    var released=false
     var canvasWidth=0;private set
     var canvasHeight=0;private set
     init { super.addView(body,-1,LayoutParams(-1,-1));super.addView(chrome,-1,LayoutParams(-1,-1)) }

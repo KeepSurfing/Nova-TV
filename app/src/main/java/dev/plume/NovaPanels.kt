@@ -12,13 +12,14 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-internal class NovaPanels(private val a: NovaHomeActivity) {
+internal class NovaPanels(private val a: NovaHomeActivity):NovaSectionPage {
     private val u=a.ui
     private val prefs=a.prefs
     private fun t(id: Int)=a.getString(id)
     private val tabs=ArrayList<View>()
     private val rows=ArrayList<List<View>>()
     private lateinit var content: LinearLayout
+    private lateinit var scroller: ScrollView
     fun show() {
         u.setBackgroundColor(NovaDesign.obsidian)
         u.place(u,u.art().apply { setImageResource(R.drawable.nova_wall); alpha=.32f },0,0,1920,1080)
@@ -32,7 +33,7 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
             else->t(title)
         }
         u.place(u,u.label(heading,66,NovaDesign.pearl,"sans-serif-light"),76,158,1730,86)
-        val scroller=ScrollView(a).apply { isVerticalScrollBarEnabled=false; clipChildren=false; clipToPadding=false; isFocusable=false; setPadding(u.px(28),u.px(10),u.px(28),u.px(20)) }
+        scroller=ScrollView(a).apply { isVerticalScrollBarEnabled=false; clipChildren=false; clipToPadding=false; isFocusable=false; setPadding(u.px(28),u.px(10),u.px(28),u.px(20)) }
         content=LinearLayout(a).apply { orientation=LinearLayout.VERTICAL; clipChildren=false; clipToPadding=false }
         scroller.addView(content)
         u.place(u,scroller,48,276,1824,735)
@@ -49,6 +50,15 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
             "apps" -> library()
             else -> settings()
         }
+        link()
+    }
+    override fun enter(tabs: List<View>) {
+        this.tabs.clear();this.tabs+=tabs
+        // A page entered from the menu starts at its top, as a newly built one does.
+        if(a.focusKey?.startsWith("nav:")!=false) scroller.scrollTo(0,0)
+        link()
+    }
+    private fun link() {
         u.linkRows(listOf(tabs)+rows)
         u.focus(a.focusKey,rows.firstOrNull()?.firstOrNull() ?: tabs.first { it.tag=="nav:"+a.page })
     }

@@ -24,7 +24,7 @@ internal fun NovaLive.paintLogo(c:LiveChannel,view:ImageView,width:Int,onShown:(
     fun tryArt(at:Int) {
         if(at>=keys.size){view.visibility=View.GONE;onShown(false);return}
         a.art.load(keys[at],"tv:"+c.id,a.online,stage.px(width)){image->
-            if(a.ui===stage) {
+            if(!stage.released) {
                 if(image==null) tryArt(at+1) else {
                     val color=when(prefs.getString("tv_plate:"+c.id,null)){"dark"->0xff182331.toInt();"light"->0xffe9edf0.toInt();else->stationSurface(image)}
                     view.background=stage.shape(color,9);view.setImageBitmap(image);view.visibility=View.VISIBLE;onShown(true)

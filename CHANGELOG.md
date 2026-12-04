@@ -14,6 +14,15 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.8.4
+
+- Change tabs without a new build of the page. NOVA keeps the five section pages.
+- Press **Down** on the menu to go back to the last item that you used on the page.
+- NOVA builds a kept page again after a change of its settings or content.
+- NOVA removes the **Applications** page 30 seconds after you leave it.
+- NOVA removes hidden pages when it leaves the screen. It keeps the **Home** page.
+- NOVA removes all pages when Android needs the memory.
+
 ## 0.8.3
 
 - Keep the same header when you change tabs. NOVA builds the tabs and the clocks only once.

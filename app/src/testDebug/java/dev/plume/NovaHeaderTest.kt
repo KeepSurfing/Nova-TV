@@ -56,12 +56,13 @@ class NovaHeaderTest {
         assertSame(tab,tabs(a)[0])
     }
 
-    /** The tabs outlive the pages: nothing a page adds to them may keep that page in memory. */
-    @Test fun leftHomePagesCanBeCollected()=withHome { a,settle->
+    /** The tabs outlive the pages: nothing a page adds to them may keep that page in memory once replaced. */
+    @Test fun replacedHomePagesCanBeCollected()=withHome { a,settle->
         val left=mutableListOf<java.lang.ref.WeakReference<View>>()
         repeat(3) {
             a.go("home",restore="nav:home");settle(600)
             left+=java.lang.ref.WeakReference<View>(a.ui)
+            a.draw();settle(600)
             a.go("apps",restore="nav:apps");settle(600)
         }
         a.go("tv",restore="nav:tv");settle(600)

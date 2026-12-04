@@ -5,7 +5,7 @@ import android.view.View
 import android.widget.*
 import java.util.Locale
 
-internal class NovaHomePage(private val a: NovaHomeActivity) {
+internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     private val u = a.ui
     private val left = NovaDesign.edge
     private val hero = NovaBackdrop(a)
@@ -21,7 +21,10 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
             a.lastMediaOriginal=a.art.traces.get(requested+"|hero")?.original
         }
     }
+    /** True while a kept page comes back: it changes at once, nothing fades while it slides in. */
+    private var returning=false
     private fun focusBackground(tag:String?) {
+        val motion=u.motion && !returning
         val media=tag?.startsWith("card:")==true || tag in listOf("hero","details") && a.selected!=null
         contextFocus=when { media -> if(tag?.startsWith("card:")==true) "card" else "action"; tag?.startsWith("dock:")==true || tag=="all"->"dock";tag?.startsWith("nav:")==true->"navigation";else->"other" }
         val p=a.selected
@@ -32,7 +35,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         requested=key;val generation=++heroVersion;heroRequest?.cancel();heroRequest=null
         hero.wall(if(show && p?.source==NovaProgram.Source.SHORTCUT) R.drawable.nova_extra else neutralWall(a))
         if(!show) {
-            backgroundState="neutral";hero.tag=null;hero.show(null,u.motion);snapshot();return
+            backgroundState="neutral";hero.tag=null;hero.show(null,motion);snapshot();return
         }
         backgroundState="loading";hero.tag=null;snapshot()
         val focusStarted=android.os.SystemClock.elapsedRealtime()
@@ -52,11 +55,11 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
                 }
                 // Audit B2: an image already in memory when this page is built appears at once. A rebuilt Home
                 // (return from an app, new data) no longer fades its backdrop in again from the neutral wall.
-                hero.show(bitmap,u.motion && !(resolving && firstBackdrop));firstBackdrop=false;snapshot()
+                hero.show(bitmap,motion && !(resolving && firstBackdrop));firstBackdrop=false;snapshot()
             }
         }
         resolving=false
-        if(backgroundState=="loading") hero.show(null,u.motion)
+        if(backgroundState=="loading") hero.show(null,motion)
     }
     private val title = u.label("",82,NovaDesign.pearl,"sans-serif-light")
     private val eyebrow = u.label("",23,NovaDesign.accent,"sans-serif-medium")
@@ -94,7 +97,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
     private val shade=View(a).apply {background=u.fade(0xa0111921.toInt(),0x00111921)}
     var immersive=false
         private set
-    private fun cinema(on:Boolean) {
+    private fun cinema(on:Boolean,animate:Boolean=u.motion && !returning) {
         if(immersive==on || !::rail.isInitialized)return
         immersive=on
         val scale=if(on)1.18f else 1f
@@ -110,7 +113,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         val off=if(on)-u.px(140).toFloat()-u.insetY else 0f
         fun move(v:View,y:Float,s:Float=1f,alpha:Float=1f){
             v.animate().cancel()
-            if(u.motion) v.animate().translationY(y).scaleX(s).scaleY(s).alpha(alpha).setDuration(180).setInterpolator(NovaDesign.ease).start()
+            if(animate) v.animate().translationY(y).scaleX(s).scaleY(s).alpha(alpha).setDuration(180).setInterpolator(NovaDesign.ease).start()
             else {v.translationY=y;v.scaleX=s;v.scaleY=s;v.alpha=alpha}
         }
         // The header frame fills the window. Its controls occupy the first 110 design units.
@@ -118,13 +121,15 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         move(shade,0f,alpha=if(on)1f else 0f);move(hint,0f,alpha=if(on)1f else 0f)
         fun shiftY(v:View,units:Int){
             val y=if(on)u.px(units).toFloat() else 0f
-            if(u.motion) v.animate().translationY(y).setInterpolator(NovaDesign.ease).setDuration(180).start() else v.translationY=y
+            v.animate().cancel()
+            if(animate) v.animate().translationY(y).setInterpolator(NovaDesign.ease).setDuration(180).start() else v.translationY=y
         }
         for(v in listOf(eyebrow,title,metadata,summary)+actions) shiftY(v,-62)
         shiftY(rowLabel,-64);shiftY(rail,-64)
         val shift=if(on)u.px((width*9/16*.18f).toInt()-64).toFloat() else 0f
         for(v in dockLabels+dock) {
-            if(u.motion) v.animate().translationY(shift).setDuration(180).start() else v.translationY=shift
+            v.animate().cancel()
+            if(animate) v.animate().translationY(shift).setDuration(180).start() else v.translationY=shift
         }
     }
     private lateinit var rowLabel:View
@@ -165,7 +170,34 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
             thumbs[i]=a.art.program(p,false,a.online,u.px(width)) { if(it!=null && a.ui===u) img.setImageBitmap(it) }
         }
     }
-    fun dispose(remember:Boolean=true) { if(remember) snapshot(); ++heroVersion; heroRequest?.cancel();warm.values.forEach {it.cancel()};warm.clear(); hero.release(); thumbs.values.forEach { it.cancel() }; thumbs.clear() }
+    private fun cancelRequests() {
+        ++heroVersion; heroRequest?.cancel();heroRequest=null
+        warm.values.forEach {it.cancel()};warm.clear(); thumbs.values.forEach { it.cancel() }; thumbs.clear()
+        // A backdrop that had not arrived is asked for again on the next focus.
+        if(backgroundState=="loading") { requested=null;hero.tag=null;backgroundState="neutral" }
+    }
+    override fun leave() { snapshot();cancelRequests() }
+    override fun release() { cancelRequests();hero.release() }
+    /** NOVA is off screen: the cards outside the visible window give their picture back. */
+    override fun trim() {
+        for(i in cards.indices) if(i !in first until first+count && items[i].source!=NovaProgram.Source.SHORTCUT)
+            cardViews[items[i].stableKey]?.image?.setImageResource(R.drawable.nova_wall)
+    }
+    override fun enter(tabs:List<View>) {
+        nav=tabs
+        returning=true
+        // The cinema mode stays only when the focus goes back to a card.
+        if(a.focusKey?.startsWith("card:")!=true) cinema(false)
+        val next=a.homeItems()
+        if(next!=items) update(next)
+        if(items.isNotEmpty()) {
+            val selection=items.firstOrNull {it.stableKey==a.selected?.stableKey} ?: items.first()
+            bind(selection)
+            loadWindow(items.indexOf(selection))
+        }
+        focusPage()
+        returning=false
+    }
     private fun t(id: Int) = a.getString(id)
     fun show() {
         u.clipChildren = false
@@ -247,15 +279,20 @@ internal class NovaHomePage(private val a: NovaHomeActivity) {
         }
         val all = u.button(t(R.string.n_all),"all",icon=R.drawable.ic_apps) { a.go("apps") }
         u.place(u,all,x,top+61,270,70); dock+=all
+        val takesFocus={view:View->cinema(false);focusBackground(view.tag as? String)}
+        u.onTabFocus=takesFocus
+        (actions+dock).forEach { v->
+            val original=v.onFocusChangeListener
+            v.setOnFocusChangeListener { view,on->original?.onFocusChange(view,on); if(on) takesFocus(view) }
+        }
+        focusPage()
+    }
+    private fun focusPage() {
         linkRows()
         // Down from any card remembers its column. Up from the corresponding dock tile returns to that card.
         more.nextFocusDownId=cards.firstOrNull { it.tag == "card:"+a.selected?.stableKey }?.id ?: dock.first().id
         val fallback=if (a.selected == null) dock.first() else if (a.focusKey?.startsWith("card:") == true)
             cards.firstOrNull { it.tag == "card:"+a.selected?.stableKey } ?: play else play
-        (nav+actions+dock).forEach { v->
-            val original=v.onFocusChangeListener
-            v.setOnFocusChangeListener { view,on->original?.onFocusChange(view,on); if(on) {cinema(false);focusBackground(view.tag as? String)} }
-        }
         u.focus(a.focusKey, fallback)
         focusBackground(u.findFocus()?.tag as? String)
     }
