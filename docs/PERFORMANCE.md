@@ -1,5 +1,23 @@
 # Performance
 
+## Étape 3 · 0.8.1 release sur TCL
+
+La campagne `20261204-103713-0.8.1-release` comprend trois cycles sur le même TCL avec Netflix, comparés à la référence `20261204-014318-0.8.0-debug`. Les deux paquets avaient ART arm `verify` pendant les mesures. Sur la release, la commande de compilation forcée en mode speed a renvoyé Success. Le journal dex2oat et pm art dump indiquent verify, avec le motif cmdline.
+
+| Mesure | 0.8.0 debug | 0.8.1 release |
+| --- | ---: | ---: |
+| Démarrage à froid médian | 771 ms | 388 ms |
+| Retour médian depuis Netflix | 378 ms | 160 ms |
+| PSS au repos après 10 s | 134,6 Mio | 140,5 Mio |
+| PSS en arrière-plan après 20 s | 160,7 Mio | 177,2 Mio |
+| Trames tardives, onglets | 17,02 % | 10,95 % (44/402) |
+| Durée p90 des onglets, médiane des passages | 250 ms | 40 ms |
+| Appui long simple et retour | 9,62 % | 6,09 % (12/197) |
+| Reprises | 6,84 % | 6,19 % (36/582) |
+| Favoris | 8,40 % | 7,63 % (28/367) |
+
+Démarrages individuels de la release en 388, 408 et 322 ms. Retours en 157, 160 et 161 ms, avec une seule trame enregistrée par retour. La PSS augmente de 5,9 Mio au repos et 16,5 Mio en arrière-plan. Au repos, les médianes de la rubrique code passent de 6,3 à 18,7 Mio et celles du tas natif de 45,2 à 52,9 Mio. Les rubriques Java, système et graphique diminuent. Ces relevés localisent une partie de l’écart sans permettre de l’attribuer à un correctif précis ou à une fuite. La variante, la version et la session du téléviseur diffèrent entre les deux campagnes. Point d’arrêt avant nettoyage pour conserver cette référence. Tous les scénarios de navigation restent au-dessus de 5 % de trames tardives.
+
 ## Audit · correctifs sur hôte
 
 La référence matérielle reste la 0.8.0 debug, ART verify. Les résultats des scénarios Robolectric ne mesurent pas la fluidité du téléviseur.

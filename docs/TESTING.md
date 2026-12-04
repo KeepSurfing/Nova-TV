@@ -1,5 +1,15 @@
 # Validation and screenshots
 
+## Étape 3 · réception physique de la release 0.8.1
+
+**Compilation et hôte.** Les APK construits à l’étape 2 utilisent le code version 11 au commit applicatif `b5614e9`. Les 382 tests de 51 suites ont réussi. L’APK release non signé de 831 485 octets a ensuite été signé avec la clé debug expressément autorisée. L’empreinte du certificat est `863a4e8bb9c2e81e58b3ea5d6a412bcedb7402519da211bac8fb863e00df5fb0`. L’APK signé fait 842 508 octets.
+
+**Installation.** Avant la mise à jour en place, le certificat de l’APK installé a été comparé à celui de la clé. Les fichiers de préférences et d’historique ont été sauvegardés avec run-as, relus et validés comme XML dans un dossier privé ignoré par Git. Après installation et après la campagne, le SHA-256 du paquet installé correspond à l’APK signé : `ed13936cfd9133e40e644f0e3be73ed2dfdf5fdd82d817b460b5c8cfd5115a80`. La version installée est **0.8.1 release**, sans indicateur DEBUGGABLE. ART arm indique **verify** avec motif **cmdline** malgré le succès retourné pour la demande speed.
+
+**Parcours sur le TCL par ADB.** Les quatre onglets TV, NBA, Applications et Réglages ont été ouverts. Deux cartes de reprise Netflix étaient visibles. En ciblant une carte Netflix depuis l’accueil neutre, le fond change sur la zone contrôlée à droite du héros. L’ouverture d’une reprise a lancé Netflix et une session multimédia Netflix a indiqué lecture en cours. L’historique local est activé, avec sept entrées dans la sauvegarde et sept dans l’interface après mise à jour. Ce contrôle compare les nombres sans exporter les titres. Le guide affiche la grille. Les numéros 2 et 21 proposent France 2 et L’Équipe et la confirmation de chacun ouvre Molotov. La lecture vidéo de ces deux directs reste à confirmer dans Molotov. Depuis la bibliothèque, Molotov et YouTube démarrent. Le Home injecté depuis YouTube ramène Google TV. Au dernier contrôle, Android n’accordait pas l’autorisation d’accessibilité à NOVA. Les 20 paquets désactivés sont identiques à la liste de référence.
+
+Les trois cycles complets et la régression de mémoire sont consignés dans [les résultats de performance](PERFORMANCE.md). Aucune nouvelle mesure à la télécommande physique n’est attribuée à cette étape.
+
 ## Audit · correctifs 0.8.1
 
 Avec le seul patch 05, AuditScenarioTest a exécuté quatre scénarios. Le masquage passe. B3 perd le chiffre 1, B5 conserve la vue périmée après reprise et Droite maintenue atteint Réglages au lieu de TV. Le test livré par l’audit nécessitait une signature Unit pour JUnit 4. Le scénario B5 utilise Applications et annule les images en attente pour isoler le rafraîchissement différé du redessin indépendant des illustrations.
