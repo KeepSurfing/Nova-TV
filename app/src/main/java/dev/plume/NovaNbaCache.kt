@@ -28,7 +28,7 @@ internal class SportsCache(private val root: File): SportsSource {
         }
     }.getOrNull()
     override fun fetch(key: String,old: SportsFile?,signal: CancellationSignal,validate: (ByteArray)->Unit): SportsFile {
-        require(key.startsWith(CueSports.BASE+"/basketball/nba/") || key==FRENCH_CALENDAR || allowedLogo(key))
+        require(key.startsWith(ESPN_SPORTS_BASE+"/basketball/nba/") || key==FRENCH_CALENDAR || allowedLogo(key))
         signal.throwIfCanceled()
         val conn=URL(key).openConnection() as HttpsURLConnection
         signal.setOnCancelListener { conn.disconnect() }

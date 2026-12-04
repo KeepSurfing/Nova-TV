@@ -400,7 +400,7 @@ class NovaViewTest {
                     return SportsFile(file.readBytes(),file.lastModified()).also { cache.save(url,it) }
                 }
                 listOf("20261127","20261128").forEach { date ->
-                    val data=seed(CueSports.BASE+"/basketball/nba/scoreboard?dates="+date)
+                    val data=seed(ESPN_SPORTS_BASE+"/basketball/nba/scoreboard?dates="+date)
                     parseNba(data.bytes.toString(Charsets.UTF_8)).flatMap { listOfNotNull(it.away.logo,it.home.logo) }.distinct().forEach(::seed)
                 }
                 a.prefs.edit().putBoolean("nba_protect",false).putBoolean("nba_network",false).apply()
@@ -426,7 +426,7 @@ class NovaViewTest {
                 val guide=GuideSnapshot(parseGuide(calendar.toString(Charsets.UTF_8)),now)
                 val games=probe.listFiles().orEmpty().filter { it.extension=="json" }.flatMap { file->
                     val bytes=file.readBytes()
-                    cache.save(CueSports.BASE+"/basketball/nba/scoreboard?dates="+file.nameWithoutExtension,SportsFile(bytes,now))
+                    cache.save(ESPN_SPORTS_BASE+"/basketball/nba/scoreboard?dates="+file.nameWithoutExtension,SportsFile(bytes,now))
                     parseNba(bytes.toString(Charsets.UTF_8))
                 }.distinctBy { it.id }.sortedBy { it.start }
                 val matched=games.filter { guide.offers(it,now).isNotEmpty() }
@@ -459,7 +459,7 @@ class NovaViewTest {
                 val guide=GuideSnapshot(parseGuide(cal.toString(Charsets.UTF_8)),now)
                 val all=current.listFiles().orEmpty().filter { it.extension=="json" }.flatMap { file ->
                     val bytes=file.readBytes()
-                    cache.save(CueSports.BASE+"/basketball/nba/scoreboard?dates="+file.nameWithoutExtension,SportsFile(bytes,now))
+                    cache.save(ESPN_SPORTS_BASE+"/basketball/nba/scoreboard?dates="+file.nameWithoutExtension,SportsFile(bytes,now))
                     parseNba(bytes.toString(Charsets.UTF_8))
                 }.distinctBy { it.id }
                 val primes=all.filter { primeOffer(it)!=null }

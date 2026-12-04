@@ -31,3 +31,5 @@ NOVA is a local-first Android TV launcher derived from GPLv3 Plume. Read the mil
 - Compare drawing, window and compositor measurements on the device. Keep RC933B Linux scan codes distinct from app-delivered Android key codes. Require confirmation for virtual channel entry. Isolate synthetic programme shortcuts from retained provider history.
 
 - Keep Home redirection optional and user-authorized in Android Accessibility. Accept only the stock Home window, with no global key events or window content. Verify repeat Home separately from native resolution, standby and boot. Keep the UHD surface probe in instrumentation.
+
+- Preserve the versioned settings reader and the behavior of imported Plume documents when changing NOVA’s channel backup. The pre-cleanup implementation is archived at `archive/plume-1.8`.

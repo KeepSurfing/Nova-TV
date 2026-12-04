@@ -94,7 +94,7 @@ internal class NovaRemoteSetup(private val a:NovaHomeActivity) {
         val physical=e.scanCode==240 && e.keyCode==KeyEvent.KEYCODE_UNKNOWN &&
             remote?.vendorId==0x0417 && remote.productId==0x0304 && remote.name.contains("RC933B",true)
         if(a.live.recording || (!physical && !safeKey(e.keyCode)) || e.isPrintingKey || a.currentFocus is android.widget.EditText) return false
-        val id=Remap.id(e);val press=e.deviceId to id
+        val id=KeyIdentity.id(e);val press=e.deviceId to id
         val mappedKey=if(physical) KeyEvent.KEYCODE_TV_NUMBER_ENTRY else e.keyCode
         if(e.action==KeyEvent.ACTION_DOWN){
             if(press==held) return true
@@ -115,5 +115,15 @@ internal class NovaRemoteSetup(private val a:NovaHomeActivity) {
                 }, a.getString(R.string.n_close) to {a.draw()}))
         } else action(id,mappedKey)?.let(::perform)
         return true
+    }
+}
+
+internal object KeyIdentity {
+    fun id(e: KeyEvent) = id(e.keyCode, e.scanCode)
+
+    internal fun id(keyCode: Int, scanCode: Int) = when {
+        keyCode == KeyEvent.KEYCODE_UNKNOWN -> "s$scanCode"
+        scanCode != 0 -> "k${keyCode}s$scanCode"
+        else -> "k$keyCode"
     }
 }

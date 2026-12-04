@@ -136,3 +136,11 @@ internal fun broadcastSlots(json: String): List<BroadcastSlot> {
             Broadcast(svc,row.field("channel")?.take(60),source,link("event"),link("liveChannel"),link("section"),link("replay"),access))
     }
 }
+
+internal const val ESPN_SPORTS_BASE = "https://site.api.espn.com/apis/site/v2/sports"
+
+internal fun sportsTime(iso: String): Long =
+    try { OffsetDateTime.parse(iso).toInstant().toEpochMilli() } catch (e: Exception) { 0L }
+
+internal fun sportsQuery(query: String, day: String?): String =
+    listOfNotNull(query.ifEmpty { null }, day?.let { "dates=$it" }).joinToString("&").let { if (it.isEmpty()) "" else "?$it" }

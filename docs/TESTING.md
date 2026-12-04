@@ -1,5 +1,17 @@
 # Validation and screenshots
 
+## Étape 4 · retrait du code Plume inactif
+
+L’étiquette locale `archive/plume-1.8` conserve le commit `4447ef6` avant nettoyage. Les 36 fichiers Plume inventoriés, l’ancienne activité, CueSports, Remap et leurs ressources inutilisées ont été retirés. NOVA conserve le tri des applications TV, l’affichage des numéros d’épisode, la lecture des horaires et la construction des requêtes NBA, l’identité des touches et le transfert versionné des chaînes.
+
+**Compilation.** Le wrapper a produit les APK debug, release et instrumentation depuis un répertoire de compilation nettoyé en 2 min 53 s, tests et lint compris. Le lint debug signale 27 avertissements hors baseline. Les deux APK release ont les mêmes attributs de paquet, activités de lancement, permissions et exigences matérielles selon aapt2. Les assets de la release précédente sont identiques octet pour octet. Les 72 identifiants de ressources disparus appartenaient aux anciens écrans.
+
+**Tests sur l’hôte.** Les 87 tests des 19 suites passent, dont les scénarios d’audit, le catalogue TV, la NBA, le transfert des réglages et huit cas couvrant les fonctions déplacées. Le total précédent était de 382 tests avec les suites Plume. Les suites de vues ont produit 124 rendus. L’inspection d’un échantillon couvre notamment l’accueil, les applications, la NBA et le pavé numérique. L’APK d’instrumentation a été compilé. Les contrôles physiques ci-dessous utilisent la release.
+
+**Vérifications sur le TCL 65C89L.** La mise à jour en place avec le certificat de test convenu a conservé les sept entrées de l’historique. La 0.8.1 release nettoyée (code 11, non débogable) installée a le SHA-256 `066e80d9794e323f884047ea44497fc0a233cf6a1e8de3604f741b8a6a7243af`. ART arm indique `verify`, motif `cmdline`, après la demande de compilation en mode speed. Vingt paquets sont désactivés pour l’utilisateur principal.
+
+Les onglets TV, NBA, Applications et Réglages s’ouvrent. Le guide affiche la grille. Les numéros 2 et 21 affichent la bonne chaîne puis ouvrent Molotov après OK. La bibliothèque lance Molotov et YouTube. Depuis YouTube, Home ouvre Google TV. Une reprise Netflix ouvre le lecteur avec une session en lecture. La sélection d’une carte Netflix change le fond. Le mode de sortie est 3840 × 2160 à 60 Hz, la fenêtre et le canevas mesurent 1920 × 1080. La campagne de trois cycles figure dans PERFORMANCE.md.
+
 ## Étape 3 · réception physique de la release 0.8.1
 
 **Compilation et hôte.** Les APK construits à l’étape 2 utilisent le code version 11 au commit applicatif `b5614e9`. Les 382 tests de 51 suites ont réussi. L’APK release non signé de 831 485 octets a ensuite été signé avec la clé debug expressément autorisée. L’empreinte du certificat est `863a4e8bb9c2e81e58b3ea5d6a412bcedb7402519da211bac8fb863e00df5fb0`. L’APK signé fait 842 508 octets.

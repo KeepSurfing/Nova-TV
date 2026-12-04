@@ -73,3 +73,5 @@ internal fun publisherLink(pkg:String,raw:String?):PublisherLink {
     } catch(_:Exception) { PublisherLink(null,false,"—","—","invalid") }
 }
 internal fun safeResume(pkg:String,raw:String?)=publisherLink(pkg,raw).intent
+
+internal fun <T> preferTvApps(tv: List<T>, other: List<T>, pkg: (T) -> String) = (tv + other).distinctBy(pkg)

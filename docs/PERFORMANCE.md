@@ -1,5 +1,25 @@
 # Performance
 
+## Étape 4 · release 0.8.1 avant et après le nettoyage Plume
+
+Les campagnes `20261204-103713-0.8.1-release` et `20261204-163703-0.8.1-release-cleanup` portent sur le même TCL, en release non débogable (code 11), avec ART arm `verify`, trois cycles et Netflix en arrière-plan. Les pourcentages agrègent toutes les trames de chaque scénario. Les temps et les PSS sont des médianes. La commande disponible sur ce TCL permet un appui long simple.
+
+| Mesure | Avant nettoyage | Après nettoyage | Écart |
+| --- | ---: | ---: | ---: |
+| Démarrage à froid | 388 ms | 336 ms | -52 ms |
+| Retour depuis Netflix | 160 ms | 128 ms | -32 ms |
+| PSS au repos | 140,5 Mio | 151,2 Mio | +10,7 Mio |
+| PSS en arrière-plan | 177,2 Mio | 200,8 Mio | +23,6 Mio |
+| Trames tardives aux changements d’onglet | 10,95 % | 10,53 % | -0,42 pt |
+| Onglets, durée au 90ᵉ percentile | 40 ms | 36 ms | -4 ms |
+| Trames tardives sur appui long simple | 6,09 % | 6,06 % | -0,03 pt |
+| Trames tardives sur la rangée Reprises | 6,19 % | 6,36 % | +0,17 pt |
+| Trames tardives sur les favoris | 7,63 % | 8,2 % | +0,57 pt |
+
+Les mesures en hausse sont le point d’arrêt avant A. Trois cycles sur deux sessions du même appareil décrivent l’écart observé, sans en isoler la cause. La rubrique code de meminfo passe de 18,7 à 34,4 Mio au repos, le tas natif de 52,9 à 53,2 Mio et la mémoire graphique reste à 46,1 Mio. Chaque valeur est la médiane de sa rubrique. Le DEX de la release est légèrement plus petit (444 196 puis 442 164 octets). Ces données ne suffisent pas à attribuer la hausse mémoire à une fuite ou au retrait des ressources.
+
+L’APK debug passe de 3 470 926 à 2 515 521 octets (−955 405, soit −27,5 %). La release non signée passe de 831 485 à 807 709 octets, et la release signée de 842 508 à 817 932 octets. L’ancien build incrémental a duré 2 min 12 s. Le build après nettoyage a duré 2 min 53 s, depuis un répertoire nettoyé avec lint et instrumentation inclus. Cette différence de protocole empêche d’en déduire un gain de compilation.
+
 ## Étape 3 · 0.8.1 release sur TCL
 
 La campagne `20261204-103713-0.8.1-release` comprend trois cycles sur le même TCL avec Netflix, comparés à la référence `20261204-014318-0.8.0-debug`. Les deux paquets avaient ART arm `verify` pendant les mesures. Sur la release, la commande de compilation forcée en mode speed a renvoyé Success. Le journal dex2oat et pm art dump indiquent verify, avec le motif cmdline.

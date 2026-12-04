@@ -148,3 +148,5 @@ internal class NovaProvider(private val context: Context) {
         }
     }
 }
+
+internal fun displayNumber(s: String?) = s?.trim()?.takeIf { it.length in 1..6 && it.any(Char::isDigit) }

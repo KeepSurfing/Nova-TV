@@ -51,7 +51,7 @@ The exported entry point is `dev.plume.NovaHomeActivity` inside `dev.novatv.laun
 | NovaDemo | Variant-specific implementation. Only debug compiles fixture records and images. |
 | SharedPreferences nova.v1 | Local appearance, language, dock order, consent and bounded hashed hidden IDs |
 
-The upstream home activity couples its panels to update downloads, Cue, startup setup and wallpaper refresh. A separate registered home lets the fork reuse the provider projection, channel enumeration, display-number parsing and app discovery while keeping legacy side effects out of the new lifecycle. The original sources and regression tests are retained for incremental migration. The release shrinker strips unreachable classes. The old activity, accessibility service, listener, provider and receivers have no manifest registrations.
+The pre-cleanup tree is available at the local tag `archive/plume-1.8`. NovaApps owns TV activity ordering and NovaProvider validates episode display numbers. NovaNbaData holds the ESPN endpoint and date/query helpers. NovaRemoteSetup owns remote key identity. SettingsTransfer retains the versioned document codec and legacy validation used by ChannelBook, including ClockFormat validation for older imports. The production manifest registers NovaHomeActivity and the optional NovaHomeRedirect service.
 
 The TV Provider is queried off the UI thread. A new refresh cancels the previous signal and future. A generation check prevents obsolete results from updating a new screen. Changes debounce for 180 ms. Stable content keys restore focus and selection. Missing history is never replaced by demo records in live mode.
 

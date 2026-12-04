@@ -105,7 +105,7 @@ internal class NovaNbaController(private val a: NovaHomeActivity,
         if(board.saved==0L) emit(board.copy(loading=true))
         request=worker.submit {
             val batch=linkedMapOf<String,SportsFile>()
-            val keys=espnDates(chosen,tz,byNight).map { CueSports.BASE+"/basketball/nba/scoreboard"+sportsQuery("",it.format(DateTimeFormatter.BASIC_ISO_DATE)) }
+            val keys=espnDates(chosen,tz,byNight).map { ESPN_SPORTS_BASE+"/basketball/nba/scoreboard"+sportsQuery("",it.format(DateTimeFormatter.BASIC_ISO_DATE)) }
             var failed=rateLimited; var defer=0L
             fun snapshot(): NbaBoard {
                 val all=batch.values.sortedByDescending { it.saved }.flatMap { file->

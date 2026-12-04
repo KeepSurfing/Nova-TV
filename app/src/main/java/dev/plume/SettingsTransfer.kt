@@ -1,13 +1,8 @@
 package dev.plume
 
-import android.content.Context
-import android.content.SharedPreferences
-import android.util.AtomicFile
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
-import java.io.File
-import java.io.IOException
 
 /** Version 1 transfers portable preferences only. Missing supported keys return to Plume defaults. */
 internal object SettingsTransfer {
@@ -34,10 +29,6 @@ internal object SettingsTransfer {
     private val keys = choices.keys + switches + clockFormats.keys + setOf("tv_book", "tv_timeout", "order", "row_hidden", "row_extras", "row_apps", "cw_off", "row_name", "top_bar",
         "wp_every", "geo_city", "geo_lat", "geo_lon", "icon_pack")
     private val pkg = Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+")
-
-    @Suppress("DEPRECATION")
-    fun file(context: Context): File = File(context.externalMediaDirs.firstOrNull()
-        ?: throw IOException("External media storage is unavailable"), "backup/plume-settings.json")
 
     fun portable(all: Map<String, *>): Map<String, Any> {
         val values = all.filterKeys { it in keys }.toMutableMap()
@@ -143,57 +134,4 @@ internal object SettingsTransfer {
         return validate(values)
     }
 
-    fun save(file: File, all: Map<String, *>) {
-        val bytes = encode(all)
-        if (!file.parentFile!!.isDirectory && !file.parentFile!!.mkdirs()) throw IOException("Cannot create backup folder")
-        val atomic = AtomicFile(file)
-        val stream = atomic.startWrite()
-        try { stream.write(bytes); atomic.finishWrite(stream) }
-        catch (e: Exception) { atomic.failWrite(stream); throw e }
-    }
-
-    fun load(file: File): Map<String, Any> = AtomicFile(file).openRead().use { input ->
-        val bytes = ByteArray(TV_LIMIT + 1)
-        var size = 0
-        while (size < bytes.size) {
-            val count = input.read(bytes, size, bytes.size - size)
-            if (count < 0) break
-            size += count
-        }
-        decode(bytes.copyOf(size))
-    }
-
-    fun restore(prefs: SharedPreferences, values: Map<String, *>, extras: Set<String> = emptySet()) {
-        val valid = validate(values).toMutableMap()
-        val hidden = (valid["row_hidden"] as? Set<*>)?.filterIsInstance<String>()?.toSet() ?: emptySet()
-        val sourceExtras = (valid.remove("row_extras") as? Set<*>)?.filterIsInstance<String>()?.toSet() ?: emptySet()
-        val sourceApps = (valid.remove("row_apps") as? Set<*>)?.filterIsInstance<String>()?.toSet()
-        // Finish legacy migration here: activity recreation can reuse the cached app list.
-        valid["row_hidden"] = if (valid["extras_moved"] != true) hidden - extras
-            // shortcut: early feature builds omit categories; save a new backup before transferring between TVs.
-            else if (sourceApps == null) hidden
-            else {
-                val off = hidden - sourceExtras + (sourceExtras - hidden)
-                off - extras + ((extras intersect sourceApps) - off)
-            }
-        valid["extras_moved"] = true
-        val before = prefs.all.filterKeys { it in keys || it == "geo_time" || it == "wx_time" }
-        fun write(values: Map<String, *>): Boolean {
-            val edit = prefs.edit()
-            (keys + setOf("geo_time", "wx_time")).forEach { edit.remove(it) }
-            for ((key, value) in values) when (value) {
-                is String -> edit.putString(key, value)
-                is Boolean -> edit.putBoolean(key, value)
-                is Int -> edit.putInt(key, value)
-                is Long -> edit.putLong(key, value)
-                is Float -> edit.putFloat(key, value)
-                is Set<*> -> edit.putStringSet(key, value.filterIsInstance<String>().toSet())
-            }
-            return edit.commit()
-        }
-        if (!write(valid)) {
-            val restored = write(before)
-            throw IOException(if (restored) "Cannot save settings" else "Cannot save or restore settings")
-        }
-    }
 }
