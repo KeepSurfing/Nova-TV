@@ -356,7 +356,10 @@ class NovaHomeActivity : Activity() {
         super.onTrimMemory(level)
         if(active) return
         if(level>=ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
-            retirePage?.invoke();releasePadBackground();homePage?.dispose(false);homePage=null
+            // The released page takes its focus with it: record it for the rebuild. The empty stage of an
+            // earlier release has no focus and keeps what was recorded.
+            if(dialog==null) focusKey=focusedKey() ?: focusKey
+            retirePage?.invoke();releasePadBackground();homePage?.dispose();homePage=null
             nbaView?.cancelPress();nbaView=null
             if(::host.isInitialized && ::ui.isInitialized && host.childCount>0) {
                 // An empty stage replaces the page so its views and bitmaps can be collected. Pending image
