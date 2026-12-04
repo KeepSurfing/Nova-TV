@@ -1,5 +1,20 @@
 # Performance
 
+## Audit du 4 décembre · référence physique 0.8.0 debug
+
+Le TCL exécute la variante debuggable, ART arm `verify` (raison `bg-dexopt`). Les mesures historiques sur ce TCL caractérisent la variante debug. La pénalité éventuelle reste à quantifier à code et protocole identiques.
+
+Trois cycles ADB avec Netflix. Démarrages à froid 1 005, 771 et 699 ms, médiane 771 ms. PSS médiane au repos après 10 s de 134,6 Mio, dont 48 Mio graphiques. PSS médiane après 20 s en arrière-plan de 160,7 Mio. Retours explicites depuis Netflix en 398, 378 et 371 ms, médiane 378 ms (HOT). Les quatre trames NOVA comptées sur ces retours étaient tardives.
+
+| Parcours injecté | Tardives / total | Taux |
+| --- | ---: | ---: |
+| Onglets | 40/235 | 17,02 % |
+| Appui long simple et retour à gauche | 15/156 | 9,62 % |
+| Reprises | 40/585 | 6,84 % |
+| Favoris | 31/369 | 8,40 % |
+
+Le p90 des onglets atteint 250 ms à chacun des trois passages. La répétition physique sur deux secondes reste à tester.
+
 ## TCL 65C89L · version 0.8.0
 
 Sur le même téléviseur et avec la même liste de 20 paquets désactivés, chaque version a subi trois lancements à froid depuis un processus arrêté. La 0.7.0 a pris 726, 683 et 703 ms (médiane **703 ms**). La 0.8.0 avant la correction limitée à Home a pris 993, 921 et 936 ms (médiane **936 ms**). Trois séquences de trois ouvertures/fermetures du pavé donnent 46/163 trames tardives en 0.7.0 (**28,22 %**, p50 de 44 à 46 ms, p90 de 150 à 200 ms) et 21/186 en 0.8.0 (**11,29 %**, p50 de 34 à 36 ms, p90 de 61 à 65 ms). Le changement du numéro actualise seulement l’aperçu. Un instantané tuner identique ne reconstruit plus la page. L’échantillon historique mixte guide/pavé de la 0.7.0 était de 26/134. Sur l’APK livré après la correction Home, le parcours mixte guide, chaînes 2 et 21, retour de Molotov et affichage a donné 36/117 (30,77 %, p50 28 ms, p90 150 ms, p95 300 ms). Ce parcours diffère de la séquence dédiée au pavé. Le premier lancement immédiatement après l’installation du correctif a pris 1 620 ms. Cette mesure isolée dépasse 1,5 s.

@@ -1,5 +1,11 @@
 # Validation and screenshots
 
+## Audit du 4 décembre · étape 1
+
+La campagne `20261204-014318-0.8.0-debug` a terminé ses trois cycles sur le TCL avec NOVA 0.8.0 debug et ART arm `verify` (`bg-dexopt`). Cette étape mesure l’APK déjà installé, sans nouvelle compilation ni suite sur hôte. Les actions ont été injectées par ADB. Les rapports bruts et les CSV sont sous `diagnostics/TCL-65C89L/performance-nova/`.
+
+Le script local lit la cible dans `ANDROID_SERIAL`, transmet directement les arguments ADB pour préserver `am start -W` et vérifie la présence de `--duration` avant d’employer le repli `--longpress`. Le premier essai s’était arrêté sur le conflit PowerShell avec `-W`. Le script et ses corrections restent dans le dossier d’audit non suivi. [Référence chiffrée](PERFORMANCE.md)
+
 ## 0.8.0 · compilation, hôte et téléviseur
 
 Le wrapper du dépôt a construit le debug, l’APK de production non signé et l’instrumentation sur une extraction propre du commit applicatif `23d8a08`. Les 125 tâches ont réussi en 3 min 29 s. Les 373 tests de 49 suites ont réussi, avec zéro échec, erreur ou test ignoré. Les 4 tests de l’installateur et les 2 tests du collecteur matériel ont également réussi. Debug et release rapportent chacun 0 erreur et 147 avertissements après le filtre historique de 7 erreurs et 18 avertissements. Le contrôle `lintVitalRelease` exécuté indépendamment a rapporté zéro erreur et zéro avertissement.
