@@ -14,6 +14,8 @@
 
 **Piste.** `com.tcl.guard`, désactivé pour l’utilisateur principal, contient un service `autocontrolboot` et détient `UPDATE_APP_OPS_STATS`. Qu’il permette d’accorder ce démarrage n’est pas vérifié.
 
+**Contournement vérifié.** Après le redémarrage, quatre refus ont eu lieu alors que NOVA n’avait aucun processus. NOVA a ensuite été lancé (à 23 h 49), puis le propriétaire a désactivé et réactivé le service : liaison sans refus, accessibilité activée, `AUTO_START` toujours `ignore`, processus alors gelé. Deux appuis Accueil injectés, depuis l’accessibilité puis depuis les paramètres Android, ramènent NOVA. TCL ne refuse donc pas la liaison quand le processus existe déjà : un seul essai après ce redémarrage, cohérent avec les liaisons et les refus relevés plus tôt. Après chaque redémarrage ou mise à jour, il faut ouvrir NOVA puis désactiver et réactiver le service.
+
 ## Touche Accueil après la veille (0.8.6)
 
 **Correction.** L’assistance n’ignore plus l’accueil Google TV pendant les 10 s qui suivent le réveil : sa première apparition ouvre NOVA, y compris quand la TV l’affiche d’elle-même. Le délai de 90 s après démarrage, la fraîcheur de l’événement et les contrôles de verrouillage et de configuration restent.
