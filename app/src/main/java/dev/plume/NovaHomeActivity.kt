@@ -34,6 +34,7 @@ class NovaHomeActivity : Activity() {
     internal val art by lazy { NovaArtwork(applicationContext) }
     private lateinit var host: FrameLayout
     internal lateinit var ui: NovaStage
+    private var header:NovaHeader?=null
     internal var previousSection:String?=null
     private var retirePage:(()->Unit)?=null
     internal var page = "home"
@@ -125,6 +126,10 @@ class NovaHomeActivity : Activity() {
             else->return false
         }
         return true
+    }
+    internal fun attachHeader(u:NovaStage):List<View> {
+        val signature=NovaHeader.signature(this,u)
+        return (header?.takeIf {it.signature==signature} ?: NovaHeader(this,signature,u.unit,u.motion).also {header=it}).attach(u)
     }
     internal var carouselFirst=0
     internal val extra by lazy {NovaExtra(this)}
@@ -364,7 +369,7 @@ class NovaHomeActivity : Activity() {
             if(::host.isInitialized && ::ui.isInitialized && host.childCount>0) {
                 // An empty stage replaces the page so its views and bitmaps can be collected. Pending image
                 // callbacks compare their stage with ui and are dropped. onResume or the next Home rebuilds.
-                host.removeAllViews();ui=NovaStage(this,ui.unit,false);trimmedUi=true
+                host.removeAllViews();ui=NovaStage(this,ui.unit,false);header=null;trimmedUi=true
             }
             art.trim(true)
         } else if(level>=ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) art.trim(false)

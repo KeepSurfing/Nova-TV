@@ -14,6 +14,10 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.8.3
+
+- Keep the same header when you change tabs. NOVA builds the tabs and the clocks only once.
+
 ## 0.8.2
 
 - Move between tabs with a smoother slide. The new page appears before the slide starts.

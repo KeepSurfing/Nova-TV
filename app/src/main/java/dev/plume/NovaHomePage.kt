@@ -408,59 +408,7 @@ internal fun visibleCards(value:String?,layout:String?):Int = value?.toIntOrNull
     "balanced"->4; "compact"->5; else->3
 }
 
-internal fun novaHeader(a: NovaHomeActivity): List<View> {
-    val u=a.ui; val nav=mutableListOf<View>(); val edge=NovaDesign.edge
-    u.buildingHeader=true
-    u.place(u,ImageView(a).apply { setImageResource(R.drawable.nova_mark) },edge,49,38,38)
-    val word=u.label("NOVA",38,NovaDesign.pearl,"sans-serif-medium").apply { letterSpacing=.20f }
-    u.place(u,word,edge+53,41,173,54)
-    var x=320
-    val entries=listOf(Triple("home",R.string.n_home,142),Triple("tv",R.string.n_tv,83),Triple("nba",R.string.n_nba,113),Triple("apps",R.string.n_apps,198),Triple("settings",R.string.n_settings,161))
-    val section=novaSection(a.page)
-    val pill=u.frame().apply {background=u.shape(0xed1b252f.toInt(),46,0x645e6e7c);tag="nav-pill"}
-    u.place(u,pill,x-13,28,entries.sumOf {it.third}+8*(entries.size-1)+26,81)
-    val indicator=View(a).apply {background=u.shape(0xff46545e.toInt(),35);tag="nav-indicator"}
-    val current=entries.indexOfFirst {it.first==section}.coerceAtLeast(0)
-    val selectedX=entries.take(current).sumOf {it.third+8}
-    u.place(pill,indicator,13+selectedX,11,entries[current].third,59)
-    if(u.motion && a.previousSection!=null) {
-        val old=entries.indexOfFirst {it.first==a.previousSection}
-        if(old>=0 && old!=current){
-            indicator.translationX=u.px(entries.take(old).sumOf {it.third+8}-selectedX).toFloat()
-            indicator.animate().translationX(0f).setDuration(245).setInterpolator(NovaDesign.ease).start()
-        }
-    }
-    for ((key,res,w) in entries) {
-        val active=key==section
-        val b=u.label(a.getString(res),26,if(active) NovaDesign.pearl else NovaDesign.muted,if(active) "sans-serif-medium" else "sans-serif").apply {
-            gravity=Gravity.CENTER;isSelected=active
-        }
-        u.interactive(b,"nav:"+key,32,lift=false) { if(a.page!=key || a.currentFocus?.tag!="nav:"+key) a.go(key,fromTab=true,restore=if(a.page!=key)"nav:"+key else null) }
-        u.place(pill,b,x-320+13,11,w,59);nav+=b;x+=w+8
-    }
-    val state=listOfNotNull(if(a.demo) a.getString(R.string.n_demo) else null,if(a.feed.status==ListingStatus.OFFLINE || !a.demo && a.offline) a.getString(R.string.n_offline) else null).joinToString("  ·  ")
-    val badge=u.label(state,21,NovaDesign.muted).apply { gravity=Gravity.END or Gravity.CENTER_VERTICAL }
-    u.place(u,badge,1110,42,if(a.prefs.getBoolean("clock",true)) 292 else 734,48)
-    if (a.prefs.getBoolean("clock",true)) {
-        val device=a.applicationContext
-        val loc=device.resources.configuration.locales[0]
-        fun clock(pattern12:String,pattern24:String,size:Int,color:Int)=TextClock(device).apply {
-            format12Hour=pattern12; format24Hour=pattern24; gravity=Gravity.END or Gravity.CENTER_VERTICAL
-            typeface=android.graphics.Typeface.create("sans-serif-light",android.graphics.Typeface.NORMAL); fontFeatureSettings="tnum"; includeFontPadding=false
-            setShadowLayer(u.px(4).toFloat(),0f,u.px(1).toFloat(),0xcc080b11.toInt())
-            setTextColor(color); setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,u.px(size).toFloat())
-        }
-        val size=when(a.prefs.getString("clock_size","large")) { "normal"->38; "xl"->65; else->53 }
-        val time=clock(android.text.format.DateFormat.getBestDateTimePattern(loc,"hm"),android.text.format.DateFormat.getBestDateTimePattern(loc,"Hm"),size,NovaDesign.pearl)
-        u.place(u,time,1432,14,412,74)
-        if(a.prefs.getBoolean("clock_date",true)) {
-            val pattern=if(loc.language=="fr") "EEEE d MMMM" else android.text.format.DateFormat.getBestDateTimePattern(loc,"EEEEdMMMM")
-            u.place(u,clock(pattern,pattern,25,NovaDesign.pearl),1360,86,484,36)
-        }
-    }
-    u.buildingHeader=false
-    return nav
-}
+internal fun novaHeader(a: NovaHomeActivity): List<View> = a.attachHeader(a.ui)
 
 internal val novaSections=listOf("home","tv","nba","apps","settings")
 internal fun novaSection(page:String)=if(page.startsWith("diag:")) "settings" else page.substringBefore(':')
