@@ -326,6 +326,7 @@ class NovaHomeActivity : Activity() {
         }
     }
     override fun onPause() {
+        cancelSectionEntry(null)
         extra.pause();retirePage?.invoke();hardware.stop();remote.reset(); live.recording=false;live.events.clear()
         active = false; nbaView?.cancelPress();live.pause(); probeSignal?.cancel(); main.removeCallbacks(lateRefresh); nba.stop(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
         destinations.evictAll();interruptedArtwork=art.cancelPending()
@@ -344,7 +345,23 @@ class NovaHomeActivity : Activity() {
         super.onSaveInstanceState(out); out.putString("page",page); out.putString("selected",selected?.stableKey ?: selectedKey)
         out.putString("focus",focusedKey() ?: focusKey); out.putString("home",homeKey)
     }
+    // Audit P5: the TV tuner/guide reads and the NBA load start once the slide is over, not while it is drawn,
+    // and never for a tab merely crossed while holding Left/Right.
+    private var entryPending=false
+    private val sectionEntry=Runnable {
+        entryPending=false
+        if(!active) return@Runnable
+        if(page.startsWith("tv")) live.start()
+        if(page=="nba") nba.enter()
+    }
+    private fun cancelSectionEntry(runIfStaying:String?) {
+        if(!entryPending) return
+        main.removeCallbacks(sectionEntry);entryPending=false
+        if(runIfStaying!=null && novaSection(runIfStaying)==novaSection(page)) sectionEntry.run()
+    }
     internal fun go(next: String, fromTab:Boolean=false,restore:String?=null) {
+        cancelSectionEntry(next)
+        val deferEntry=fromTab && active && novaSection(next)!=novaSection(page)
         val origin=focusedKey()
         if(origin!=null && !origin.startsWith("nav:") && page in novaSections) pageFocus[page]=origin
         if(next=="tv:pad" && page!=next) {
@@ -363,7 +380,7 @@ class NovaHomeActivity : Activity() {
         }
         if(next!=page) { live.cancelNumber();if(page=="tv:remote"){live.recording=false;live.events.clear()} }
         if(page.startsWith("tv") && !next.startsWith("tv")) live.pause()
-        if(next.startsWith("tv") && !page.startsWith("tv") && active) live.start()
+        if(next.startsWith("tv") && !page.startsWith("tv") && active && !deferEntry) live.start()
         if(page=="diag:watch" && page!=next) probeSignal?.cancel()
         if (page == "home") homeKey = focusedKey() ?: homeKey
         if (page == "nba" && next != "nba") nba.stop()
@@ -372,8 +389,9 @@ class NovaHomeActivity : Activity() {
             else {live.group=catalogueGroup;live.selected=catalogueChannel}
         }
         previousSection=novaSection(page).takeIf {it!=novaSection(next)}
-        page = next; if (next == "nba" && active) nba.enter(); focusKey = restore ?: if (next == "home") homeKey else null
+        page = next; if (next == "nba" && active && !deferEntry) nba.enter(); focusKey = restore ?: if (next == "home") homeKey else null
         draw(false)
+        if(deferEntry && (next.startsWith("tv") || next=="nba")) { entryPending=true;main.postDelayed(sectionEntry,320) }
     }
     private var refreshAfterSwipe=false
     internal fun draw(remember: Boolean = true) {
