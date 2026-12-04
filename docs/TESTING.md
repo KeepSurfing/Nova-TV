@@ -1,5 +1,19 @@
 # Validation and screenshots
 
+## Grille Applications (0.8.5)
+
+**Défaut.** Dans Applications, la grille défilée passait sur le titre, les filtres et la barre d’onglets : ni le défilement ni la grille ne découpaient leur contenu. Les listes de Réglages avaient le même mécanisme.
+
+**Correction.** Un cadre simple découpe la liste sous le titre, et sous les filtres dans Applications. Les filtres restent en place, hors du défilement. Le défilement réserve de la place autour de l’élément choisi, pour que la tuile agrandie et son nom restent entiers.
+
+**Hôte.** 116 tests dans 23 suites, sans échec, dont 3 nouveaux (`NovaLibraryTest`). Lint : 0 erreur, 28 avertissements, 6 filtrés. Release non signée : 813 353 octets, SHA-256 `e2dda5bf435bc66f29165c8538483926d8e97983c47fe037af0da86015e18f68`.
+
+**Rendus inspectés.** `apps`, `apps-grid-top`, `apps-grid-middle`, `apps-grid-bottom` et `settings-scrolled` : titre, filtres et barre d’onglets restent dégagés, la tuile choisie et son nom sont entiers. Les rendus n’ont pas été comparés pixel à pixel avec la 0.8.4.
+
+**TV.** Pas encore installée : la connexion de débogage sans fil est refusée depuis la veille.
+
+**Instrumentation.** Compilée, non exécutée.
+
 ## Étape D · pages de sections conservées (0.8.4)
 
 **Application.** Les cinq pages de section sont construites à la première visite puis gardées, cachées. Un changement d’onglet fait glisser deux pages existantes. Une page cachée est reconstruite quand ce dont elle dépend a changé : dimensions, en-tête, réglages, applications installées, et les données propres à sa section. L’Accueil met ses cartes à jour sans reconstruction. La page Applications est libérée 30 s après avoir été quittée. Quand NOVA quitte l’écran, les pages cachées sont libérées sauf l’Accueil, dont les vignettes hors fenêtre sont rendues. Sur `TRIM_MEMORY_BACKGROUND` et au-delà, tout est libéré.

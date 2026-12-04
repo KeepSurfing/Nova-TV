@@ -14,6 +14,12 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.8.5
+
+- Keep the title and the filters of **Applications** in place when the grid scrolls.
+- Stop the **Applications** grid below the filters. A focused tile and its name stay whole.
+- Stop the **Settings** lists below their title.
+
 ## 0.8.4
 
 - Change tabs without a new build of the page. NOVA keeps the five section pages.

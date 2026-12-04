@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Rect
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -33,10 +34,21 @@ internal class NovaPanels(private val a: NovaHomeActivity):NovaSectionPage {
             else->t(title)
         }
         u.place(u,u.label(heading,66,NovaDesign.pearl,"sans-serif-light"),76,158,1730,86)
-        scroller=ScrollView(a).apply { isVerticalScrollBarEnabled=false; clipChildren=false; clipToPadding=false; isFocusable=false; setPadding(u.px(28),u.px(10),u.px(28),u.px(20)) }
-        content=LinearLayout(a).apply { orientation=LinearLayout.VERTICAL; clipChildren=false; clipToPadding=false }
+        // The list is cut below the title, and below the filters on the applications page. It runs to the bottom edge.
+        val library=a.page=="apps"
+        val top=if(library) 353 else 276
+        val headroom=u.px(if(library) 20 else 10)
+        val footroom=u.px(69)
+        scroller=object:ScrollView(a) {
+            // The framework brings a focused view flush with an edge, where the cut would take its enlargement
+            // or the name under an application tile.
+            override fun computeScrollDeltaToGetChildRectOnScreen(rect: Rect)=
+                super.computeScrollDeltaToGetChildRectOnScreen(Rect(rect.left,rect.top-headroom,rect.right,rect.bottom+footroom))
+        }.apply { isVerticalScrollBarEnabled=false; clipChildren=false; clipToPadding=false; isFocusable=false; setPadding(u.px(28),headroom,u.px(28),u.px(20)) }
+        content=LinearLayout(a).apply { orientation=LinearLayout.VERTICAL; clipChildren=false; clipToPadding=false; setPadding(0,0,0,footroom) }
         scroller.addView(content)
-        u.place(u,scroller,48,276,1824,735)
+        // A plain frame clips its child, here to the bounds of the scroller: NOVA frames do not.
+        u.place(u,FrameLayout(a).apply { addView(scroller,-1,-1) },48,top,1824,1080-top)
         when(a.page) {
             "settings:history" -> historySettings()
             "settings:homebutton" -> homeButton()
@@ -89,7 +101,8 @@ internal class NovaPanels(private val a: NovaHomeActivity):NovaSectionPage {
                 } else { a.libraryFilter=key; a.draw() }
             }.also { filterRow.addView(it,LinearLayout.LayoutParams(u.px(if(key=="favorites") 282 else 192),u.px(55)).apply { rightMargin=u.px(16) }) }
         }
-        content.addView(filterRow,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=u.px(32) }); rows+=chips
+        // The filters stay in place above the scrolled grid.
+        u.place(u,filterRow,76,286,1768,55); rows+=chips
         val hidden=prefs.getStringSet("apps_hidden",emptySet()).orEmpty()
         val visible=a.orderedApps().filter { it.pkg !in hidden }
         val list=when(a.libraryFilter) {
