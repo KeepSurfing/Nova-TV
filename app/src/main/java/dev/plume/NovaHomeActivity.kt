@@ -498,13 +498,24 @@ class NovaHomeActivity : Activity() {
             // Translation only: an alpha below 1 on these overlapping full-screen trees forces an offscreen
             // render of both pages on every frame of the slide (audit P3).
             current.body.translationX=distance+offset
-            old.body.animate().translationX(-distance.toFloat()).setDuration(250).setInterpolator(NovaDesign.ease).start()
-            current.body.animate().translationX(0f).setDuration(250).setInterpolator(NovaDesign.ease).withEndAction {
-                if(ui===current){
-                    retirePage?.invoke()
-                    if(refreshAfterSwipe && active) draw()
+            val slide=Runnable {
+                if(retirePage!==cleanup) return@Runnable
+                old.body.animate().translationX(-distance.toFloat()).setDuration(250).setInterpolator(NovaDesign.ease).start()
+                current.body.animate().translationX(0f).setDuration(250).setInterpolator(NovaDesign.ease).withEndAction {
+                    if(ui===current){
+                        retirePage?.invoke()
+                        if(refreshAfterSwipe && active) draw()
+                    }
+                }.start()
+            }
+            // Audit P2: the new page is measured, laid out and drawn once off screen, then the slide starts on the
+            // next frame. Started at once, the first frame of the slide carried the whole page build and the
+            // animation jumped ahead by that time.
+            current.viewTreeObserver.addOnPreDrawListener(object:ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw():Boolean {
+                    current.viewTreeObserver.removeOnPreDrawListener(this);current.postOnAnimation(slide);return true
                 }
-            }.start()
+            })
         }
         live.restoreBanner()
     }
