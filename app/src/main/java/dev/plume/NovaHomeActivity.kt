@@ -426,9 +426,11 @@ class NovaHomeActivity : Activity() {
             retirePage=cleanup
             val offset=if(interruptedOffset*sign<0f) interruptedOffset else 0f
             old.body.translationX=offset
-            current.body.translationX=distance+offset;current.body.alpha=.94f
-            old.body.animate().translationX(-distance.toFloat()).alpha(.94f).setDuration(250).setInterpolator(NovaDesign.ease).start()
-            current.body.animate().translationX(0f).alpha(1f).setDuration(250).setInterpolator(NovaDesign.ease).withEndAction {
+            // Translation only: an alpha below 1 on these overlapping full-screen trees forces an offscreen
+            // render of both pages on every frame of the slide (audit P3).
+            current.body.translationX=distance+offset
+            old.body.animate().translationX(-distance.toFloat()).setDuration(250).setInterpolator(NovaDesign.ease).start()
+            current.body.animate().translationX(0f).setDuration(250).setInterpolator(NovaDesign.ease).withEndAction {
                 if(ui===current){
                     retirePage?.invoke()
                     if(refreshAfterSwipe && active) draw()
