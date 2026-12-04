@@ -551,6 +551,8 @@ class NovaHomeActivity : Activity() {
     }
     internal fun menu(title: String, body: String, actions: List<Pair<String,() -> Unit>>,station:LiveChannel?=null,bodyLines:Int=6) {
         if(live.pending.isNotEmpty()) live.cancelNumber()
+        // The release of the key that opened this dialog is delivered to the dialog, never to live.key()/remote.key().
+        live.releaseKeys(); remote.releaseKeys()
         dialog?.dismiss(); dialogReturn = focusedKey()
         val d = Dialog(this)
         val col = LinearLayout(this).apply {
@@ -601,6 +603,11 @@ class NovaHomeActivity : Activity() {
     }
     override fun onRequestPermissionsResult(code: Int,permissions: Array<out String>,results: IntArray) {
         super.onRequestPermissionsResult(code,permissions,results); read()
+    }
+    override fun onWindowFocusChanged(hasFocus:Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // Any other window taking focus (AlertDialog, system panel) receives the pending key releases. Audit B3.
+        if(!hasFocus) { live.releaseKeys(); remote.releaseKeys() }
     }
     override fun dispatchKeyEvent(event:KeyEvent):Boolean {
         if(active && ::ui.isInitialized && dialog==null && (headerKey(event) || remote.key(event) || live.key(event))) return true

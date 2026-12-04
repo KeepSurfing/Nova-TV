@@ -331,6 +331,8 @@ internal class NovaLive(val a:NovaHomeActivity) {
         }
     }
     fun cancelNumber(){main.removeCallbacks(expire);digits.cancel();device=null;removeOverlay()}
+    /** Forget pressed keys whose release will go to another window (dialog, other app). Audit B3. */
+    fun releaseKeys(){held.clear()}
     private fun removeOverlay(){main.removeCallbacks(clearOverlay);overlay?.let { (it.parent as? ViewGroup)?.removeView(it) };overlay=null}
     fun banner(number:String,c:LiveChannel?,done:Boolean) {
         removeOverlay()

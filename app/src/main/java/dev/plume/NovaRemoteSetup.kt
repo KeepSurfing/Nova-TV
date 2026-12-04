@@ -36,6 +36,8 @@ internal class NovaRemoteSetup(private val a:NovaHomeActivity) {
     private var captured=false
     fun learn(){reset();learning=true;a.draw()}
     fun reset(){held=null;captured=false;learning=false}
+    /** Same as reset() but keeps an ongoing learning session. Audit B3. */
+    fun releaseKeys(){held=null;captured=false}
     fun native(){reset();a.prefs.edit().remove("youtube_key").apply();a.draw()}
     fun safeKey(k:Int)=k==KeyEvent.KEYCODE_TV_NUMBER_ENTRY || k==KeyEvent.KEYCODE_GUIDE ||
         Build.VERSION.SDK_INT>=34 && k in KeyEvent.KEYCODE_MACRO_1..KeyEvent.KEYCODE_MACRO_4 || k in KeyEvent.KEYCODE_PROG_RED..KeyEvent.KEYCODE_PROG_BLUE ||
