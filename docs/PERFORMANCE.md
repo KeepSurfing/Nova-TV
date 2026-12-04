@@ -1,5 +1,11 @@
 # Performance
 
+## Compilation ART sur le TCL · cause du statut verify
+
+Diagnostic du 4 décembre sur la 0.8.1 avec l’étape A (`diagnostics/TCL-65C89L/art-diag-20261204-174229.txt`). NOVA détient le rôle Android Home. La commande demandait le filtre `speed`, le journal montre un lancement de dex2oat avec `--compiler-filter=speed-profile`. Ce comportement correspond à la règle du service ART qui impose `speed-profile` au détenteur du rôle Home. Sans profil d’usage, ce filtre retombe en `verify`, comme dans les essais faits juste après installation. Après la campagne et les contrôles, la même commande a produit `speed-profile` et le fichier compilé est passé de 475 276 à 1 039 028 octets. Le rapport ne montre ni refus d’artd ni propriété TCL en cause, et `/data` dispose de 44 Go libres.
+
+Toutes les campagnes consignées ici ont été mesurées en `verify`. Après une mise à jour, il faut utiliser NOVA puis lancer `cmd package compile -m speed-profile -f dev.novatv.launcher` et relever `pm art dump`. L’effet de cette compilation sur les temps et la mémoire reste à mesurer. Au moment du diagnostic, la 0.8.1 installée est restée en `speed-profile`.
+
 ## Fluidité A · accueil actualisé en place
 
 Comparaison sur le TCL 65C89L de la release nettoyée et de la release A, toutes deux en version 0.8.1, code 11, ART arm `verify`. Les campagnes `20261204-171513-0.8.1-release-avant-A` et `20261204-171940-0.8.1-release-A` comportent chacune trois cycles. Elles utilisent le même port, le même scénario Netflix et le même script d’audit. Les pourcentages agrègent les trames de chaque scénario. L’appui long utilise la commande simple acceptée par le TCL.

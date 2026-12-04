@@ -1,5 +1,17 @@
 # Validation and screenshots
 
+## Lot 2 de l’audit · 0.8.2 sur l’hôte
+
+**Application.** Les correctifs 08 à 12, 14, 15, les tests et la version 0.8.2 (code 12) sont commités. Le 13 est remplacé par l’étape A déjà en place. Le 08 est adapté : le fond garde la reprise de l’image du fond remplacé, copie aussi le fond neutre et affiche sans fondu une image déjà en mémoire.
+
+**Défaut trouvé et corrigé.** `AuditLotTwoTest` n’avait jamais été exécuté. Un test ajouté a montré que la libération en arrière-plan du correctif 11 perdait la carte sélectionnée : au retour, le focus revenait au bouton principal. Le focus est maintenant relevé avant la libération.
+
+**Compilation et tests.** Le wrapper, avec le JDK 21 d’Android Studio, a produit les APK debug, release non signé et instrumentation. Les 96 tests des 20 suites passent sans échec, erreur ni test ignoré. Le lint debug signale 28 avertissements et en filtre 6 par le fichier de référence. L’APK release non signé fait 810 189 octets, SHA-256 `6a39326ac0661779169e10a6aa5a5a7bce92b6ea23fd4c970adcffd2058c9239`.
+
+**Rendus.** Inspection de l’accueil, des applications, d’une page TV et de la page NBA pendant un changement d’onglet. Le canevas logiciel de l’hôte n’applique pas le découpage par contour du correctif 09 : cartes, tuiles de chaînes et illustrations y apparaissent à coins carrés. Une sonde temporaire a aussi montré que l’hôte termine le glissement immédiatement, avec ou sans le correctif 15. Les arrondis et le glissement restent à vérifier sur la TV.
+
+**TCL et instrumentation.** La TV a cessé de répondre à ADB après le diagnostic ART. La 0.8.2 n’est pas installée. Aucun contrôle physique, aucune mesure et aucune instrumentation ne lui sont attribués.
+
 ## Fluidité A · mises à jour de l’accueil
 
 **Compilation.** Le wrapper a produit les APK debug, release et instrumentation. La release installée sur le TCL est la 0.8.1 (code 11), signée avec le certificat de test convenu. Son SHA-256 est `14696515d93670593e4f2e354480d0270db7c65a30a8bf0dbcdfefc943fedfaa`. Après mise à jour en place avec vérification de l’APK installé, `pm art dump` indique `arm: verify`, motif `cmdline`.
