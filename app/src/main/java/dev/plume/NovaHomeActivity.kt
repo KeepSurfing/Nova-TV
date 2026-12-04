@@ -242,7 +242,8 @@ class NovaHomeActivity : Activity() {
         prefs.edit().putBoolean("had_listings_grant",granted).apply()
         observe()
         main.removeCallbacks(lateRefresh); if(!demo) main.postDelayed(lateRefresh,2800)
-        if (interruptedArtwork) { interruptedArtwork=false; draw() }
+        // A refresh deferred during a slide is lost when onPause cancels the slide: withEndAction never runs (audit B5).
+        if (interruptedArtwork || refreshAfterSwipe) { interruptedArtwork=false; draw() }
         read()
     }
     private fun observe() {
