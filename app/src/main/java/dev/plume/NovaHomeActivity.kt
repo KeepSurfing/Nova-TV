@@ -438,6 +438,7 @@ class NovaHomeActivity : Activity() {
         if(remember && retirePage!=null){refreshAfterSwipe=true;return}
         refreshAfterSwipe=false
         refreshPad=null
+        live.minuteTick=null
         trimmedUi=false
         if (host.width <= 0 || host.height <= 0 || isDestroyed) return
         if (remember && dialog == null) focusKey = focusedKey() ?: focusKey

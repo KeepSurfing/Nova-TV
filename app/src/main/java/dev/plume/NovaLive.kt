@@ -84,11 +84,16 @@ internal class NovaLive(val a:NovaHomeActivity) {
     private val clearOverlay=Runnable { removeOverlay() }
     fun time(ms:Long)=DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(ms))
     fun routeName(key:String)=TvOutlet.entries.find { it.name==key }?.label ?: a.apps.find { it.pkg==key.removePrefix("app:") }?.label ?: key.removePrefix("app:")
+    /** Set by the channel list while it is shown: refreshes its time-dependent labels without a rebuild. */
+    var minuteTick:(()->Unit)?=null
     private val minute=object:Runnable {
         override fun run(){
             if(a.page in setOf("tv","tv:guide") && pending.isEmpty() && a.dialog==null) {
                 if(!a.demo && guideJob?.isDone!=false) maybeGuide()
-                a.draw()
+                // Audit P12: the channel list only shows the current programme and its progress. Those labels
+                // are refreshed in place. The guide grid, whose time window moves, is still redrawn.
+                val tick=minuteTick
+                if(a.page=="tv" && tick!=null) tick() else a.draw()
             }
             main.postDelayed(this,60000-System.currentTimeMillis()%60000)
         }

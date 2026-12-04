@@ -88,6 +88,7 @@ internal class NovaLivePage(private val a:NovaHomeActivity) {
                 if(!c.enabled) t("Masquée","Hidden") else null,show?.let {live.time(it.start)+"–"+live.time(it.end)+"   "+it.title} ?: if(!a.demo)t("Programme indisponible","Programme unavailable") else null,next?.let {live.time(it.start)+"   "+it.title}).joinToString("     ·     ")
         }
         bind(first)
+        live.minuteTick={ bind(slice.find { it.id==live.selected } ?: first) }
         val bar=mutableListOf<View>();var x=76
         fun item(name:String,key:String,w:Int,fn:()->Unit){bar+=action(name,key,x,368,w,fn);x+=w+14}
         if(manage) {
