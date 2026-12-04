@@ -1,5 +1,9 @@
 # Performance
 
+## Audit · correctifs sur hôte
+
+La référence matérielle reste la 0.8.0 debug, ART verify. Les résultats des scénarios Robolectric ne mesurent pas la fluidité du téléviseur.
+
 ## Audit du 4 décembre · référence physique 0.8.0 debug
 
 Le TCL exécute la variante debuggable, ART arm `verify` (raison `bg-dexopt`). Les mesures historiques sur ce TCL caractérisent la variante debug. La pénalité éventuelle reste à quantifier à code et protocole identiques.

@@ -539,7 +539,8 @@ class NovaHomeActivity : Activity() {
         getString(R.string.n_hide) to {
             val k = if (demo) "demo_hidden" else "hidden"
             p.archiveKey?.let(history::forget)
-            prefs.edit().putStringSet(k,(prefs.getStringSet(k,emptySet()).orEmpty().toList().takeLast(255) + p.hiddenKey).toSet()).apply(); read()
+            val (set,order)=appendHidden(prefs.getStringSet(k,emptySet()).orEmpty(),decodeHiddenOrder(prefs.getString(hiddenOrderKey(k),null)),p.hiddenKey)
+            prefs.edit().putStringSet(k,set).putString(hiddenOrderKey(k),encodeHiddenOrder(order)).apply(); read()
         }))
     }
     internal fun menu(title: String, body: String, actions: List<Pair<String,() -> Unit>>,station:LiveChannel?=null,bodyLines:Int=6) {

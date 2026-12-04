@@ -277,7 +277,7 @@ internal class NovaPanels(private val a: NovaHomeActivity) {
         choices("layout",a.words("Densité de présentation","Layout density"),listOf("cinema" to a.words("Cinéma","Cinema"),"balanced" to a.words("Équilibrée","Balanced"),"compact" to "Compact"))
         choices("quality",a.words("Qualité graphique","Graphics quality"),listOf("auto" to "Auto","performance" to "Performance","quality" to a.words("Qualité","Quality")))
         choices("tile_labels",a.words("Noms des applications","Application labels"),listOf("focus" to a.words("Au focus","On focus"),"always" to a.words("Sous les vignettes","Below tiles")))
-        row("restore",t(R.string.n_restore)) { prefs.edit().remove(if(a.demo) "demo_hidden" else "hidden").apply(); a.read(); a.message(R.string.n_restored) }
+        row("restore",t(R.string.n_restore)) { val k=if(a.demo) "demo_hidden" else "hidden"; prefs.edit().remove(k).remove(hiddenOrderKey(k)).apply(); a.read(); a.message(R.string.n_restored) }
         row("refresh",t(R.string.n_refresh)) { a.read(); a.go("home") }
         if (!a.demo && a.checkSelfPermission("android.permission.READ_TV_LISTINGS")!=PackageManager.PERMISSION_GRANTED)
             row("permission",t(R.string.n_permission)) { a.requestPermissions(arrayOf("android.permission.READ_TV_LISTINGS"),1) }

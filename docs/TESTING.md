@@ -1,5 +1,9 @@
 # Validation and screenshots
 
+## Audit · correctifs 0.8.1
+
+Avec le seul patch 05, AuditScenarioTest a exécuté quatre scénarios. Le masquage passe. B3 perd le chiffre 1, B5 conserve la vue périmée après reprise et Droite maintenue atteint Réglages au lieu de TV. Le test livré par l’audit nécessitait une signature Unit pour JUnit 4. Le scénario B5 utilise Applications et annule les images en attente pour isoler le rafraîchissement différé du redessin indépendant des illustrations.
+
 ## Audit du 4 décembre · étape 1
 
 La campagne `20261204-014318-0.8.0-debug` a terminé ses trois cycles sur le TCL avec NOVA 0.8.0 debug et ART arm `verify` (`bg-dexopt`). Cette étape mesure l’APK déjà installé, sans nouvelle compilation ni suite sur hôte. Les actions ont été injectées par ADB. Les rapports bruts et les CSV sont sous `diagnostics/TCL-65C89L/performance-nova/`.
