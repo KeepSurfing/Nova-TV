@@ -14,6 +14,10 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.8.6
+
+- Open NOVA when the Google TV Home screen appears just after standby. NOVA no longer waits 10 seconds.
+
 ## 0.8.5
 
 - Keep the title and the filters of **Applications** in place when the grid scrolls.

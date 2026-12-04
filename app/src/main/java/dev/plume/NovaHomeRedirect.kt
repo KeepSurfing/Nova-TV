@@ -2,10 +2,7 @@ package dev.plume
 
 import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
@@ -21,17 +18,9 @@ class NovaHomeRedirect : AccessibilityService() {
         var connected=false
             private set
     }
-    private var lastWake=0L
     private var handledThrough=-1L
-    private val wake=object:BroadcastReceiver(){
-        override fun onReceive(context:Context,intent:Intent){ lastWake=SystemClock.elapsedRealtime() }
-    }
-    override fun onServiceConnected(){
-        if(!connected) registerReceiver(wake,IntentFilter(Intent.ACTION_SCREEN_ON))
-        connected=true
-    }
+    override fun onServiceConnected(){ connected=true }
     override fun onDestroy(){
-        if(connected)unregisterReceiver(wake)
         connected=false
         super.onDestroy()
     }
@@ -39,9 +28,10 @@ class NovaHomeRedirect : AccessibilityService() {
     override fun onAccessibilityEvent(event:AccessibilityEvent?) {
         if(event?.eventType!=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
             event.packageName?.toString()!=STOCK || event.className?.toString()!="$STOCK.home.HomeActivity")return
-        val now=SystemClock.elapsedRealtime()
         val uptime=SystemClock.uptimeMillis()
-        if(now<90000 || now-lastWake<10000 || !freshHomeEvent(event.eventTime,handledThrough,uptime))return
+        // No delay after standby: the stock Home can appear by itself there, and a later Home press on it
+        // sends no new window event. Its first appearance is the only chance to open NOVA.
+        if(SystemClock.elapsedRealtime()<90000 || !freshHomeEvent(event.eventTime,handledThrough,uptime))return
         if(!getSharedPreferences("nova.v1",MODE_PRIVATE).getBoolean(ACTIVE,false) ||
             getSystemService(PowerManager::class.java)?.isInteractive!=true ||
             getSystemService(KeyguardManager::class.java)?.isKeyguardLocked!=false ||

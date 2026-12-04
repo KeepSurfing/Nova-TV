@@ -1,5 +1,17 @@
 # Validation and screenshots
 
+## Touche Accueil après la veille (0.8.6)
+
+**Correction.** L’assistance n’ignore plus l’accueil Google TV pendant les 10 s qui suivent le réveil : sa première apparition ouvre NOVA, y compris quand la TV l’affiche d’elle-même. Le délai de 90 s après démarrage, la fraîcheur de l’événement et les contrôles de verrouillage et de configuration restent.
+
+**Hôte.** 119 tests dans 24 suites, sans échec, dont 3 nouveaux (`NovaHomeRedirectTest`) ; celui du réveil échoue avec la 0.8.5. Lint : 0 erreur, 28 avertissements, 6 filtrés. Release non signée : 813 249 octets, SHA-256 `6ccb715ffc97bf318aa53518d65e88a33a308ec36c7b52364f66b34d7072fe10`.
+
+**TV.** Release signée avec la clé du projet, 826 124 octets, SHA-256 `77c6bd662710cb0fec4ac87c689f92a4ec9838b6d2bb2a3fcd0cbbacaa6263e6`, identique sur le TCL après installation en place pour l’utilisateur 0, puis compilée en `speed-profile`. Démarrage à froid en 295 ms, un seul essai. Comme à la 0.8.5, TCL a refusé de lier le service à l’installation et l’accessibilité s’est désactivée ; l’écran d’accessibilité de la TV a été ouvert pour que le propriétaire la rétablisse. Un premier essai du propriétaire à la télécommande, veille puis Accueil, a mené à Google TV. Le journal montre que l’assistance était restée coupée depuis l’installation : accessibilité désactivée, service non lié, aucune tentative de liaison. La correction du réveil n’a donc pas été testée. Dans cet état, l’écran d’accessibilité de la TV affiche pourtant « Activé » pour le service : il faut le désactiver puis le réactiver.
+
+**Rétablissement avant le nouvel essai.** En parcourant cette liste vers le bas par appuis injectés, sans aucun OK, le passage sur la ligne du raccourci d’accessibilité a réactivé l’accessibilité et lié le service : le journal montre l’ouverture de son volet d’aperçu, puis la liaison dans les 20 ms. Effet de bord non voulu, observé une fois. Un appui Accueil injecté depuis cet écran a ensuite ramené NOVA. La veille suivie de la touche Accueil restait alors à vérifier.
+
+**Essai du propriétaire, assistance active.** Le propriétaire confirme que cela fonctionne. Au journal, un appui Accueil qui interrompt l’économiseur d’écran affiche l’accueil Google TV, puis NOVA 0,2 s après. Après une veille de 7 s, le réveil par la touche Accueil de la télécommande rend directement NOVA : Google TV n’apparaît pas et aucun autre appui Accueil ne suit dans les 36 s. Ce réveil ne sollicite donc pas la correction. Un appui Accueil dans les 10 s suivant un réveil, une veille longue et un redémarrage restent à vérifier sur la TV.
+
 ## Grille Applications (0.8.5)
 
 **Défaut.** Dans Applications, la grille défilée passait sur le titre, les filtres et la barre d’onglets : ni le défilement ni la grille ne découpaient leur contenu. Les listes de Réglages avaient le même mécanisme.
