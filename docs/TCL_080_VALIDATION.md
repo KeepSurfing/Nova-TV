@@ -67,6 +67,8 @@ Le redémarrage suivant est parti de la fenêtre NOVA. Android a signalé un red
 
 À 190 s, l’assistance restait déconnectée. Ouvrir NOVA une fois a réussi. Le Home simulé ensuite depuis YouTube a ramené Google TV. Lancer NOVA manuellement ne rétablit donc pas la liaison sur cet essai.
 
+Au contrôle suivant, Android indiquait de nouveau le service autorisé et lié. Depuis YouTube, deux Home simulés successifs ont affiché NOVA, vérifié deux secondes après chaque appui. La cause exacte de la reconnexion entre les sessions reste inconnue.
+
 La version installée et sa signature de mise à jour avaient été conservées. Le SHA-256 du paquet est resté identique à la livraison et la comparaison de la liste complète des paquets désactivés a confirmé les 20 entrées précédentes.
 
 ## Expérience graphique UHD
