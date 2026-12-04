@@ -14,6 +14,15 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.8.2
+
+- Move between tabs with a smoother slide. The new page appears before the slide starts.
+- Return to Home without a new fade of the background.
+- See new progress on Continue Watching cards without a reload of the page.
+- Keep the TV tab steady when the minute changes.
+- Give more memory to the app that plays video. NOVA releases its pages and images in the background.
+- Return to NOVA faster when no app was installed, updated or removed.
+
 ## 0.8.1
 
 - Navigate between tabs with a held direction key. TV and NBA wait for the tab to settle before loading.
