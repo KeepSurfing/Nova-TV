@@ -22,6 +22,7 @@ Put changes that are not released under `## Unreleased`. Rename that heading to 
 - NOVA removes the **Applications** page 30 seconds after you leave it.
 - NOVA removes hidden pages when it leaves the screen. It keeps the **Home** page.
 - NOVA removes all pages when Android needs the memory.
+- Show the whole card when you come back to a card near the end of the row.
 
 ## 0.8.3
 

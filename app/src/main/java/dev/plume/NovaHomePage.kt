@@ -146,11 +146,17 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         a.carouselFirst=first
         val last=((items.size*(width+gap)-gap)*scale-usable).toInt().coerceAtLeast(0)
         val x=u.px(if(first>0 && first==items.size-slots) last else minOf((first*(width+gap)*scale).toInt(),last))
-        if(rail.width==0) rail.post { rail.scrollTo(x,0) } else {
+        fun place() {
             val leftEdge=u.px((index*(width+gap)*scale).toInt())
             val rightEdge=leftEdge+u.px((width*scale).toInt())
             if(!u.motion || leftEdge<rail.scrollX || rightEdge>rail.scrollX+rail.width) rail.scrollTo(x,0)
             else rail.smoothScrollTo(x,0)
+        }
+        if(rail.width==0) rail.post { rail.scrollTo(x,0) } else {
+            place()
+            // The cinema mode widens the row at the next layout. A scroll asked before it is cut to the old width,
+            // which left a card near the end of the row partly off screen: ask again once the row is wide.
+            if(span.isLayoutRequested) rail.post { place() }
         }
         val range=(first-1).coerceAtLeast(0)..(first+count).coerceAtMost(cards.lastIndex)
         if(!a.demo && behavior!="wall"){

@@ -112,6 +112,23 @@ class NovaPagesTest {
         assertEquals("pictures lost in cinema mode",emptyList<String>(),loaded())
     }
 
+    /** The row widens for the cinema mode: the card entered from the menu must not stay cut by the old width. */
+    @Test fun aCardNearTheEndOfTheRowIsWhollyVisibleOnReturnFromTheMenu()=withHome {
+        val examples=a.feed.items
+        a.feed=NovaFeed((0 until 8).map {examples[it%examples.size].copy(contentId="row-$it",rowId=it.toString())})
+        a.draw(false);settle()
+        val items=a.homeItems()
+        val card=view("card:"+items[items.size-2].stableKey)
+        fun right():Float { val at=IntArray(2);card.getLocationOnScreen(at);return at[0]+card.width*(card.parent as View).scaleX }
+        card.requestFocus();settle()
+        val width=a.window.decorView.width
+        assertTrue("whole when first entered: "+right()+" of "+width,right()<=width)
+        key(KeyEvent.KEYCODE_DPAD_UP);assertTrue(onMenu())
+        key(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertSame(card,a.ui.findFocus())
+        assertTrue("whole on return: "+right()+" of "+width,right()<=width-a.ui.px(NovaDesign.edge)/2)
+    }
+
     @Test fun aChangedSettingRebuildsTheHiddenPage()=withHome {
         val home=a.ui
         tab("apps")
