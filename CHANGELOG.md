@@ -14,6 +14,12 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.8.1
+
+- Navigate between tabs with a held direction key. TV and NBA wait for the tab to settle before loading.
+- Keep recent hidden items and restore pending content updates when returning to NOVA.
+- Enter channel numbers again after dismissing a dialog.
+
 ## 0.8.0
 
 - Move left or right across the top menu to open a section.
