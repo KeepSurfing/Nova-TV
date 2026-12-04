@@ -1,5 +1,23 @@
 # Validation and screenshots
 
+## 0.8.2 sur le TCL 65C89L
+
+Contrôles physiques du 4 décembre, pilotés par ADB, après la validation sur l’hôte décrite plus bas.
+
+**Installation.** Mise à jour en place par la 0.8.2 release (code 12, non débogable), signée sans signature v4 avec la clé debug du projet `.gradle\android-user\debug.keystore`, certificat `863a4e8b…df5fb0`. L’APK fait 822 028 octets, SHA-256 `b00425570cd6d752a8aeb745488c9d3dfd86834bf2224d3d97f234c61d3c50e4`, identique sur la TV. L’historique local reste activé avec sept entrées, comptées dans l’interface sans exporter les titres. Les 20 paquets désactivés sont inchangés. ART indique `verify`, motif `cmdline`, juste après l’installation, puis `speed-profile` après usage et nouvelle compilation. Cette première installation, lancée sans nom d’utilisateur, a aussi inscrit le paquet pour le profil secondaire 10 de la TV, sans données.
+
+**Affichage.** Les cartes, tuiles d’applications et tuiles de chaînes ont des coins arrondis, contrairement aux rendus de l’hôte. Une capture vidéo d’un aller-retour Accueil et TV montre un glissement progressif sur 38 images, sans saut ni page bloquée. Au changement de minute sur l’onglet TV, seuls un chiffre de l’horloge et la barre de progression de la chaîne sélectionnée changent, le focus reste en place et une seule trame est rendue en 12 s.
+
+**Libération en arrière-plan.** Avec le signal envoyé par ADB derrière les réglages Android, le PSS passe de 136,9 à 74,2 Mio et les vues de 116 à 8. Après Retour, l’écran est identique et la carte sélectionnée garde le focus. Après trois minutes de lecture réelle d’une reprise Netflix, la page était libérée. Au retour, le fond, le titre et la rangée étaient reconstruits. Ce retour a été provoqué par un lancement explicite de l’activité, qui place le focus sur « Reprendre » comme tout nouvel appel sans catégorie Home.
+
+**Parcours.** Les onglets TV, NBA, Applications et Réglages s’ouvrent. Le guide affiche la grille. Le pavé à l’écran propose France 2 pour 2 et L’Équipe pour 21, puis se ferme sans rien ouvrir. Les touches numériques 2 puis 21, injectées, ouvrent Molotov après le délai de saisie. Molotov affichait alors son écran de connexion : ni la chaîne demandée ni la lecture des directs ne sont vérifiées. Molotov et YouTube démarrent depuis la bibliothèque et Retour depuis YouTube ramène NOVA.
+
+**Home.** Android n’accorde pas l’accessibilité à NOVA, avant comme après la mise à jour. La touche Home injectée ouvre Google TV. La réactivation de l’assistance revient au propriétaire et reste à vérifier.
+
+**Défaut observé.** Sur l’onglet Applications, la grille défilée recouvre le titre et les filtres et passe sous la barre d’onglets, car la zone défilante ne découpe pas son contenu. D’après l’historique git, ce code est antérieur à la 0.8.2. La comparaison à l’écran avec une version précédente n’a pas été faite. Non corrigé.
+
+**Instrumentation.** Non exécutée, ni sur la TV ni sur un AVD.
+
 ## Lot 2 de l’audit · 0.8.2 sur l’hôte
 
 **Application.** Les correctifs 08 à 12, 14, 15, les tests et la version 0.8.2 (code 12) sont commités. Le 13 est remplacé par l’étape A déjà en place. Le 08 est adapté : le fond garde la reprise de l’image du fond remplacé, copie aussi le fond neutre et affiche sans fondu une image déjà en mémoire.

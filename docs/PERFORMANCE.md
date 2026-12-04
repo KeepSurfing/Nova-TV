@@ -1,10 +1,32 @@
 # Performance
 
+## Lot 2 · 0.8.2 mesurée sur le TCL
+
+Campagnes du 4 décembre sur le TCL 65C89L, release non débogable, trois cycles, Netflix ouvert en arrière-plan sans lecture, 20 paquets désactivés. La 0.8.2 (code 12) comprend le correctif 14 (étape B) et les correctifs 08 à 12 et 15. Les colonnes `verify` sont les campagnes `20261204-171940-0.8.1-release-A` et `20261204-182751-0.8.2-release`. Les colonnes `speed-profile` sont `20261204-180508-0.8.1-release-A-speed-profile` et `20261204-183201-0.8.2-release-speed-profile`. Temps et PSS sont des médianes, les pourcentages agrègent les trames de chaque scénario.
+
+| Mesure | 0.8.1 A verify | 0.8.2 verify | 0.8.1 A speed-profile | 0.8.2 speed-profile |
+| --- | ---: | ---: | ---: | ---: |
+| Démarrage à froid | 350 ms | 336 ms | 394 ms | 314 ms |
+| Retour depuis Netflix | 149 ms | 167 ms | 163 ms | 158 ms |
+| PSS au repos | 124,6 Mio | 117,9 Mio | 121,6 Mio | 114,9 Mio |
+| PSS en arrière-plan | 187,9 Mio | 162,4 Mio | 188,9 Mio | 180,9 Mio |
+| Trames tardives aux changements d’onglet | 10,71 % | 9,64 % | 10,75 % | 8,61 % |
+| Onglets, durée au 90ᵉ percentile | 38 ms | 36 ms | 40 ms | 34 ms |
+| Trames tardives sur appui long simple | 6,06 % | 5,83 % | 6,06 % | 5,41 % |
+| Trames tardives sur la rangée Reprises | 6,35 % | 6,19 % | 6,19 % | 6,17 % |
+| Trames tardives sur les favoris | 7,92 % | 8,17 % | 8,17 % | 7,92 % |
+
+**Fluidité.** Les changements d’onglet gagnent de 1 à 2 points. Aucun scénario n’atteint l’objectif de moins de 5 % de trames tardives. Les étapes C et D de la spécification des pages persistantes restent à faire.
+
+**Mémoire en arrière-plan.** Le tas natif relevé 20 s après l’ouverture de Netflix varie fortement entre les cycles d’un même APK : 108,9 à 109,1 Mio sur deux cycles de la 0.8.2 en `speed-profile`, 91,6 Mio sur le troisième. La même alternance apparaît sur la 0.8.1. Trois cycles ne permettent donc pas d’attribuer un écart de PSS en arrière-plan à une version, y compris les +25,6 Mio relevés après l’étape A. La mémoire graphique reste vers 36 Mio dans ce scénario : la libération du correctif 11 n’a pas lieu dans ce délai.
+
+**Libération observée.** Après trois minutes de lecture réelle dans Netflix, le PSS de NOVA passe de 133,4 à 69,2 Mio, la mémoire graphique de 38,1 à 0,4 Mio et le nombre de vues de 116 à 8. Au retour, le PSS remonte à 124,5 Mio. Il s’agit d’un seul essai.
+
 ## Compilation ART sur le TCL · cause du statut verify
 
 Diagnostic du 4 décembre sur la 0.8.1 avec l’étape A (`diagnostics/TCL-65C89L/art-diag-20261204-174229.txt`). NOVA détient le rôle Android Home. La commande demandait le filtre `speed`, le journal montre un lancement de dex2oat avec `--compiler-filter=speed-profile`. Ce comportement correspond à la règle du service ART qui impose `speed-profile` au détenteur du rôle Home. Sans profil d’usage, ce filtre retombe en `verify`, comme dans les essais faits juste après installation. Après la campagne et les contrôles, la même commande a produit `speed-profile` et le fichier compilé est passé de 475 276 à 1 039 028 octets. Le rapport ne montre ni refus d’artd ni propriété TCL en cause, et `/data` dispose de 44 Go libres.
 
-Toutes les campagnes consignées ici ont été mesurées en `verify`. Après une mise à jour, il faut utiliser NOVA puis lancer `cmd package compile -m speed-profile -f dev.novatv.launcher` et relever `pm art dump`. L’effet de cette compilation sur les temps et la mémoire reste à mesurer. Au moment du diagnostic, la 0.8.1 installée est restée en `speed-profile`.
+Sauf mention de `speed-profile`, les campagnes consignées ici ont été mesurées en `verify`. Après une mise à jour, il faut utiliser NOVA puis lancer `cmd package compile -m speed-profile -f dev.novatv.launcher` et relever `pm art dump`. Les écarts mesurés entre les deux filtres figurent dans le tableau de la 0.8.2 ci-dessus. La 0.8.2 installée est restée en `speed-profile`.
 
 ## Fluidité A · accueil actualisé en place
 
