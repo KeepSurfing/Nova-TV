@@ -87,6 +87,7 @@ class NovaHomeActivity : Activity() {
             ui.focus(focusKey,ui.findViewWithTag<View>("hero"))
         }else go(keypadReturn,restore=keypadFocus)
     }
+    private var lastTabMove=Long.MIN_VALUE/2
     private fun headerKey(event:KeyEvent):Boolean {
         val tag=focusedKey() ?: return false
         if(tag.startsWith("card:") && page=="home" && event.keyCode==KeyEvent.KEYCODE_DPAD_UP){
@@ -99,9 +100,12 @@ class NovaHomeActivity : Activity() {
         if(index<0)return false
         when(event.keyCode){
             KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT->{
-                if(event.action==KeyEvent.ACTION_DOWN){
+                // A held key repeats about every 50 ms while building a page takes longer (audit P4/B6).
+                // Repeats move at most one tab per finished transition, never faster than tabRepeatMs.
+                val now=event.eventTime
+                if(event.action==KeyEvent.ACTION_DOWN && tabRepeatAllowed(event.repeatCount,retirePage!=null,now-lastTabMove)){
                     val offset=if(event.keyCode==KeyEvent.KEYCODE_DPAD_LEFT)-1 else 1
-                    novaSections.getOrNull(index+offset)?.let {go(it,true,restore="nav:"+it)}
+                    novaSections.getOrNull(index+offset)?.let {lastTabMove=now;go(it,true,restore="nav:"+it)}
                 }
             }
             KeyEvent.KEYCODE_ENTER,KeyEvent.KEYCODE_DPAD_CENTER->{
@@ -609,3 +613,8 @@ class NovaHomeActivity : Activity() {
         } else super.onBackPressed()
     }
 }
+
+internal const val tabRepeatMs=300L
+/** A first press always moves. A repeat moves only once the previous slide is finished and tabRepeatMs has elapsed. */
+internal fun tabRepeatAllowed(repeatCount:Int,transitionRunning:Boolean,sinceLastMove:Long)=
+    repeatCount==0 || !transitionRunning && sinceLastMove>=tabRepeatMs
