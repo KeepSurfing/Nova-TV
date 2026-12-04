@@ -10,9 +10,21 @@
 
 **Rendus inspectés.** `apps`, `apps-grid-top`, `apps-grid-middle`, `apps-grid-bottom` et `settings-scrolled` : titre, filtres et barre d’onglets restent dégagés, la tuile choisie et son nom sont entiers. Les rendus n’ont pas été comparés pixel à pixel avec la 0.8.4.
 
-**TV.** Pas encore installée : la connexion de débogage sans fil est refusée depuis la veille.
+**TV.** Release signée avec la clé du projet, 826 124 octets, SHA-256 `ca4ac38ea80923a64d8e5f86dfd801b48e8a1f63965afc68bcd17d078f841306`, identique sur le TCL après installation en place pour l’utilisateur 0, puis compilée en `speed-profile`. Avec le D-pad injecté, la grille défilée jusqu’à la quatrième rangée laisse le titre, les filtres et la barre d’onglets dégagés, la tuile choisie reste entière avec son nom, et la remontée rend la première rangée et les filtres. La liste de Réglages défilée s’arrête sous son titre. Les captures n’ont couvert ni les autres filtres ni la page Masquées.
+
+**Assistance Accueil après réinstallation.** Au moment de l’installation, TCL a refusé de lier le service (`forbid bind service`) et l’accessibilité est restée désactivée, bien que le propriétaire ait autorisé le démarrage automatique. La première capture `uiautomator events` du diagnostic ci-dessous a eu un effet de bord : à sa fin, l’accessibilité était de nouveau activée et le service lié. Aucun réglage n’a été écrit par commande. Le rétablissement sans cet outil n’est pas observé.
 
 **Instrumentation.** Compilée, non exécutée.
+
+## Touche Accueil après la veille · diagnostic sur la 0.8.4 et la 0.8.5
+
+**Signalement.** Après la veille, la touche Accueil mène à Google TV.
+
+**Journal.** Au réveil de 22 h 19, NOVA revient d’abord au premier plan. Deux appuis Accueil, 3,8 s et 5,6 s après le réveil, affichent Google TV. L’assistance ignorait alors tout accueil Google TV pendant 10 s après le réveil. Lors de deux réveils plus anciens, après une veille plus longue, la TV a affiché d’elle-même l’accueil Google TV 0,5 s et 1,1 s après le réveil.
+
+**Événements.** Capture des seuls type, heure, paquet et classe des changements de fenêtre. Un appui Accueil depuis NOVA produit l’événement de `HomeActivity` de Google TV. Un second appui, Google TV déjà affiché, n’en produit aucun, alors que l’ouverture des paramètres juste après est bien captée.
+
+**Cause.** Un accueil Google TV ignoré pendant le délai de réveil laisse l’utilisateur dessus : les appuis suivants ne signalent plus rien à NOVA. Il faut ouvrir une autre application ou NOVA pour en sortir. Le délai de 90 s après démarrage a le même mécanisme, non reproduit ici.
 
 ## Étape D · pages de sections conservées (0.8.4)
 
