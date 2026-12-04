@@ -56,6 +56,20 @@ class NovaHeaderTest {
         assertSame(tab,tabs(a)[0])
     }
 
+    /** The tabs outlive the pages: nothing a page adds to them may keep that page in memory. */
+    @Test fun leftHomePagesCanBeCollected()=withHome { a,settle->
+        val left=mutableListOf<java.lang.ref.WeakReference<View>>()
+        repeat(3) {
+            a.go("home",restore="nav:home");settle(600)
+            left+=java.lang.ref.WeakReference<View>(a.ui)
+            a.go("apps",restore="nav:apps");settle(600)
+        }
+        a.go("tv",restore="nav:tv");settle(600)
+        val end=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(15)
+        while(left.any {it.get()!=null} && System.nanoTime()<end) { settle(100);System.gc();Thread.sleep(50) }
+        assertEquals("Home pages still reachable",0,left.count {it.get()!=null})
+    }
+
     @Test fun aClockSettingBuildsANewHeader()=withHome { a,settle->
         val before=tabs(a)[0]
         a.prefs.edit().putBoolean("clock_date",false).apply();a.draw();settle(380)
