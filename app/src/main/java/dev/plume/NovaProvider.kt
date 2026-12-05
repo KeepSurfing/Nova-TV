@@ -65,8 +65,12 @@ internal class NovaProvider(private val context: Context) {
         var candidates=emptyList<NovaProgram>()
         val list=rankedPrograms(items,hidden,System.currentTimeMillis(),retained,counts) {current,all->eligible=current;candidates=all}
         val access=error ?: ListingStatus.READY
+        // Without a stable identity a title cannot be kept once its publisher withdraws it: the diagnostics say so.
+        for(p in candidates) if(p.archiveKey==null) counts["unidentified:"+p.pkg]=(counts["unidentified:"+p.pkg] ?: 0)+1
+        // A resume channel that fails must not stop the history: what Watch Next did publish is still evidence.
+        val publication=if(watch==ListingStatus.READY) Publication(items,dismissed,eligible,candidates,partial=error!=null) else null
         return NovaFeed(list,if(list.isNotEmpty()) ListingStatus.READY else error ?: ListingStatus.EMPTY,
-            counts,access,watch,System.currentTimeMillis(),publication=if(access==ListingStatus.READY) Publication(items,dismissed,eligible,candidates) else null)
+            counts,access,watch,System.currentTimeMillis(),publication=publication)
     }
 
     private fun optionalColumns(uri:Uri)=(plumeProgramColumns(uri).toList()+listOf("_id","content_id","internal_provider_id","series_id","short_description",
@@ -143,7 +147,7 @@ internal class NovaProvider(private val context: Context) {
                     duration = str("duration_millis")?.toLongOrNull(), position = str("last_playback_position_millis")?.toLongOrNull(),
                     engaged = str("last_engagement_time_utc_millis")?.toLongOrNull(), continueType = str("watch_next_type")?.toIntOrNull(),
                     mediaType = str("type")?.toIntOrNull(), live = str("live") == "1")
-                out += p
+                out += if(content==null) p.copy(linkId=publisherContentId(p.pkg,p.resume)) else p
             }
         }
     }

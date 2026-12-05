@@ -47,9 +47,11 @@ class NovaObservedHistoryTest {
         record();merge(listOf(first.copy(position=first.duration)));assertTrue(merge(emptyList()).isEmpty())
         record();merge(emptyList(),dismissed=setOf(first.hiddenKey));assertTrue(merge(emptyList()).isEmpty())
         record();merge(listOf(first),hide=setOf(first.hiddenKey));assertTrue(merge(emptyList()).isEmpty())
-        record();merge(listOf(first.copy(continueType=3)));assertTrue(merge(emptyList()).isEmpty())
+        // A watch list entry says nothing about the end of the title: the resume point is kept.
+        record();merge(listOf(first.copy(continueType=3)));assertEquals(1,merge(emptyList()).size);history.clear()
         record();assertEquals(1,merge(listOf(second.copy(continueType=1))).size);assertTrue(merge(emptyList()).single().observedOffer);history.clear()
-        merge(listOf(first,second.copy(continueType=1)));assertTrue(merge(emptyList()).isEmpty())
+        // A pending offer leaves the episode in progress as the resume point.
+        merge(listOf(first,second.copy(continueType=1)));assertEquals(first.episode,merge(emptyList()).single().episode);history.clear()
         record();val unrelated=second.copy(seriesId="unrelated",continueType=1)
         assertEquals(2,merge(listOf(unrelated)).size)
         history.forget(first.hiddenKey);assertTrue(merge(emptyList()).none {it.archiveKey==first.archiveKey});history.clear()

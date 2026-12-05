@@ -1,5 +1,24 @@
 # Continuer à regarder
 
+## 0.9.0 · pourquoi des reprises disparaissaient
+
+Aucun relevé du téléviseur n’isole encore la cause du cas Prime signalé après un changement de profil. La lecture du code et des essais sur l’hôte ont établi six défauts qui font perdre une reprise, indépendamment de l’éditeur. Tous sont corrigés.
+
+| Défaut de la 0.8.8 | Règle en 0.9.0 |
+| --- | --- |
+| Une seule chaîne de reprise illisible rendait la lecture « incomplète » : plus rien n’était archivé | Watch Next lu avec succès suffit à archiver ; la lecture est marquée partielle et ne sert pas à comparer deux publications |
+| Le refus d’une chaîne d’aperçu effaçait tout l’historique | Seuls le refus de Watch Next et le mode privé effacent |
+| Une horloge en retard (après une coupure de courant) faisait expirer et supprimer toutes les entrées | Une entrée datée « dans le futur » est récente ; la durée de conservation s’applique à partir de son échéance réelle |
+| Une entrée « à voir plus tard » du même contenu, par exemple dans un autre profil, supprimait la reprise | La liste à voir reste hors de la rangée et ne supprime plus rien |
+| Une proposition d’épisode suivant supprimait l’épisode encore publié en cours | Tant qu’un épisode de la série est en cours, la proposition reste en attente, comme à l’écran |
+| Une ligne sans identifiant de contenu ni numéros d’épisode n’était jamais conservée | L’identifiant lu dans le lien Prime (`asin`, `contentId`, `gti`) ou Netflix (numéro de contenu) en tient lieu, sous forme d’empreinte |
+
+**Diagnostics → Continuer à regarder** affiche par application les titres **sans identité stable, non conservables**. Un nombre non nul pour Prime Video désigne les titres que NOVA ne peut pas garder.
+
+L’historique conserve aussi le titre d’épisode, la date de première observation, le type de reprise et les adresses d’images HTTPS sans paramètre, signature ni jeton, pour que la carte d’une ancienne reprise garde son illustration (sous le consentement habituel). Une adresse expirée laisse le fond neutre. Aucun lien de lecture n’est archivé. La durée, la capacité, l’effacement et l’exclusion des transferts ne changent pas.
+
+À vérifier sur le TCL : historique activé et compteurs avant, la séquence A/B/A ci-dessous avec deux profils Prime, puis le nombre de titres sans identité.
+
 ## Publications mesurées sur le TCL en 0.7.0
 
 L’autorisation de lecture des programmes était accordée et l’historique local déjà activé sur l’installation du propriétaire. Netflix 13.2.4 build 28901 publiait deux lignes Watch Next accessibles à NOVA, toutes deux de type CONTINUE. Le relevé n’a trouvé aucune chaîne Netflix accessible ni programme de prévisualisation accessible. Aucun titre ni identifiant personnel n’a été consigné. Le test de persistance entre profils est couvert par le banc de tests. Une reprise réelle après sélection manuelle de profils Prime reste à vérifier sur le TCL.

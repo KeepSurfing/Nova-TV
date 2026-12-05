@@ -22,6 +22,10 @@ Put changes that are not released under `## Unreleased`. Rename that heading to 
 - Soften the light behind the focused favorite application.
 - Draw the three-point lines of the **NBA** court inside the court.
 - Show a new NOVA visual for **NBA Extra**. It is not broadcaster artwork.
+- Keep saved titles when one resume channel fails or the TV clock lags after a power cut.
+- Keep a saved title that a publisher moves to a watch list or replaces with a pending next episode.
+- Save Prime Video and Netflix titles without a content ID when their link names one.
+- Keep unsigned picture addresses for saved titles. Count titles NOVA cannot save in **Diagnostics**.
 
 ## 0.8.8
 

@@ -74,4 +74,21 @@ internal fun publisherLink(pkg:String,raw:String?):PublisherLink {
 }
 internal fun safeResume(pkg:String,raw:String?)=publisherLink(pkg,raw).intent
 
+private val netflixContent=Regex("/(?:watch|title)/([0-9]{1,12})/?")
+/**
+ * The publisher's content identifier carried by an accepted link, for the publishers whose link format NOVA
+ * knows. Only the identifier is returned: the link itself is never kept.
+ */
+internal fun publisherContentId(pkg:String,raw:String?):String? {
+    val intent=safeResume(pkg,raw) ?: return null
+    val data=intent.data ?: return null
+    fun valid(value:String?)=value?.takeIf {it.matches(Regex("[a-zA-Z0-9._:-]{4,128}"))}
+    return when(pkg) {
+        preferredPackages[1] -> valid(intent.getStringExtra("asin")) ?: valid(intent.getStringExtra("contentId")) ?:
+            if(data.isHierarchical) valid(data.getQueryParameter("asin")) ?: valid(data.getQueryParameter("gti")) else null
+        preferredPackages[0] -> netflixContent.find(data.path.orEmpty())?.groupValues?.get(1)
+        else -> null
+    }
+}
+
 internal fun <T> preferTvApps(tv: List<T>, other: List<T>, pkg: (T) -> String) = (tv + other).distinctBy(pkg)

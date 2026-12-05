@@ -1,5 +1,13 @@
 # Validation and screenshots
 
+## 0.9.0, lot 3 : reprises conservées
+
+**Défauts reproduits sur l’hôte** par `NovaHistoryRegressionTest` et corrigés : voir [Continuer à regarder](CONTINUE_WATCHING.md). Deux attentes de `NovaObservedHistoryTest` changent volontairement : la liste à voir et la proposition en attente ne suppriment plus la reprise.
+
+**Hôte.** 159 tests dans 28 suites, sans échec ; 12 nouveaux (séquence A,B puis C,D puis A, redémarrage et retrait ; lecture vide, en échec ou partielle ; horloge en retard ; mise à jour de paquet ; métadonnées malformées ; adresses d’images signées ; identité tirée d’un lien).
+
+**Non vérifié.** La cause réelle du cas Prime sur le TCL et la séquence à deux profils.
+
 ## 0.9.0, lot 2 : finitions
 
 **Contenu.** Lueur des favorites, pastille du menu, engrenage, durées des transitions, lignes à trois points, visuel NBA Extra.

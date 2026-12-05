@@ -57,6 +57,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                     val watch=if(!a.demo && f.watchAccess==ListingStatus.READY) count("watch:$pkg").toString() else "?"
                     add(pkg,t("Brut WN / aperçu / admissible / retenu","Raw WN / preview / eligible / retained")+"   $watch / $preview / ${count("eligible:$pkg")} / ${f.items.count {it.pkg==pkg && it.observedAt==null}}")
                     counts.filterKeys { it.startsWith("why:$pkg:") }.forEach { (k,v)->add("    "+reason(k.substringAfterLast(':')),v) }
+                    if(count("unidentified:$pkg")>0) add("    "+t("Sans identité stable, non conservables","No stable identity, cannot be saved"),count("unidentified:$pkg"))
                 }
                 fun delta(d:PublicationDelta)="${d.previous} → ${d.current}   ·   +${d.added} / −${d.removed} / Δ${d.updated}"
                 val h=a.history

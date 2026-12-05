@@ -369,7 +369,8 @@ class NovaHomeActivity : Activity() {
                     if (token == ticket && active) {
                         if(private) history.clear() else if(simulated && history.enabled) history.prune(absent,System.currentTimeMillis())
                         val result=if(!simulated && !private) {
-                            queried.publication?.let {comparison.accept(it,queried.checked)}
+                            // A partial read would count every row of the failed channel as withdrawn.
+                            queried.publication?.takeUnless {it.partial}?.let {comparison.accept(it,queried.checked)}
                             if(queried.access==ListingStatus.RESTRICTED) {comparison.clear();previewArt=null}
                             val recovered=queried.recover(feed,hidden,retained)
                             val items=history.merge(recovered,hidden,absent,retained,System.currentTimeMillis())

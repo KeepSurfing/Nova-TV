@@ -4,9 +4,13 @@ import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Exists only for the duration of a completed provider read. */
-internal data class Publication(val rows:List<NovaProgram>, val dismissed:Set<String> = emptySet(), val eligible:List<NovaProgram> = rows, val candidates:List<NovaProgram> = eligible) {
-    val ineligible=rows.filter {it.state==NovaProgram.State.COMPLETED || it.state==NovaProgram.State.WATCHLIST || it.live || it.mediaType in 4..12}
+/**
+ * Exists only for the duration of a completed Watch Next read. [partial] marks a read where a resume channel
+ * could not be read: its rows are missing, which says nothing about them.
+ */
+internal data class Publication(val rows:List<NovaProgram>, val dismissed:Set<String> = emptySet(), val eligible:List<NovaProgram> = rows, val candidates:List<NovaProgram> = eligible, val partial:Boolean=false) {
+    // A title put on a watch list, by this profile or another, has not been watched to the end: it is kept.
+    val ineligible=rows.filter {it.state==NovaProgram.State.COMPLETED || it.live || it.mediaType in 4..12}
         .mapNotNullTo(mutableSetOf()) {it.archiveKey}
     val episodeOffers=rows.filter {it.isEpisodeOffer && !it.live && it.mediaType !in 4..12}
     val signatures=rows.groupBy {it.pkg}.mapValues { (_,rows)->rows.associate { row->
@@ -60,12 +64,16 @@ internal class ObservedHistory(private val prefs:SharedPreferences) {
         private set
 
     private data class Entry(val key:String,val pkg:String,val title:String,val series:String?,val season:String?,val episode:String?,
-                             val seen:Long,val activity:Long,val position:Long?,val duration:Long?,val resource:String?,val catalogue:String?,val offer:Boolean) {
+                             val seen:Long,val activity:Long,val position:Long?,val duration:Long?,val resource:String?,val catalogue:String?,val offer:Boolean,
+                             val first:Long,val episodeTitle:String?,val kind:Int?,val thumbnail:String?,val poster:String?,val posterAspect:Int?,val backdrop:String?) {
         fun card()=NovaProgram(pkg,key,title,NovaProgram.Source.WATCH_NEXT,season=season,episode=episode,observedAt=seen,observedOffer=offer,
-            artwork=resource,engaged=activity,resume=publicPage(pkg,catalogue))
+            artwork=resource,engaged=activity,resume=publicPage(pkg,catalogue),episodeTitle=episodeTitle,
+            thumbnail=thumbnail,poster=poster,posterAspect=posterAspect,backdrop=backdrop)
         fun json()=JSONObject().put("key",key).put("pkg",pkg).put("title",title).put("series",series)
             .put("season",season).put("episode",episode).put("seen",seen).put("activity",activity)
             .put("position",position).put("duration",duration).put("resource",resource).put("catalogue",catalogue).put("offer",offer)
+            .put("first",first).put("episodeTitle",episodeTitle).put("kind",kind).put("thumbnail",thumbnail).put("poster",poster)
+            .put("posterAspect",posterAspect).put("backdrop",backdrop)
     }
 
     private fun entries():List<Entry> = runCatching {
@@ -77,7 +85,9 @@ internal class ObservedHistory(private val prefs:SharedPreferences) {
             val seen=row.getLong("seen")
             Entry(row.getString("key"),row.getString("pkg"),row.getString("title"),optional("series"),optional("season"),
                 optional("episode"),seen,row.optLong("activity",seen),optional("position")?.toLongOrNull(),
-                optional("duration")?.toLongOrNull(),optional("resource"),optional("catalogue"),row.optBoolean("offer",false))
+                optional("duration")?.toLongOrNull(),optional("resource"),optional("catalogue"),row.optBoolean("offer",false),
+                row.optLong("first",seen),optional("episodeTitle"),optional("kind")?.toIntOrNull(),optional("thumbnail"),
+                optional("poster"),optional("posterAspect")?.toIntOrNull(),optional("backdrop"))
         }
     }.getOrDefault(emptyList())
 
@@ -108,9 +118,11 @@ internal class ObservedHistory(private val prefs:SharedPreferences) {
         prefs.edit().putInt("capacity",value).apply()
         save(entries().take(value));saveRemovals(removals())
     }
+    // A television clock may lag after a power cut until it synchronises: a record dated "later" is recent, not expired.
+    private fun expired(stamp:Long,now:Long)=now-stamp>=days*86400000L
     fun prune(absent:Set<String>,now:Long) {
-        saveRemovals(removals().filter {it.pkg !in absent && now-it.at in 0 until days*86400000L})
-        save(entries().filter {it.pkg !in absent && now-it.seen in 0 until days*86400000L},now)
+        saveRemovals(removals().filter {it.pkg !in absent && !expired(it.at,now)})
+        save(entries().filter {it.pkg !in absent && !expired(it.seen,now)},now)
     }
     fun clear(){prefs.edit().remove("entries").remove("saved").remove("removals").remove("removed").apply();expiredCount=0;confirmedAt=0}
     // A publisher may replay the same snapshot. Keep a bounded, expiring deletion marker
@@ -155,23 +167,29 @@ internal class ObservedHistory(private val prefs:SharedPreferences) {
 
     fun merge(feed:NovaFeed,hidden:Set<String>,absent:Set<String>,limit:Int,now:Long):List<NovaProgram> {
         val live=feed.items
-        if(feed.access==ListingStatus.RESTRICTED || feed.watchAccess==ListingStatus.RESTRICTED || feed.status==ListingStatus.PRIVATE) {clear();return live}
+        // Only the loss of the Watch Next authority erases: one refused preview channel is not a withdrawn permission.
+        if(feed.watchAccess==ListingStatus.RESTRICTED || feed.status==ListingStatus.PRIVATE) {clear();return live}
         if(!enabled) return live
         val publication=feed.publication
         val published=publication?.candidates?.mapNotNullTo(mutableSetOf()) {it.archiveKey}.orEmpty()
         val invalid=publication?.ineligible.orEmpty()
-        val next=publication?.episodeOffers.orEmpty().groupBy(::seriesKey)
         val dismissed=publication?.dismissed.orEmpty()
-        val markers=removals().filter {it.pkg !in absent && now-it.at < days*86400000L}
+        // While an episode of a series is published as in progress, an offer of a later one is only pending, as on
+        // screen: it neither replaces the resume point nor enters the history.
+        val playing=publication?.candidates.orEmpty().filter {it.state==NovaProgram.State.IN_PROGRESS}.mapNotNullTo(mutableSetOf(),::seriesKey)
+        fun pending(p:NovaProgram)=p.isEpisodeOffer && seriesKey(p)?.let {it in playing}==true
+        val next=publication?.episodeOffers.orEmpty().filterNot(::pending).groupBy(::seriesKey)
+        fun replaced(e:Entry)=next[e.series].orEmpty().any {supersedes(it,e)}
+        val markers=removals().filter {it.pkg !in absent && !expired(it.at,now)}
             .associateByTo(linkedMapOf()) {it.key}
         val old=entries()
-        expiredCount=old.count {now-it.seen !in 0 until days*86400000L}
-        val records=old.filter {e->now-e.seen in 0 until days*86400000L && e.pkg !in absent &&
-            e.key !in markers && e.key !in hidden && e.key !in invalid && e.key !in dismissed && next[e.series].orEmpty().none {supersedes(it,e)}
+        expiredCount=old.count {expired(it.seen,now)}
+        val records=old.filter {e->!expired(e.seen,now) && e.pkg !in absent &&
+            e.key !in markers && e.key !in hidden && e.key !in invalid && e.key !in dismissed && !replaced(e)
         }.associateByTo(linkedMapOf()) {it.key}
         for(p in publication?.candidates.orEmpty()) {
             if(p.source==NovaProgram.Source.DEMO || (p.state!=NovaProgram.State.IN_PROGRESS && !p.isEpisodeOffer) ||
-                p.pkg in absent || p.source==NovaProgram.Source.CHANNEL && (p.position ?: 0)<=0) continue
+                p.pkg in absent || p.source==NovaProgram.Source.CHANNEL && (p.position ?: 0)<=0 || pending(p)) continue
             val key=p.archiveKey ?: continue
             if(p.hiddenKey in hidden || key in hidden || key in dismissed || key in invalid) continue
             val previous=records[key]
@@ -185,15 +203,25 @@ internal class ObservedHistory(private val prefs:SharedPreferences) {
             val activity=stamp ?: if(previous!=null && previous.position==p.position && previous.duration==p.duration) previous.activity else now
             val resource=p.images(true).firstOrNull {it.startsWith("android.resource://"+p.pkg+"/") &&
                 it.substringAfter(p.pkg+"/").matches(Regex("(drawable/[A-Za-z0-9_]{1,90}|[0-9]{1,10})"))}
+            // The freshest publication wins; what it leaves out keeps its last observed value.
+            val poster=keptImage(p.poster)
             val entry=Entry(key,p.pkg,p.title.take(240),seriesKey(p),p.season?.take(24),p.episode?.take(24),now,activity,
-                p.position?.takeIf {it>=0},p.duration?.takeIf {it>0},resource,catalogueId(p),p.isEpisodeOffer)
-            if(next[entry.series].orEmpty().none {supersedes(it,entry)}) records[key]=entry
+                p.position?.takeIf {it>=0},p.duration?.takeIf {it>0},resource ?: previous?.resource,catalogueId(p) ?: previous?.catalogue?.takeIf {p.resume.isNullOrBlank()},p.isEpisodeOffer,
+                previous?.first ?: now,p.episodeTitle?.take(240) ?: previous?.episodeTitle,p.continueType,
+                keptImage(p.thumbnail) ?: previous?.thumbnail,poster ?: previous?.poster,if(poster!=null) p.posterAspect else previous?.posterAspect,
+                keptImage(p.backdrop) ?: previous?.backdrop)
+            if(!replaced(entry)) records[key]=entry
         }
         val bounded=records.values.sortedByDescending {it.activity}.take(capacity)
         saveRemovals(markers.values)
         save(bounded,now)
-        val current=if(publication!=null) publication.eligible.filter {it.hiddenKey !in hidden && it.pkg !in absent}
-            .take(maxOf(limit,capacity)) else live
+        val read=publication?.eligible.orEmpty().filter {it.hiddenKey !in hidden && it.pkg !in absent}.take(maxOf(limit,capacity))
+        // A partial read keeps beside it what the screen still holds from the channel that failed.
+        val current=when {
+            publication==null -> live
+            publication.partial -> (read+live.filter {it.observedAt==null}).distinctBy {it.stableKey}
+            else -> read
+        }
         val visible=current.mapNotNullTo(mutableSetOf()) {it.archiveKey}
         return current+bounded.filter {it.key !in published && it.key !in visible}.map {it.card()}
     }
@@ -202,6 +230,17 @@ internal class ObservedHistory(private val prefs:SharedPreferences) {
         const val LIMIT=48
         val DAYS=listOf(7,14,30,90)
         val CAPACITIES=listOf(24,48,96)
+        /**
+         * A publisher image address worth keeping for the card of a withdrawn title: plain HTTPS, with nothing
+         * that looks like a signature or a session. A playback link is never kept.
+         */
+        internal fun keptImage(url:String?):String? {
+            if(url==null || url.length>500) return null
+            val uri=runCatching {java.net.URI(url)}.getOrNull() ?: return null
+            if(uri.scheme!="https" || uri.host.isNullOrBlank() || uri.rawUserInfo!=null || uri.rawQuery!=null || uri.rawFragment!=null) return null
+            val path=uri.rawPath.orEmpty()
+            return url.takeIf {!path.contains('=') && !path.contains("%3d",true) && !path.contains("token",true) && !path.contains("signature",true)}
+        }
         // Store only public catalogue numbers from unambiguous publisher pages, never the received URL.
         private fun publicPage(pkg:String,id:String?):String?=when {
             id==null -> null

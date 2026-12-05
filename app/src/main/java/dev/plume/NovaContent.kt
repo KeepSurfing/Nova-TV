@@ -27,6 +27,8 @@ internal data class NovaProgram(
     val thumbnail: String? = null, val poster: String? = null, val logo: String? = null,
     val thumbAspect: Int? = null, val posterAspect: Int? = null, val backdrop: String? = null,
     val observedAt: Long? = null, val observedOffer:Boolean=false,
+    /** Content identifier read from the publisher's own link, for a row published without a content ID. */
+    val linkId: String? = null,
 ) {
     enum class Source { WATCH_NEXT, CHANNEL, DEMO, SHORTCUT }
     enum class State { IN_PROGRESS, NEXT_EPISODE, NEW_EPISODE, COMPLETED, WATCHLIST, UNKNOWN }
@@ -54,6 +56,9 @@ internal data class NovaProgram(
         observedAt!=null || contentId!=null -> hiddenKey
         !seriesId.isNullOrBlank() && !season.isNullOrBlank() && !episode.isNullOrBlank() ->
             mediaDigest(listOf(pkg,seriesId,season,episode).joinToString(prefix="episode/",separator="") {it.length.toString()+"#"+it})
+        // A link may name a series rather than an episode: the numbers stay part of the identity.
+        !linkId.isNullOrBlank() ->
+            mediaDigest(listOf(pkg,linkId,season.orEmpty(),episode.orEmpty()).joinToString(prefix="link/",separator="") {it.length.toString()+"#"+it})
         else -> null
     }
     val previousHiddenKey: String get() = if(contentId!=null) hiddenKey else mediaDigest(pkg+"/"+listOf(title,season,episode).joinToString("|"))

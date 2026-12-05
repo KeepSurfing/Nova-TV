@@ -1,5 +1,9 @@
 # Privacy
 
+## Reprises conservées en 0.9.0
+
+L’historique reste facultatif, local, borné et effaçable. Il conserve désormais le titre d’épisode, la date de première observation, le type de reprise et, lorsqu’elles ne portent ni paramètre, ni signature, ni jeton, les adresses HTTPS des images publiées. L’affichage de ces images demande toujours le consentement des illustrations. Un identifiant de contenu lu dans un lien de l’éditeur n’est gardé que sous forme d’empreinte ; le lien de lecture n’est jamais enregistré.
+
 ## Assistance Accueil facultative en 0.8.0
 
 Cette fonction est désactivée à la première installation. Après activation dans NOVA et confirmation dans Accessibilité, Android lui signale les changements de fenêtre du seul paquet Google TV. NOVA vérifie le nom de l’activité d’accueil, l’état de l’écran, la fin de la configuration et le verrouillage. Le service ne lit aucun contenu de fenêtre, ne sollicite aucune touche, ne conserve aucun historique de navigation et n’émet aucune requête réseau. **Rétablir l’accueil d’origine** désarme la redirection. L’autorisation Android se révoque indépendamment dans Accessibilité. [Récupération](RECOVERY.md)
