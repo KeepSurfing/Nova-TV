@@ -83,6 +83,7 @@ internal class NovaTodayPage(private val a:NovaHomeActivity):NovaSectionPage {
     fun nightChanged() {night.update();if(!night.open) link()}
     fun boxChanged()=night.boxChanged()
     fun boxAllowed()=night.boxAllowed()
+    internal val matchOpen get()=night.open
     /** Back closes an open game first. */
     fun back():Boolean {
         if(!night.open) return false

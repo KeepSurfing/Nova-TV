@@ -84,9 +84,10 @@ internal class NovaNightSection(private val a:NovaHomeActivity,private val page:
         val list=ScrollView(a).apply {isFocusable=false;isVerticalScrollBarEnabled=false;clipToPadding=false
             setPadding(u.px(12),u.px(8),u.px(12),u.px(8));addView(rows)}
         u.place(listPanel,FrameLayout(a).apply {addView(list,-1,-1)},8,100,564,822)
-        // The holder starts at the right edge of the list and clips: the panel comes out from behind the results.
+        // The holder starts at the right edge of the list: the panel comes out from behind the results. A plain
+        // frame clips its child, here to the bounds of the holder: NOVA frames do not.
         val holder=FrameLayout(a)
-        u.place(detail,holder,640,0,1224,946)
+        u.place(detail,FrameLayout(a).apply {addView(holder,-1,-1)},640,0,1224,946)
         panel.background=u.shape(nightCard,22)
         u.place(holder,panel,16,6,1196,934)
         detail.visibility=View.GONE
