@@ -105,7 +105,7 @@ internal class NovaWeather(private val a:NovaHomeActivity,private val cache:Weat
     /** The connectivity changed while the page is shown. */
     fun changed() { if(active) { emit();request() } }
     private fun schedule() { main.removeCallbacks(tick);main.postDelayed(tick,60_000-Math.floorMod(now(),60_000L)+50) }
-    private fun emit() { a.todayView?.update() }
+    private fun emit() { a.todayView?.weatherChanged() }
 
     private fun load() {
         if(a.demo) { state=WeatherState(NovaDemo.weather(Instant.ofEpochMilli(now()),place),now());emit();return }

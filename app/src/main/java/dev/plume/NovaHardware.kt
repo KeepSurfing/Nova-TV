@@ -52,8 +52,8 @@ internal class NovaHardware(private val a:NovaHomeActivity) {
         add(t("NOVA par défaut / rôle disponible","NOVA default / role available"),yes(a.remote.isHome)+" / "+yes(a.remote.roleAvailable))
         add(t("Service d’accessibilité / filtre global NOVA","NOVA accessibility service / global filter"),yes(NovaHomeRedirect.connected)+" / "+t("Inactif","Inactive"))
         add(t("Accès fournisseur TV","TV provider access"),yes(a.checkSelfPermission("android.permission.READ_TV_LISTINGS")==PackageManager.PERMISSION_GRANTED))
-        add(t("Images / guide France / ESPN / météo / historique","Artwork / French guide / ESPN / weather / history"),
-            listOf(a.prefs.getBoolean("publisher_art",false),a.live.french && a.prefs.getBoolean("tv_epg_network",false),a.nba.consent,a.weather.consent,a.history.enabled).joinToString(" / ",transform=::yes))
+        add(t("Images / guide France / ESPN / statistiques / météo / historique","Artwork / French guide / ESPN / statistics / weather / history"),
+            listOf(a.prefs.getBoolean("publisher_art",false),a.live.french && a.prefs.getBoolean("tv_epg_network",false),a.nba.consent,a.night.boxConsent,a.weather.consent,a.history.enabled).joinToString(" / ",transform=::yes))
         for((name,pkg) in listOf("Netflix" to preferredPackages[0],"Prime Video" to preferredPackages[1],"Disney+" to "com.disney.disneyplus",
             "TF1+" to TvOutlet.TF1.pkg!!,"M6+" to TvOutlet.M6.pkg!!,"Molotov" to TvOutlet.MOLOTOV.pkg!!,
             "CANAL+" to preferredPackages[2],"NBA" to NbaService.NBA.pkg,"YouTube" to NovaRemoteSetup.YOUTUBE)){

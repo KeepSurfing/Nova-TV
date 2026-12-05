@@ -4,6 +4,10 @@
 
 `NovaTodayPage` est une section conservée comme les autres : elle se met à jour en place, ne reconstruit la zone météo que si une valeur affichée change, et garde le focus et le défilement. `NovaWeather` détient le consentement, la ville, un cache d’une seule prévision et les requêtes : une à la fois, rafraîchissement après 45 minutes, attente doublée après un échec (au plus une heure), délai respecté sur 429 et 503. Un tic à la minute, posé seulement pendant l’affichage, fait avancer la rangée horaire sans réseau. `NovaWeatherData` analyse la réponse Open-Meteo (`timeformat=unixtime`, changements d’heure compris) ; `NovaSkyIcon` dessine les symboles localement, avec la lune la nuit.
 
+## Résultats de la nuit en 0.9.0
+
+`NovaOvernight` détient la session affichée, les consentements, une requête de scoreboard à la fois et la feuille du match choisi ; il partage le cache du hub NBA et les logos (`NovaTeamLogos`). Chaque sélection prend un numéro : une réponse d’une sélection précédente est jetée. `NovaNightData` regroupe la session à l’heure de l’Est, analyse la feuille de match par clés et trie les joueurs sans en retirer. `NovaNightSection` (`NovaNightViews`) construit les cartes, la liste et le panneau, retarde l’ouverture de 120 ms, retient la réouverture après Retour et ne reconstruit une zone que si une valeur affichée change. Rien ne tourne hors de la page.
+
 ## Accueil depuis la 0.8.8
 
 NovaHomePage lie explicitement les rangées : Bas depuis le menu et Haut depuis le dock mènent à la première reprise, Haut depuis une reprise rend l’onglet Accueil. La rangée horizontale ne défile que par NOVA, avec une seule animation à la fois. Le héros n’a que deux états, déduits du focus : le titre de la carte ciblée, sinon le message de bienvenue de NovaWelcome. Une seule tâche différée, posée tant que le message est affiché, change la salutation ; la page la retire en partant et la reprise de l’activité la recalcule.

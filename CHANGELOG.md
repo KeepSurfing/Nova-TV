@@ -20,6 +20,11 @@ Put changes that are not released under `## Unreleased`. Rename that heading to 
 - Show the current weather, 24 hours and 7 days as cards. Night hours show a moon.
 - Keep the weather off until you accept **Open-Meteo**. NOVA does not read the location of the TV.
 - Change the city in the weather options. Keep the last forecast offline and show its time.
+- Add the results of the last **NBA** night below the weather.
+- Focus a result to open its box score beside the list. Press Back to close it.
+- Ask for your approval before NOVA requests box scores from ESPN. They stay off until then.
+- Sort players by minutes, points, rebounds or assists. Compare the two teams.
+- Show **NBA** scores. This update turns spoiler protection off once. You can turn it on again.
 - Show the current tab with a slate blue pill. The white outline around tabs is gone.
 - Show a gear for **Settings** in the top menu.
 - Change tabs faster.

@@ -351,6 +351,9 @@ internal class NovaNbaHub(private val a: NovaHomeActivity):NovaSectionPage {
         toggle("nba_live",t("Scores en direct","Live scores"),true)
         toggle("nba_final",t("Résultats finaux","Final scores"))
         toggle("nba_protect",t("Anti-spoiler intégral","Full spoiler protection"))
+        actions+=t("Statistiques des matchs · ESPN","Match statistics · ESPN")+"   "+(if(a.night.boxConsent) "✓" else "○") to {
+            if(a.night.boxConsent) a.night.disableBoxes() else a.night.boxConsentMenu()
+        }
         toggle("nba_night",t("Nuit NBA · jusqu’à 08 h","NBA night · until 08:00"))
         val pref=t("Ouverture en direct","Live opening preference")
         actions+=pref to { a.menu(pref,"",(listOf("" to t("Choisir en cas de conflit","Ask when several options exist"))+

@@ -1,5 +1,11 @@
 # Validation and screenshots
 
+## 0.9.0, lot 5 : résultats et statistiques de la nuit
+
+**Hôte.** 16 tests dans `NovaNightTest` : session à l’heure de l’Est et changements d’heure, regroupement et date en français, feuille de match par clés (valeur absente différente de zéro, joueur resté sur le banc, réponse d’un autre match refusée, page non JSON), tri, durées de cache, migration des scores appliquée une seule fois, ouverture au focus après 120 ms, Retour sans réouverture, parcours complet à la télécommande, deux consentements, réponse tardive ignorée, fournisseur bloqué et délai respecté, nuit vide et nuit précédente. Rendus inspectés : `v90-night-overview-motion`, `-detail-motion`, `-sorted`, `-bench`, `-extended`, `-teams`, `-live`, `-consent`, `-loading`, `-failed`, `-empty`. Les tests de délai coupent les animations : sous Robolectric, une animation avance l’horloge de test.
+
+**Non vérifié.** Aucune feuille de match d’ESPN n’a été reçue pendant ce lot (HTTP 403 pour l’outil de lecture web ; aucune autre voie essayée). Le format des scores par quart-temps et de l’état dans la réponse reste à confirmer sur le téléviseur. La fluidité de l’ouverture, la lisibilité du tableau à distance, les logos réels et le comportement derrière Pi-hole restent à vérifier. Aucun AVD : pas d’instrumentation.
+
 ## 0.9.0, lot 4 : onglet Aujourd’hui et météo
 
 **Hôte.** 177 tests dans 30 suites, sans échec ; 13 nouveaux dans `NovaWeatherTest` : valeurs absentes, rangée horaire à 16 h 35 et 23 h 35, changements d’heure d’octobre et de mars, observation récente ou prévision, symboles de jour et de nuit, adresses et villes, cache, consentement, rythme des requêtes, attente après échec et 429, révocation, navigation à la télécommande, tic à la minute, en-tête. Rendus inspectés : `v90-today`, `v90-today-off`, `v90-today-stale`, `v90-today-last-hour`. Lint : 0 erreur, 27 avertissements ; APK debug et release construits.

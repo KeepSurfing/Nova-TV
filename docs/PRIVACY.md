@@ -1,5 +1,11 @@
 # Privacy
 
+## Résultats et statistiques NBA en 0.9.0
+
+Les résultats de la nuit utilisent le consentement ESPN existant : calendrier, scores et logos, quand la page **Aujourd’hui** ou NBA est affichée. Les statistiques d’un match demandent un second consentement, désactivé par défaut, depuis le panneau du match ou les réglages NBA. NOVA envoie alors à `site.api.espn.com` le numéro du match regardé ; ESPN reçoit l’adresse IP. Rien sur vos favoris, vos abonnements ou votre historique n’est transmis. La désactivation efface les feuilles de match en cache. Ce consentement ne figure pas dans les sauvegardes exportées. La source n’est ni documentée ni garantie, et les conditions de Disney limitent l’accès automatisé (voir `NBA_DATA_PROVIDERS.md`).
+
+La 0.9.0 affiche les scores : elle désactive une fois la protection anti-spoiler et active les scores en direct et finaux. Aucun autre réglage ne change, et la protection peut être réactivée.
+
 ## Météo en 0.9.0
 
 La météo est désactivée tant que son consentement propre n’est pas donné, dans l’onglet **Aujourd’hui** ou dans **Réglages → Météo**. Après accord, et seulement quand la page est affichée, NOVA interroge `api.open-meteo.com` avec les coordonnées de la ville choisie, arrondies à deux décimales, et son fuseau. La recherche d’une ville envoie le texte saisi à `geocoding-api.open-meteo.com`. Open-Meteo (OpenMeteo GmbH, Suisse) reçoit l’adresse IP et indique conserver ses journaux 90 jours sans les partager. NOVA ne demande aucune localisation Android, n’utilise ni compte ni clé, et n’ajoute ni identifiant ni titre aux requêtes (`User-Agent` générique `NOVA-TV/0.9.0`).
@@ -12,6 +18,7 @@ Une seule prévision est gardée dans le cache de l’application. La désactiva
 |---|---|---|
 | `api.open-meteo.com`, `geocoding-api.open-meteo.com` | météo, recherche de ville | Météo |
 | `site.api.espn.com`, `a.espncdn.com` | calendrier, scores et logos NBA | ESPN |
+| `site.api.espn.com` | feuille du match regardé | Statistiques NBA |
 | `tv-sports.fr` | diffusions NBA en France | Guide TV NBA |
 | `epgshare01.online` ou l’adresse XMLTV saisie | programme TV | Guide TV |
 | `www.canalplus.com` | catalogue NBA Extra | Catalogue CANAL+ |

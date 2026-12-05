@@ -21,6 +21,16 @@ An active live game requests a shared scoreboard after about 25 seconds. A near-
 
 Cache writes validate the response before replacing the last good entry. The view shows the oldest contributing update time, marks stale scores and retains local data after a failure. Score and clock changes update existing Views. Structural changes restore the focused game by ID. The feed never sends favorite teams, subscriptions or viewing history.
 
+## Overnight results and box scores in 0.9.0
+
+The **Aujourd’hui** page shows one NBA session: the US Eastern date of the current Eastern time minus 18 hours. In France, a morning or an afternoon therefore shows the night just played, and the next night replaces it around midnight. It reads the same dated scoreboard and the same cache as the NBA tab. An empty session is said as such; the night before is shown only on request and keeps its own date. The NBA tab keeps its local 08:00 to 08:00 grouping.
+
+The box score comes from the game summary of the same website (`basketball/nba/summary?event=<id>`). It has its own consent, off by default. One game is requested, only after the focus has rested 120 ms on it. A running game is refreshed after 30 seconds, a final one after five minutes during eight hours, then hourly until 36 hours, then daily. Twenty box scores stay in memory and the validated answers in a bounded disk cache, erased when the consent is withdrawn. Failures double the delay and 429 or 503 are honoured.
+
+**Verification limits.** The 28 November 2026 probe above saw HTTP 200 with a box score for two games. While this feature was written, the web reading tool received HTTP 403 for the scoreboard, and ESPN was not queried by any other route. The field names used by the parser (`boxscore.players[].statistics[].keys` and `athletes`, `boxscore.teams[].statistics`, `header.competitions[].competitors[].linescores`) follow the open-source libraries hoopR and sportsdataverse-py. The line scores and the status block of the summary were not checked against a received answer. The parser leaves a missing figure empty and refuses an answer for another game; the tests use answers built by hand.
+
+**Terms.** The Disney terms of use, which name ESPN among Disney products, restrict access by robots, scripts and other automated means. Whether they reach `site.api.espn.com` is not stated. The consent text says that the source is undocumented, not guaranteed and restricted by those terms. A licensed provider would replace `SportsSource` and `parseBox`.
+
 ## French listings in 0.3
 
 TV Sports publishes a direct-only NBA iCalendar for use by calendar clients. Its independent guide consent, six-hour freshness window and two-team matcher run only in the foreground NBA hub. The [integration report](BROADCASTER_INTEGRATION.md) records the dated real matches, unknowns and observed coverage gaps.

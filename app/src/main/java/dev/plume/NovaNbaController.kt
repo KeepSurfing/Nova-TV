@@ -1,21 +1,16 @@
 package dev.plume
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
-import android.util.LruCache
 import android.widget.Toast
 import java.io.File
 import java.time.*
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
-import java.util.concurrent.ArrayBlockingQueue
-import java.util.concurrent.ThreadPoolExecutor
-import java.util.concurrent.TimeUnit
 import kotlin.math.min
 
 internal data class NbaBoard(val games: List<NbaGame> = emptyList(),val saved: Long=0,val stale: Boolean=false,
@@ -43,12 +38,9 @@ internal class NovaNbaController(private val a: NovaHomeActivity,
     val options get()=ScoreOptions(a.prefs.getBoolean("nba_live",true),a.prefs.getBoolean("nba_final",false),a.prefs.getBoolean("nba_protect",false))
     private val main=Handler(Looper.getMainLooper())
     private val worker=Executors.newSingleThreadExecutor()
-    private val images=ThreadPoolExecutor(2,2,0,TimeUnit.SECONDS,ArrayBlockingQueue(100))
-    private val bitmaps=object : LruCache<String,Bitmap>(4 shl 20) { override fun sizeOf(key: String,value: Bitmap)=value.byteCount }
+    private val logos=NovaTeamLogos(source) { consent && connected() && System.currentTimeMillis()>=retryUntil }
     /** Team logos are decoded again from the disk cache when the NBA tab is shown next (audit P8). */
-    fun trimImages(){bitmaps.evictAll()}
-    private val imageWaiters=mutableMapOf<String,MutableList<(Bitmap)->Unit>>()
-    private val imageSignals=mutableListOf<CancellationSignal>()
+    fun trimImages(){logos.trim()}
     private var request: Future<*>?=null
     private var cancel: CancellationSignal?=null
     private var active=false
@@ -84,9 +76,9 @@ internal class NovaNbaController(private val a: NovaHomeActivity,
     fun stop() {
         active=false; guide.stop(); generation++; main.removeCallbacks(refresh)
         cancel?.cancel(); cancel=null; request?.cancel(true); request=null
-        imageSignals.forEach { it.cancel() }; imageSignals.clear(); imageWaiters.clear(); images.queue.clear()
+        logos.stop()
     }
-    fun close() { stop(); guide.close(); worker.shutdownNow(); images.shutdownNow(); bitmaps.evictAll() }
+    fun close() { stop(); guide.close(); worker.shutdownNow(); logos.close() }
     fun select(value: LocalDate) {
         stop(); day=value; board=NbaBoard(); enter(); a.draw()
     }
@@ -163,36 +155,7 @@ internal class NovaNbaController(private val a: NovaHomeActivity,
         }
     }
     fun logo(url: String?,size: Int,apply: (Bitmap)->Unit) {
-        if(url==null || !allowedLogo(url) || !active || a.demo) return
-        val target=if(size<=128) 128 else 256
-        val key="$url/$target"
-        bitmaps.get(key)?.let { apply(it); return }
-        imageWaiters[key]?.let { it+=apply; return }
-        imageWaiters[key]=mutableListOf(apply)
-        val signal=CancellationSignal(); imageSignals+=signal
-        val network=consent && connected() && System.currentTimeMillis()>=retryUntil
-        fun decode(bytes: ByteArray): Bitmap? {
-            val opt=BitmapFactory.Options().apply { inJustDecodeBounds=true }
-            BitmapFactory.decodeByteArray(bytes,0,bytes.size,opt)
-            if(opt.outWidth !in 1..4096 || opt.outHeight !in 1..4096) return null
-            opt.inJustDecodeBounds=false
-            while(maxOf(opt.outWidth,opt.outHeight)/opt.inSampleSize.coerceAtLeast(1)>target*2)
-                opt.inSampleSize=opt.inSampleSize.coerceAtLeast(1)*2
-            return BitmapFactory.decodeByteArray(bytes,0,bytes.size,opt)
-        }
-        try { images.execute {
-            val old=source.read(url)
-            val data=if(network && (old==null || System.currentTimeMillis()-old.saved>30L*86400000))
-                runCatching { source.fetch(url,old,signal) { require(decode(it)!=null) } }.getOrNull() ?: old else old
-            val bitmap=if(!signal.isCanceled) data?.let { decode(it.bytes) } else null
-            main.post {
-                imageSignals.remove(signal)
-                if(!signal.isCanceled) {
-                    val listeners=imageWaiters.remove(key)
-                    if(bitmap!=null) { bitmaps.put(key,bitmap); listeners?.forEach { it(bitmap) } }
-                }
-            }
-        } } catch(_: java.util.concurrent.RejectedExecutionException) { imageSignals.remove(signal); imageWaiters.remove(key) }
+        if(url!=null && active && !a.demo) logos.load(url,size,apply)
     }
     fun importMapping(uri: Uri) {
         worker.execute {

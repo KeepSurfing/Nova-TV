@@ -79,6 +79,48 @@ internal object NovaDemo {
         val current=WeatherNow(now,degreesAt(now),degreesAt(now)-2,2,daylight(now),18.0,78,0.0)
         return Forecast(zone,current,hours,days)
     }
+    /** Fictional results of one night: finals, an overtime, a game still running and a postponed one. */
+    fun night(session: LocalDate): List<NbaGame> {
+        fun team(id: String,name: String,abbr: String,color: String)=NbaTeam(id,name,abbr,color=color)
+        val bos=team("2","Boston Celtics","BOS","277a63");val lal=team("13","Los Angeles Lakers","LAL","654888")
+        val ny=team("18","New York Knicks","NYK","c17a3c");val den=team("7","Denver Nuggets","DEN","426482")
+        val okc=team("25","Oklahoma City Thunder","OKC","2e7fc1");val mia=team("14","Miami Heat","MIA","98203a")
+        val por=team("22","Portland Trail Blazers","POR","b02a30");val chi=team("4","Chicago Bulls","CHI","ce1141")
+        fun at(minutes: Long)=session.atTime(19,0).atZone(easternZone).toInstant().plusSeconds(minutes*60)
+        fun game(i: Int,away: NbaTeam,home: NbaTeam,state: GameState,a: Int?,h: Int?,period: Int?=null,clock: String?=null) =
+            NbaGame("night-$i",at(i*30L),away,home,state,a,h,period,clock,"Demo Arena")
+        return listOf(game(0,bos,lal,GameState.FINAL,118,112,4),game(1,okc,den,GameState.FINAL,124,116,5),
+            game(2,ny,mia,GameState.FINAL,105,101,4),game(3,por,chi,GameState.FINAL,99,121,4),
+            game(4,lal,ny,GameState.LIVE,88,92,4,"03:41"),game(5,den,bos,GameState.FINAL,131,134,6),
+            game(6,mia,okc,GameState.POSTPONED,null,null),game(7,chi,por,GameState.FINAL,108,97,4))
+    }
+    /** Fictional players and figures, consistent from one reading to the next. */
+    internal fun box(g: NbaGame): BoxScore {
+        val names=listOf("A. Martin","B. Leroy","C. Dubois","D. Moreau","E. Laurent","F. Simon","G. Michel","H. Garcia","I. Roux","J. Fontaine","K. Mercier","L. Blanc","M. Perrin")
+        fun side(team: NbaTeam,score: Int?,offset: Int): TeamBox {
+            val players=names.mapIndexed { i,name->
+                val seed=(i*7+offset*5+g.id.length+(score ?: 0))%13
+                val played=i<11
+                val stats=if(!played) emptyMap() else buildMap {
+                    put(Stat.MIN,(if(i<5) 34-i else 22-i).toString());put(Stat.PTS,(if(i<5) 30-i*4+seed%5 else 12-i+seed%4).coerceAtLeast(0).toString())
+                    put(Stat.REB,(seed%9+1).toString());put(Stat.AST,((seed+i)%8).toString());put(Stat.STL,(seed%3).toString())
+                    if(i!=7) put(Stat.BLK,(seed%2).toString())
+                    put(Stat.FG,"${seed%7+3}-${seed%7+11}");put(Stat.THREE,"${seed%4}-${seed%4+4}");put(Stat.FT,"${seed%5}-${seed%5+1}")
+                    put(Stat.OREB,(seed%3).toString());put(Stat.DREB,(seed%6).toString());put(Stat.TO,(seed%4).toString());put(Stat.PF,(seed%5).toString())
+                    put(Stat.PM,(seed-6).let { if(it>0) "+$it" else it.toString() })
+                }
+                PlayerLine("$offset-$i",name,(i*3+offset+1).toString(),i<5,played,stats)
+            }
+            val periods=maxOf(g.period ?: 4,4)
+            val total=score ?: 0
+            val lines=(0 until periods).map { i->if(i<periods-1) total/periods+(if(i%2==0) 2 else -2) else 0 }
+            val closed=lines.dropLast(1)+(total-lines.sum())
+            return TeamBox(team,score,closed,players,mapOf("fieldGoalPct" to "${44+offset*3}","threePointFieldGoalPct" to "${33+offset*4}",
+                "freeThrowPct" to "${81-offset*2}","totalRebounds" to "${42+offset*5}",Stat.AST to "${27-offset*3}",Stat.STL to "${7+offset}",
+                Stat.BLK to "${4+offset}","totalTurnovers" to "${13-offset}"))
+        }
+        return BoxScore(g.id,g.state,g.period,g.clock,side(g.away,g.awayScore,0),side(g.home,g.homeScore,1))
+    }
     fun broadcasts(g: NbaGame): List<Broadcast> {
         val canal=Broadcast(NbaService.BEIN,"beIN SPORTS 1","demo")
         val prime=Broadcast(NbaService.PRIME,null,"demo")

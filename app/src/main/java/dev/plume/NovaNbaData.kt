@@ -55,6 +55,19 @@ internal fun allowedLogo(url: String): Boolean = runCatching {
     val uri=URI(url)
     uri.scheme=="https" && uri.host=="a.espncdn.com" && uri.userInfo==null && uri.port == -1 && uri.path.startsWith("/i/teamlogos/")
 }.getOrDefault(false)
+internal fun nbaState(type: JSONObject?): GameState {
+    val name=type?.field("name").orEmpty().uppercase(Locale.ROOT)
+    return when {
+        "POSTPON" in name -> GameState.POSTPONED
+        "CANCEL" in name -> GameState.CANCELLED
+        "SUSPEND" in name -> GameState.SUSPENDED
+        "DELAY" in name -> GameState.DELAYED
+        type?.field("state")=="in" -> GameState.LIVE
+        type?.field("state")=="post" -> GameState.FINAL
+        type?.field("state")=="pre" -> GameState.UPCOMING
+        else -> GameState.UNKNOWN
+    }
+}
 internal fun parseNba(json: String): List<NbaGame> {
     val events=JSONObject(json).getJSONArray("events")
     val games=mutableListOf<NbaGame>()
@@ -72,18 +85,7 @@ internal fun parseNba(json: String): List<NbaGame> {
         val away=side("away") ?: continue
         val home=side("home") ?: continue
         val s=c.optJSONObject("status") ?: e.optJSONObject("status")
-        val type=s?.optJSONObject("type")
-        val name=type?.field("name").orEmpty().uppercase(Locale.ROOT)
-        val state=when {
-            "POSTPON" in name -> GameState.POSTPONED
-            "CANCEL" in name -> GameState.CANCELLED
-            "SUSPEND" in name -> GameState.SUSPENDED
-            "DELAY" in name -> GameState.DELAYED
-            type?.field("state")=="in" -> GameState.LIVE
-            type?.field("state")=="post" -> GameState.FINAL
-            type?.field("state")=="pre" -> GameState.UPCOMING
-            else -> GameState.UNKNOWN
-        }
+        val state=nbaState(s?.optJSONObject("type"))
         val start=sportsTime(e.field("date").orEmpty()).takeIf { it>0 } ?: continue
         games+=NbaGame(e.field("id") ?: continue,Instant.ofEpochMilli(start),away.first,home.first,state,away.second,home.second,
             s?.field("period")?.toIntOrNull(),s?.field("displayClock")?.takeIf { it.matches(Regex("[0-9:.]{1,10}")) },c.optJSONObject("venue")?.field("fullName"),globalPrimeListing(e,c))

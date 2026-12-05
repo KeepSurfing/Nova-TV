@@ -40,33 +40,61 @@ internal class NovaTodayPage(private val a:NovaHomeActivity):NovaSectionPage {
     private var built:Any?=null
     private var weatherRows=listOf<List<View>>()
     private var strip:HorizontalScrollView?=null
+    private val eyebrow=u.label("",20,amber,"sans-serif-medium").apply {letterSpacing=.19f}
+    private val night=NovaNightSection(a,this)
     private fun t(fr:String,en:String)=a.words(fr,en)
 
     fun show() {
         u.setBackgroundColor(NovaDesign.obsidian)
         u.place(u,View(a).apply {background=u.fade(0xff233248.toInt(),0xff121b29.toInt(),NovaDesign.obsidian)},0,0,1920,620)
         tabs=novaHeader(a)
-        u.place(u,u.label(t("NOVA  /  AUJOURD’HUI","NOVA  /  TODAY"),20,amber,"sans-serif-medium").apply {letterSpacing=.19f},76,132,700,30)
+        eyebrow.text=t("NOVA  /  AUJOURD’HUI","NOVA  /  TODAY")
+        u.place(u,eyebrow,76,132,700,30)
         u.place(u,date,76,166,900,52)
         u.place(u,source,860,174,984,38)
         u.place(u,area,0,todayWeatherTop,1920,590)
+        u.place(u,night.overview,0,826,1920,244)
+        u.place(u,night.detail,0,128,1920,952)
+        u.onTabFocus={night.close(false,focus=false)}
         update()
         link()
         u.focus(a.focusKey,entry())
     }
     override fun enter(tabs:List<View>) {
         this.tabs=tabs
+        night.enter()
         update()
         if(a.focusKey?.startsWith("nav:")!=false) strip?.scrollTo(0,0)
         link()
         u.focus(a.focusKey,entry())
     }
 
-    private fun entry():View=weatherRows.firstOrNull()?.firstOrNull() ?: tabs.first {it.tag=="nav:today"}
-    private fun link() {
-        u.linkRows(listOf(tabs)+weatherRows)
-        // Down from any tab enters the first control of the dashboard.
-        weatherRows.firstOrNull()?.firstOrNull()?.let {first->tabs.forEach {it.nextFocusDownId=first.id}}
+    override fun leave() {night.leave();dim(false)}
+    override fun release() {night.leave()}
+    internal fun entry():View=weatherRows.firstOrNull()?.firstOrNull() ?: night.overviewRow.firstOrNull() ?: tabs.first {it.tag=="nav:today"}
+    internal fun link() {
+        val dashboard=weatherRows+listOf(night.overviewRow).filter {it.isNotEmpty()}
+        u.linkRows(listOf(tabs)+dashboard)
+        // Down from any tab enters the first control of the dashboard, or the open game.
+        val first=if(night.open) night.focusTarget() else dashboard.firstOrNull()?.firstOrNull()
+        first?.let {view->tabs.forEach {it.nextFocusDownId=view.id}}
+    }
+    fun weatherChanged() {updateWeather();if(!night.open) link()}
+    fun nightChanged() {night.update();if(!night.open) link()}
+    fun boxChanged()=night.boxChanged()
+    fun boxAllowed()=night.boxAllowed()
+    /** Back closes an open game first. */
+    fun back():Boolean {
+        if(!night.open) return false
+        night.close(true);return true
+    }
+    /** The split view takes the place of the dashboard, which keeps its state underneath. */
+    internal fun dim(hidden:Boolean) {
+        for(view in listOf(eyebrow,date,source,area,night.overview)) view.visibility=if(hidden) View.INVISIBLE else View.VISIBLE
+    }
+    internal fun focusAboveResults() {
+        link()
+        (weatherRows.lastOrNull()?.firstOrNull() ?: tabs.first {it.tag=="nav:today"}).requestFocus()
     }
 
     private fun clock(time:Instant,f:Forecast?)=DateTimeFormatter.ofPattern("HH:mm",locale).withZone(f?.zone ?: weather.place.zoneId).format(time)
@@ -89,6 +117,10 @@ internal class NovaTodayPage(private val a:NovaHomeActivity):NovaSectionPage {
 
     /** Rebuilds the weather only when something shown changed; the focus and the scroll position stay. */
     fun update() {
+        updateWeather()
+        night.update()
+    }
+    private fun updateWeather() {
         val now=Instant.ofEpochMilli(weather.now())
         val place=weather.place
         val state=weather.state
