@@ -256,10 +256,11 @@ internal class NovaPanels(private val a: NovaHomeActivity):NovaSectionPage {
         val behavior=a.words("Comportement du fond dynamique","Dynamic background behavior")
         val intensity=a.words("Assombrissement","Dimming")
         fun appearanceChoice(key:String,label:String,values:List<Pair<String,String>>) {
-            val current=prefs.getString(key,values.first().first)
+            // A stored choice that no longer exists counts as the first one.
+            val current=prefs.getString(key,null)?.takeIf { stored->values.any { it.first==stored } } ?: values.first().first
             a.menu(label,"",values.map { (id,text)->(text+if(id==current) "  ✓" else "") to {
                 prefs.edit().putString(key,id).apply();a.go("home")
-                a.ui.findViewWithTag<View>("hero")?.requestFocus()
+                a.ui.findViewWithTag<View>("card:"+a.selected?.stableKey)?.requestFocus()
             } })
         }
         row("appearance",appearance) { a.menu(appearance,"",listOf(
@@ -267,7 +268,6 @@ internal class NovaPanels(private val a: NovaHomeActivity):NovaSectionPage {
             a.words("Fonds d’écran","Wallpapers") to {a.go("settings:walls")},
             behavior to { appearanceChoice("cinema_behavior",behavior,listOf(
                 "focus" to a.words("Pendant la sélection d’un contenu","While selecting content"),
-                "last" to a.words("Conserver le dernier contenu sélectionné","Keep the last selection"),
                 "wall" to a.words("Toujours utiliser mon fond d’écran","Always use wallpaper"))) },
             intensity to { appearanceChoice("cinema_dim",intensity,listOf("balanced" to a.words("Équilibré","Balanced"),
                 "light" to a.words("Léger","Light"),"strong" to a.words("Prononcé","Strong"))) })) }

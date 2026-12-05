@@ -1,5 +1,19 @@
 # Validation and screenshots
 
+## Accueil : navigation, carrousel et message de bienvenue (0.8.8)
+
+Premier lot de la 0.9.0.
+
+**Défauts reproduits sur l’hôte avec la 0.8.7** (`NovaHomeFocusTest`, avant correction) : Bas depuis l’onglet Accueil menait au bouton « Reprendre », ou au dernier élément utilisé ; Haut depuis le deuxième favori menait à la deuxième carte ; après un aller-retour de sept cartes sans animation, la rangée restait décalée de 20 pixels et la première carte était entamée.
+
+**Cause du décalage.** `HorizontalScrollView` faisait défiler la rangée de son côté, aux flèches et au focus, vers la position non mise à l’échelle des cartes ; la marge de 20 unités correspond au décalage relevé. Son défilement animé continuait après le placement fait par NOVA. Qui l’emportait dépendait du moment, ce qui concorde avec un défaut seulement occasionnel sur la TV. La rangée ne traite plus les flèches, ne calcule plus de défilement et NOVA anime seul sa position, une animation remplaçant la précédente.
+
+**Changements.** Bas depuis l’onglet et Haut depuis tout favori ou « Toutes les apps » mènent à la première carte, rangée revenue à son début ; sans reprise, ils lient l’onglet et les favoris. Hors d’une carte, le héros affiche le message de bienvenue selon l’heure de Paris et le fond neutre. Les boutons « Reprendre » et « Plus d’informations », devenus inatteignables, sont remplacés par une ligne d’indication ; l’activation des illustrations passe par l’appui long ou les réglages. Le bouton « Diagnostic » d’un accueil vide disparaît, les diagnostics restant dans les réglages. Le choix « Conserver le dernier contenu sélectionné » est retiré. L’ouverture de l’accueil place le focus sur l’onglet ; le retour d’une application rend la carte quittée.
+
+**Hôte.** 136 tests dans 26 suites, sans échec au dernier passage, dont 12 dans `NovaHomeFocusTest` (parcours à trois et six cartes visibles, appuis rapides et lents, avec et sans animation, rangée vide, heures et changements d’heure). `NovaPagesTest.leavingTheScreenReleasesHiddenPages` a échoué une fois sur un passage complet intermédiaire, puis a réussi dans trois passages isolés et les passages complets suivants ; la cause n’est pas établie. Lint : 0 erreur, 28 avertissements, 6 filtrés. Rendus inspectés : bienvenue du matin, de l’après-midi et du soir, accueil vide et accès limité, carte ciblée, retour dans le carrousel, trois et six cartes. Release non signée : 814 969 octets, SHA-256 `2003c1ed4bc3ef083ad3dc42f957f5e914ba7026d7d168bf86a802be2bc14e99`.
+
+**Non vérifié.** L’APK d’instrumentation compile, sans AVD. Les tailles 720p, 1440p et 2160p n’ont pas de rendu propre à ces parcours. La 0.8.8 n’est pas installée sur le TCL : navigation, carte, message et retour d’une application de streaming restent à vérifier sur la TV.
+
 ## Avertissement d’assistance coupée (0.8.7)
 
 **Ajout.** Quand l’assistance Accueil est choisie dans NOVA mais que le service n’est pas lié deux secondes après l’affichage d’un onglet principal, un message demande de la désactiver puis de la réactiver dans Accessibilité, et propose d’ouvrir cet écran. Il s’affiche une fois par processus de NOVA, ne remplace pas un dialogue déjà ouvert et n’écrit aucun réglage Android.

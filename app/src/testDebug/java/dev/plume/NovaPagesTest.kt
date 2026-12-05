@@ -49,7 +49,7 @@ class NovaPagesTest {
         return (0 until host.childCount).map {host.getChildAt(it)}.filterIsInstance<NovaStage>()
     }
 
-    @Test fun homeKeepsItsPageAndTheLastFocusedItem()=withHome {
+    @Test fun homeKeepsItsPageAndEntersTheRowAtItsFirstCard()=withHome {
         val card="card:"+a.homeItems()[2].stableKey
         view(card).requestFocus();settle()
         val home=a.ui
@@ -62,7 +62,7 @@ class NovaPagesTest {
         assertEquals("nav:home",a.ui.findFocus()?.tag)
         assertEquals("the header is back",0f,a.ui.chrome.translationY)
         key(KeyEvent.KEYCODE_DPAD_DOWN)
-        assertEquals(card,a.ui.findFocus()?.tag)
+        assertEquals("card:"+a.homeItems().first().stableKey,a.ui.findFocus()?.tag)
         assertTrue("cinema mode returns with the card",a.ui.chrome.translationY<0f)
     }
 
@@ -112,8 +112,8 @@ class NovaPagesTest {
         assertEquals("pictures lost in cinema mode",emptyList<String>(),loaded())
     }
 
-    /** The row widens for the cinema mode: the card entered from the menu must not stay cut by the old width. */
-    @Test fun aCardNearTheEndOfTheRowIsWhollyVisibleOnReturnFromTheMenu()=withHome {
+    /** The row widens for the cinema mode: a card that gets its focus back must not stay cut by the old width. */
+    @Test fun aCardNearTheEndOfTheRowIsWhollyVisibleOnReturnFromAnotherScreen()=withHome {
         val examples=a.feed.items
         a.feed=NovaFeed((0 until 8).map {examples[it%examples.size].copy(contentId="row-$it",rowId=it.toString())})
         a.draw(false);settle()
@@ -123,10 +123,12 @@ class NovaPagesTest {
         card.requestFocus();settle()
         val width=a.window.decorView.width
         assertTrue("whole when first entered: "+right()+" of "+width,right()<=width)
-        key(KeyEvent.KEYCODE_DPAD_UP);assertTrue(onMenu())
-        key(KeyEvent.KEYCODE_DPAD_DOWN)
-        assertSame(card,a.ui.findFocus())
-        assertTrue("whole on return: "+right()+" of "+width,right()<=width-a.ui.px(NovaDesign.edge)/2)
+        a.go("diag:watch");settle();a.go("home");settle()
+        assertEquals(card.tag,a.ui.findFocus()?.tag)
+        val restored=view(card.tag as String)
+        val at=IntArray(2);restored.getLocationOnScreen(at)
+        val end=at[0]+restored.width*restored.scaleX*(restored.parent as View).scaleX
+        assertTrue("whole on return: "+end+" of "+width,end<=width-a.ui.px(NovaDesign.edge)/2)
     }
 
     @Test fun aChangedSettingRebuildsTheHiddenPage()=withHome {

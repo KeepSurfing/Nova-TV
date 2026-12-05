@@ -90,7 +90,8 @@ class NovaViewTest {
             val stage=activity.ui
             assertEquals(width,stage.width)
             assertEquals(height,stage.height)
-            assertEquals("Resume",stage.findViewWithTag<android.widget.TextView>("hero").text)
+            assertTrue(stage.findViewWithTag<View>("card:"+activity.selected!!.stableKey).requestFocus());shadowOf(Looper.getMainLooper()).idle()
+            assertTrue(stage.findViewWithTag<android.widget.TextView>("hero-action").text.startsWith("Resume"))
             assertEquals(3,activity.feed.items.size)
             val all=stage.findViewWithTag<View>("all")
             assertTrue(all.right<=width-stage.px(NovaDesign.edge) && all.bottom<height)
@@ -106,7 +107,7 @@ class NovaViewTest {
             bitmap.recycle()
             if(width==3840){
                 activity.prefs.edit().putInt("cinema_effect",100).apply();activity.draw()
-                activity.ui.findViewWithTag<View>("hero").requestFocus();shadowOf(Looper.getMainLooper()).idle()
+                activity.ui.findViewWithTag<View>("card:"+activity.selected!!.stableKey).requestFocus();shadowOf(Looper.getMainLooper()).idle()
                 val native=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
                 activity.ui.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY))
                 activity.ui.layout(0,0,width,height);activity.ui.draw(Canvas(native))
@@ -173,17 +174,17 @@ class NovaViewTest {
         try {
             layout(a.window.decorView,1920,1080)
             settle { a.loaded && a.ui.width>0 && a.feed.items.size==3 }
-            waitHero()
-            a.ui.findViewWithTag<View>("hero").requestFocus(); snap("home")
+            snap("home-welcome")
+            a.ui.findViewWithTag<View>("card:"+a.selected!!.stableKey).requestFocus();waitHero(); snap("home")
             a.rawBackdrop=true;a.draw()
             assertEquals(a.selected?.stableKey,a.ui.body.getChildAt(0).tag)
-            a.ui.findViewWithTag<View>("hero").requestFocus();waitHero();snap("v4-raw-home")
+            a.ui.findViewWithTag<View>("card:"+a.selected!!.stableKey).requestFocus();waitHero();snap("v4-raw-home")
             write(a.ui.body.getChildAt(0),"v4-raw-layer")
             write(a.ui.findViewWithTag<View>("art:"+a.selected!!.stableKey),"v4-card-art")
             a.rawBackdrop=false
             for(preset in listOf("light","balanced","strong")) {
                 a.prefs.edit().putString("cinema_dim",preset).apply();a.draw()
-                a.ui.findViewWithTag<View>("hero").requestFocus();waitHero();snap("v4-"+preset)
+                a.ui.findViewWithTag<View>("card:"+a.selected!!.stableKey).requestFocus();waitHero();snap("v4-"+preset)
                 if(preset=="balanced") {
                     val result=Bitmap.createBitmap(a.ui.width,a.ui.height,Bitmap.Config.ARGB_8888)
                     val c=Canvas(result)
@@ -194,7 +195,7 @@ class NovaViewTest {
             a.prefs.edit().remove("cinema_dim").apply();a.draw()
             for(level in listOf(0,55,100)){
                 a.prefs.edit().putInt("cinema_effect",level).apply();a.draw()
-                a.ui.findViewWithTag<View>("hero").requestFocus();waitHero();snap("v60-effect-"+level)
+                a.ui.findViewWithTag<View>("card:"+a.selected!!.stableKey).requestFocus();waitHero();snap("v60-effect-"+level)
             }
             a.ui.findViewWithTag<View>("card:"+a.feed.items[1].stableKey).requestFocus();waitHero();snap("v60-dark")
             for(page in listOf("settings:cinema","settings:history","settings:homebutton","settings:youtube","diag:hardware","diag:display")){
@@ -229,13 +230,9 @@ class NovaViewTest {
             assertNull(a.ui.body.getChildAt(0).tag)
             a.ui.findViewWithTag<View>("nav:home").requestFocus();snap("v4-nav-neutral")
             a.ui.findViewWithTag<View>("card:"+a.selected!!.stableKey).requestFocus();waitHero()
-            a.ui.findViewWithTag<View>("details").requestFocus();waitHero()
-            for(mode in listOf("last","wall")) {
-                a.prefs.edit().putString("cinema_behavior",mode).apply();a.draw()
-                a.ui.findViewWithTag<View>("card:"+a.selected!!.stableKey).requestFocus()
-                if(mode=="last") waitHero() else assertNull(a.ui.body.getChildAt(0).tag)
-                a.ui.findViewWithTag<View>("all").requestFocus()
-                if(mode=="last") waitHero() else assertNull(a.ui.body.getChildAt(0).tag)
+            a.prefs.edit().putString("cinema_behavior","wall").apply();a.draw()
+            for(tag in listOf("card:"+a.selected!!.stableKey,"all")) {
+                assertTrue(a.ui.findViewWithTag<View>(tag).requestFocus());assertNull(a.ui.body.getChildAt(0).tag)
             }
             a.prefs.edit().remove("cinema_behavior").apply()
             a.go("apps"); snap("apps")
@@ -294,11 +291,11 @@ class NovaViewTest {
             a.ui.findViewWithTag<View>("card:"+next.stableKey).requestFocus(); waitHero(); snap("next-episode")
             for (mode in listOf("empty","denied","missing","offline","long","slow","invalid")) {
                 a.toggleDemo(mode); settle { a.loaded }
-                if (mode!="missing" && a.selected!=null) { a.ui.findViewWithTag<View>("hero").requestFocus(); waitHero() }
+                if (mode!="missing" && a.homeItems().isNotEmpty()) { a.ui.findViewWithTag<View>("card:"+a.selected!!.stableKey).requestFocus(); waitHero() }
                 snap(mode)
             }
             a.prefs.edit().putBoolean("glass",true).commit()
-            a.toggleDemo("cinema"); settle { a.loaded }; a.ui.findViewWithTag<View>("hero").requestFocus(); waitHero(); snap("glass")
+            a.toggleDemo("cinema"); settle { a.loaded }; a.ui.findViewWithTag<View>("card:"+a.selected!!.stableKey).requestFocus(); waitHero(); snap("glass")
             val originals=a.feed.items
             val old=NovaProgram(preferredPackages[1],"local-fixture","Les Profondeurs",NovaProgram.Source.WATCH_NEXT,
                 season="1",episode="3",observedAt=1700000000000)
@@ -329,7 +326,7 @@ class NovaViewTest {
                 val rail=generateSequence(beyond.parent) {it.parent}.filterIsInstance<android.widget.HorizontalScrollView>().first()
                 assertTrue("The selected card must enter the viewport",rail.scrollX>0)
                 val favorite=beyond.focusSearch(View.FOCUS_DOWN); assertTrue(favorite.requestFocus())
-                assertEquals(beyond,favorite.focusSearch(View.FOCUS_UP))
+                assertEquals("Up from a favorite enters the row at its first card","card:"+many.first().stableKey,favorite.focusSearch(View.FOCUS_UP).tag)
                 assertTrue(beyond.requestFocus())
                 assertEquals(many[n].stableKey,a.selected?.stableKey)
             }
@@ -361,7 +358,7 @@ class NovaViewTest {
                 "watch:"+prime.pkg to 1,"eligible:"+prime.pkg to 1,"retained:"+prime.pkg to 1,"type:0" to 3))
             a.selected=prime
             a.prefs.edit().remove("visible_cards").remove("clock_size").apply()
-            a.focusKey=null; a.draw(false); a.ui.findViewWithTag<View>("hero").requestFocus(); waitHero()
+            a.focusKey=null; a.draw(false); a.ui.findViewWithTag<View>("card:"+a.selected!!.stableKey).requestFocus(); waitHero()
             settle { a.ui.findViewWithTag<ImageView>("art:"+prime.stableKey)?.drawable is BitmapDrawable }
             snap("publisher-fixture")
             val publisherFeed=a.feed
@@ -371,11 +368,11 @@ class NovaViewTest {
             crop.recycle();art.recycle()
             val tall=prime.copy(contentId="portrait",thumbnail=null,poster="content://android.media.tv/nova-portrait")
             shadowOf(a.contentResolver).registerInputStreamSupplier(android.net.Uri.parse(tall.poster)) { portrait.inputStream() }
-            a.feed=NovaFeed(listOf(tall));a.selected=tall;a.draw(false);a.ui.findViewWithTag<View>("hero").requestFocus()
+            a.feed=NovaFeed(listOf(tall));a.selected=tall;a.draw(false);a.ui.findViewWithTag<View>("card:"+a.selected!!.stableKey).requestFocus()
             waitHero();snap("v4-portrait-home")
-            a.prefs.edit().putInt("cinema_effect",100).apply();a.draw();a.ui.findViewWithTag<View>("hero").requestFocus();waitHero();snap("v60-portrait")
+            a.prefs.edit().putInt("cinema_effect",100).apply();a.draw();a.ui.findViewWithTag<View>("card:"+a.selected!!.stableKey).requestFocus();waitHero();snap("v60-portrait")
             a.prefs.edit().remove("cinema_effect").apply()
-            a.feed=publisherFeed;a.selected=prime;a.draw(false);a.ui.findViewWithTag<View>("hero").requestFocus();waitHero()
+            a.feed=publisherFeed;a.selected=prime;a.draw(false);a.ui.findViewWithTag<View>("card:"+a.selected!!.stableKey).requestFocus();waitHero()
             a.resume(prime.copy(resume="https://www.primevideo.com/detail/fixture"))
             a.go("diag:play");layout(a.ui,1920,1080);write(a.ui,"v4-diag-play")
 

@@ -11,7 +11,6 @@
     <string name="n_continue">Continuer à regarder</string>
     <string name="n_episode">S%1$s · E%2$s</string>
     <string name="n_minutes">%1$d min restantes</string>
-    <string name="n_empty_title">Votre cinéma</string>
     <string name="n_empty">Les films et séries en cours apparaîtront ici.</string>
     <string name="n_loading">Lecture des sources locales…</string>
     <string name="n_denied">L’accès à l’historique TV est limité. Consultez les réglages.</string>

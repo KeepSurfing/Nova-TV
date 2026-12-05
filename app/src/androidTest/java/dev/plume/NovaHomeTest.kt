@@ -137,7 +137,7 @@ class NovaHomeTest : Instrumentation() {
                 File(dir,"$name.png").outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }; bitmap.recycle()
             }
             await { home.loaded && home.feed.items.size==3 && home.ui.width>0 }
-            runOnMainSync { home.ui.findViewWithTag<View>("hero").requestFocus() }
+            runOnMainSync { home.ui.findViewWithTag<View>("card:"+home.selected!!.stableKey).requestFocus() }
             snap("home")
             sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
             for(n in 0..2) {

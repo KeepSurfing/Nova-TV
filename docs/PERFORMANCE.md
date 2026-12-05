@@ -9,6 +9,7 @@ Campagnes du 4 décembre sur le même TCL : release non débogable livrée (SHA-
 - `verify` (`20261204-215907-0.8.4-release-sans-arret-v2`) : le processus est conservé et chaque cycle repart d’un aller-retour vers Netflix. Le démarrage à froid n’est pas mesuré, et la comparaison avec la 0.8.3, mesurée sur un processus neuf, est moins stricte.
 - `speed-profile` (`20261204-220518-0.8.4-release-sans-arret-speed-profile`) : NOVA est mis en arrière-plan puis fermé par `am kill` avant chaque cycle, qui commence donc à froid.
 - Bas depuis le menu revient désormais au dernier élément utilisé. Avant les scénarios Reprises et Favoris, la mesure rétablit le chemin de la 0.8.3 par le bouton Reprendre. Une première campagne `verify` sans cette mise en place (`20261204-215237-0.8.4-release-sans-arret`) suivait d’autres chemins ; elle est écartée du tableau.
+- Depuis la 0.8.8, Bas depuis le menu Accueil mène à la première reprise et le bouton Reprendre n’existe plus : les scénarios Reprises et Favoris doivent être adaptés avant la prochaine campagne.
 - Un scénario s’ajoute : un second passage sur les onglets, aussitôt après le premier.
 
 | Mesure | 0.8.3 verify | 0.8.4 verify | 0.8.3 speed-profile | 0.8.4 speed-profile |

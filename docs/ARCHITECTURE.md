@@ -1,5 +1,9 @@
 # Architecture
 
+## Accueil depuis la 0.8.8
+
+NovaHomePage lie explicitement les rangées : Bas depuis le menu et Haut depuis le dock mènent à la première reprise, Haut depuis une reprise rend l’onglet Accueil. La rangée horizontale ne défile que par NOVA, avec une seule animation à la fois. Le héros n’a que deux états, déduits du focus : le titre de la carte ciblée, sinon le message de bienvenue de NovaWelcome. Une seule tâche différée, posée tant que le message est affiché, change la salutation ; la page la retire en partant et la reprise de l’activité la recalcule.
+
 ## Entrées actives en 0.8.0
 
 NovaHomeActivity pilote l’onglet courant et son focus. Gauche/Droite sélectionnent et affichent la page, Bas entre dans le contenu et Haut revient au menu. NovaStage déplace le contenu et son fond sous l’en-tête fixe. NovaHomePage conserve l’identité de la reprise, ajuste le défilement à la taille de toute la rangée et rend les contrôles masqués inaccessibles au focus. NovaGlow utilise un cache mémoire de 96 teintes, borné à la durée du processus. NovaLivePage conserve la page sous le pavé et actualise l’aperçu à chaque chiffre.

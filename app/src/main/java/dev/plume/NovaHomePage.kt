@@ -1,8 +1,18 @@
 package dev.plume
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
+import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.widget.*
+import java.time.Instant
 import java.util.Locale
 
 internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
@@ -25,11 +35,12 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     private var returning=false
     private fun focusBackground(tag:String?) {
         val motion=u.motion && !returning
-        val media=tag?.startsWith("card:")==true || tag in listOf("hero","details") && a.selected!=null
-        contextFocus=when { media -> if(tag?.startsWith("card:")==true) "card" else "action"; tag?.startsWith("dock:")==true || tag=="all"->"dock";tag?.startsWith("nav:")==true->"navigation";else->"other" }
+        val media=tag?.startsWith("card:")==true
+        contextFocus=when { media -> "card"; tag?.startsWith("dock:")==true || tag=="all"->"dock";tag?.startsWith("nav:")==true->"navigation";else->"other" }
         val p=a.selected
+        showHero(media)
         if(media && p!=null) a.lastBackdropKey=p.stableKey
-        val show=p!=null && behavior!="wall" && (media || behavior=="last" && a.lastBackdropKey==p.stableKey)
+        val show=p!=null && behavior!="wall" && media
         val key=if(show) p?.stableKey else null
         if(requested==key) { snapshot();return }
         requested=key;val generation=++heroVersion;heroRequest?.cancel();heroRequest=null
@@ -65,11 +76,21 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     private val eyebrow = u.label("",23,NovaDesign.accent,"sans-serif-medium")
     private val metadata = u.label("",27)
     private val summary = u.label("",25,NovaDesign.muted,lines=2)
-    private val actions = mutableListOf<View>()
+    /** What OK does on the focused card. Not focusable: the card is the control. */
+    private val action = u.label("",24,NovaDesign.pearl,"sans-serif-medium")
+    private val heroText get()=listOf(eyebrow,title,metadata,summary,action)
+    /** Null until the first focus decides between the welcome message and a title. */
+    private var heroMedia:Boolean?=null
+    private var fades=emptyList<ObjectAnimator>()
+    // Posted on the main handler, not on a view: a view removed from the window could no longer take it back,
+    // and the waiting task would keep a dropped page in memory for hours.
+    private val timer=Handler(Looper.getMainLooper())
+    private val greetingTick=Runnable { if(heroMedia==false) fillWelcome() }
+    private var dropped=false
+    private var glide:ValueAnimator?=null
+    private var rowTicket=0
     private val cards = mutableListOf<View>()
     private val dock = mutableListOf<View>()
-    private lateinit var play: TextView
-    private lateinit var more: TextView
     private var heroVersion = 0
     private var resolving=false
     private var firstBackdrop=true
@@ -78,7 +99,6 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     private val thumbs=mutableMapOf<Int,ArtRequest>()
     private var items=a.homeItems()
     private lateinit var nav:List<View>
-    private var consent:View?=null
     private val artworkAllowed=a.online
     private class CardViews(val box:FrameLayout,val image:ImageView,val provider:TextView,val title:TextView,
                             val meta:TextView,val badge:TextView,val track:View,val progress:View)
@@ -124,7 +144,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
             v.animate().cancel()
             if(animate) v.animate().translationY(y).setInterpolator(NovaDesign.ease).setDuration(180).start() else v.translationY=y
         }
-        for(v in listOf(eyebrow,title,metadata,summary)+actions) shiftY(v,-62)
+        for(v in heroText) shiftY(v,-62)
         shiftY(rowLabel,-64);shiftY(rail,-64)
         val shift=if(on)u.px((width*9/16*.18f).toInt()-64).toFloat() else 0f
         for(v in dockLabels+dock) {
@@ -146,17 +166,18 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         a.carouselFirst=first
         val last=((items.size*(width+gap)-gap)*scale-usable).toInt().coerceAtLeast(0)
         val x=u.px(if(first>0 && first==items.size-slots) last else minOf((first*(width+gap)*scale).toInt(),last))
+        val ticket=++rowTicket
         fun place() {
             val leftEdge=u.px((index*(width+gap)*scale).toInt())
             val rightEdge=leftEdge+u.px((width*scale).toInt())
-            if(!u.motion || leftEdge<rail.scrollX || rightEdge>rail.scrollX+rail.width) rail.scrollTo(x,0)
-            else rail.smoothScrollTo(x,0)
+            // A card that is not whole on screen is brought there at once. Otherwise the row glides.
+            scrollRow(x,u.motion && !returning && leftEdge>=rail.scrollX && rightEdge<=rail.scrollX+rail.width)
         }
-        if(rail.width==0) rail.post { rail.scrollTo(x,0) } else {
+        if(rail.width==0) rail.post { if(ticket==rowTicket) scrollRow(x,false) } else {
             place()
             // The cinema mode widens the row at the next layout. A scroll asked before it is cut to the old width,
             // which left a card near the end of the row partly off screen: ask again once the row is wide.
-            if(span.isLayoutRequested) rail.post { place() }
+            if(span.isLayoutRequested) rail.post { if(ticket==rowTicket) place() }
         }
         val range=(first-1).coerceAtLeast(0)..(first+count).coerceAtMost(cards.lastIndex)
         if(!a.demo && behavior!="wall"){
@@ -176,14 +197,27 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
             thumbs[i]=a.art.program(p,false,a.online,u.px(width)) { if(it!=null && a.ui===u) img.setImageBitmap(it) }
         }
     }
+    private fun scrollRow(x:Int,smooth:Boolean) {
+        glide?.cancel();glide=null
+        if(!smooth || rail.scrollX==x) { rail.scrollTo(x,0);return }
+        glide=ValueAnimator.ofInt(rail.scrollX,x).apply {
+            duration=rowGlideMs;interpolator=NovaDesign.ease
+            addUpdateListener { rail.scrollTo(it.animatedValue as Int,0) }
+            start()
+        }
+    }
     private fun cancelRequests() {
         ++heroVersion; heroRequest?.cancel();heroRequest=null
         warm.values.forEach {it.cancel()};warm.clear(); thumbs.values.forEach { it.cancel() }; thumbs.clear()
         // A backdrop that had not arrived is asked for again on the next focus.
         if(backgroundState=="loading") { requested=null;hero.tag=null;backgroundState="neutral" }
     }
-    override fun leave() { snapshot();cancelRequests() }
-    override fun release() { cancelRequests();hero.release() }
+    override fun leave() { snapshot();cancelRequests();timer.removeCallbacks(greetingTick) }
+    override fun release() {
+        dropped=true;cancelRequests();timer.removeCallbacks(greetingTick);glide?.cancel();fades.forEach { it.cancel() };hero.release()
+    }
+    /** The greeting may be hours old when NOVA comes back. */
+    fun refreshWelcome() { if(heroMedia==false) fillWelcome() }
     /** NOVA is off screen: the cards outside the visible window give their picture back. */
     override fun trim() {
         for(i in cards.indices) if(i !in first until first+count && items[i].source!=NovaProgram.Source.SHORTCUT)
@@ -215,20 +249,23 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         }
         nav = novaHeader(a)
         eyebrow.letterSpacing=.16f
+        eyebrow.tag="hero-eyebrow";title.tag="hero-title";metadata.tag="hero-meta";summary.tag="hero-summary";action.tag="hero-action"
         u.place(u,eyebrow,left,137,1100,36)
         u.place(u,title,left,173,1220,104)
         u.place(u,metadata,left,284,1040,42)
         u.place(u,summary,left,334,900,64)
-        play = u.button(t(R.string.n_resume),"hero",true,R.drawable.ic_play) { a.selected?.let(a::resume) ?: a.go("apps") }
-        more = u.button(t(R.string.n_details),"details") { a.selected?.let(a::details) }
-        u.place(u,play,left,419,222,61); u.place(u,more,left+243,419,265,61)
-        actions += play
+        action.setCompoundDrawables(a.getDrawable(R.drawable.ic_play)!!.mutate().apply {setTint(NovaDesign.pearl);setBounds(0,0,u.px(25),u.px(25))},null,null,null)
+        action.compoundDrawablePadding=u.px(14)
+        u.place(u,action,left,419,1100,61)
         a.selected=items.firstOrNull {it.stableKey==a.selected?.stableKey} ?: items.firstOrNull()
         if (a.selected != null) {
-            actions += more
             rowLabel=u.label(t(R.string.n_continue),34,NovaDesign.pearl,"sans-serif-medium")
             u.place(u,rowLabel,left,512,1200,49)
             rail=object:HorizontalScrollView(a) {
+                // The framework scrolls toward the unscaled position of a card, which ignores the cinema scale,
+                // and its scroller kept running after NOVA had placed the row: the first card ended partly hidden.
+                override fun executeKeyEvent(event:KeyEvent)=false
+                override fun computeScrollDeltaToGetChildRectOnScreen(rect:Rect)=0
                 override fun dispatchDraw(canvas:android.graphics.Canvas) {
                     val save=canvas.save()
                     canvas.clipRect(scrollX,0,scrollX+this.width,height)
@@ -252,24 +289,6 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
                 cards+=card
             }
             loadWindow(items.indexOf(a.selected).coerceAtLeast(0))
-            if(!a.demo && !a.online) {
-                val opt=u.button(a.words("Activer les illustrations","Enable artwork"),"enable_art") { a.artConsent() }
-                u.place(u,opt,810,419,335,61); actions+=opt;consent=opt
-                updateConsent()
-            }
-            bind(a.selected!!)
-        } else {
-            more.visibility=View.VISIBLE; more.text=a.words("Diagnostic","Diagnostics")
-            more.setOnClickListener { a.go("diag:watch") }; actions+=more
-            eyebrow.text = if (a.demo) t(R.string.n_demo) else t(R.string.n_home)
-            title.text = t(R.string.n_empty_title)
-            metadata.text = if (!a.loaded) t(R.string.n_loading) else t(when(a.feed.status) {
-                ListingStatus.RESTRICTED -> R.string.n_denied
-                ListingStatus.UNAVAILABLE -> R.string.n_provider_unavailable
-                ListingStatus.PRIVATE -> R.string.n_private_home
-                else -> R.string.n_empty
-            })
-            play.text=t(R.string.n_apps); play.setCompoundDrawables(null,null,null,null)
         }
         val top = if (cards.isEmpty()) 552 else 560+width*9/16+12
         val favoritesTitle=u.label(t(R.string.n_favorites),28,NovaDesign.pearl,"sans-serif-medium")
@@ -287,7 +306,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         u.place(u,all,x,top+61,270,70); dock+=all
         val takesFocus={view:View->cinema(false);focusBackground(view.tag as? String)}
         u.onTabFocus=takesFocus
-        (actions+dock).forEach { v->
+        dock.forEach { v->
             val original=v.onFocusChangeListener
             v.setOnFocusChangeListener { view,on->original?.onFocusChange(view,on); if(on) takesFocus(view) }
         }
@@ -295,10 +314,10 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     }
     private fun focusPage() {
         linkRows()
-        // Down from any card remembers its column. Up from the corresponding dock tile returns to that card.
-        more.nextFocusDownId=cards.firstOrNull { it.tag == "card:"+a.selected?.stableKey }?.id ?: dock.first().id
-        val fallback=if (a.selected == null) dock.first() else if (a.focusKey?.startsWith("card:") == true)
-            cards.firstOrNull { it.tag == "card:"+a.selected?.stableKey } ?: play else play
+        // A card keeps the focus it had. Everything else starts on the Home tab, under the welcome message.
+        val tab=nav.first { it.tag=="nav:home" }
+        val fallback=if(a.focusKey?.startsWith("card:")==true)
+            cards.firstOrNull { it.tag == "card:"+a.selected?.stableKey } ?: cards.firstOrNull() ?: tab else tab
         u.focus(a.focusKey, fallback)
         focusBackground(u.findFocus()?.tag as? String)
     }
@@ -310,10 +329,15 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         hero.adopt(old.hero)
         requested=key;hero.tag=key;backgroundState="media";firstBackdrop=false
     }
-    private fun updateConsent() {
-        consent?.visibility=if(items.any { it.images(true).any { uri->uri.startsWith("https://",true) } }) View.VISIBLE else View.GONE
+    /** Down from the menu and Up from a favorite both enter the row at its first card. */
+    private fun linkRows() {
+        u.linkRows(listOf(nav,cards,dock))
+        val first=cards.firstOrNull()
+        val tab=nav.first { it.tag=="nav:home" }
+        nav.forEach { it.nextFocusDownId=(first ?: dock.first()).id }
+        cards.forEach { it.nextFocusUpId=tab.id }
+        dock.forEach { it.nextFocusUpId=(first ?: tab).id }
     }
-    private fun linkRows() = u.linkRows(listOf(nav,actions.filter {it.visibility==View.VISIBLE},cards,dock))
     private fun bindCard(p:NovaProgram) {
         val v=cardViews.getValue(p.stableKey)
         val platform=a.platform(p)
@@ -382,33 +406,67 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
             requested=null;heroRequest?.cancel();heroVersion++;hero.tag=null
             backgroundState="neutral";hero.show(null,false)
         }
-        updateConsent();linkRows();bind(selection)
+        linkRows();bind(selection)
         val i=next.indexOf(selection)
-        val v=cards[i]
         loadWindow(i)
-        if(oldIndex>=0 && structural) v.requestFocus()
-        more.nextFocusDownId=v.id;play.nextFocusDownId=v.id
-        dock[i.coerceAtMost(dock.lastIndex)].nextFocusUpId=v.id
+        if(oldIndex>=0 && structural) cards[i].requestFocus()
         focusBackground(u.findFocus()?.tag as? String)
         return true
     }
     private fun bind(p: NovaProgram) {
         a.selected=p
+        if(heroMedia==true) fillTitle(p)
+    }
+    /** The hero follows the focus: a title while a card has it, the welcome message everywhere else. */
+    private fun showHero(media:Boolean) {
+        val p=a.selected
+        val title=media && p!=null
+        val changed=heroMedia!=null && heroMedia!=title
+        heroMedia=title
+        if(title) fillTitle(p!!) else fillWelcome()
+        if(changed) {
+            fades.forEach { it.cancel() }
+            fades=if(u.motion && !returning) heroText.map { ObjectAnimator.ofFloat(it,View.ALPHA,0f,1f).apply { duration=NovaDesign.focusMs;start() } }
+                else emptyList<ObjectAnimator>().also { heroText.forEach { it.alpha=1f } }
+        }
+    }
+    private fun fillWelcome() {
+        val now=Instant.ofEpochMilli(a.wallClock())
+        val greeting=greetingAt(now)
+        eyebrow.text=""
+        title.text=a.words(greeting.french,greeting.english)
+        metadata.text=a.words("Votre prochaine séance commence ici.","Your next session starts here.")
+        // With nothing to resume, say why.
+        summary.text=if(items.isNotEmpty()) "" else if (!a.loaded) t(R.string.n_loading) else t(when(a.feed.status) {
+            ListingStatus.RESTRICTED -> R.string.n_denied
+            ListingStatus.UNAVAILABLE -> R.string.n_provider_unavailable
+            ListingStatus.PRIVATE -> R.string.n_private_home
+            else -> R.string.n_empty
+        })
+        action.visibility=View.GONE
+        timer.removeCallbacks(greetingTick)
+        if(!dropped) timer.postDelayed(greetingTick,millisToNextGreeting(now))
+    }
+    private fun fillTitle(p:NovaProgram) {
+        timer.removeCallbacks(greetingTick)
         val platform=a.platform(p)
         eyebrow.text=listOfNotNull(platform.uppercase(Locale.ROOT),p.genre?.uppercase(Locale.ROOT)).joinToString("   /   ")
         title.text=p.title
         metadata.text=listOfNotNull(p.year,a.meta(p).takeIf(String::isNotBlank)).joinToString("   ·   ")
         summary.text=p.description.orEmpty()
         val exact = p.source == NovaProgram.Source.DEMO || a.canResume(p)
-        play.text = when {
+        val verb = when {
             p.source==NovaProgram.Source.SHORTCUT -> a.extra.actionLabel(p.live)
             !exact -> t(R.string.n_open_source)
             p.isEpisodeOffer -> a.words("Regarder l’épisode suivant","Watch next episode")
             else -> t(R.string.n_resume)
         }
-        val playWidth = if(p.source==NovaProgram.Source.SHORTCUT) 405 else if (p.isEpisodeOffer && exact) 410 else if (!exact) 310 else 222
-        play.layoutParams = (play.layoutParams as FrameLayout.LayoutParams).apply { width = u.px(playWidth) }
-        more.layoutParams = (more.layoutParams as FrameLayout.LayoutParams).apply { leftMargin = u.px(left+playWidth+21) }
+        val more = if(a.artworkMissing(p)) a.words("OK long : options et illustrations","Hold OK: options and artwork")
+            else a.words("OK long : options","Hold OK: options")
+        action.text=SpannableStringBuilder(verb).append("       ").append(more).apply {
+            setSpan(ForegroundColorSpan(NovaDesign.muted),length-more.length,length,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        action.visibility=View.VISIBLE
     }
     private fun card(p: NovaProgram,w: Int,index:Int): FrameLayout {
         val h=w*9/16
@@ -437,8 +495,6 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         u.interactive(box,"card:"+p.stableKey,NovaDesign.cardRadius,{
             if(cards.size==items.size) {
                 cinema(true);loadWindow(index)
-                dock.getOrNull(index.coerceAtMost(dock.lastIndex))?.nextFocusUpId=box.id
-                play.nextFocusDownId=box.id; more.nextFocusDownId=box.id
                 bind(items[index]);focusBackground(box.tag as? String)
             }
         }) { a.resume(items[index]) }
@@ -446,6 +502,8 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         return box
     }
 }
+
+internal const val rowGlideMs=220L
 
 internal fun visibleCards(value:String?,layout:String?):Int = value?.toIntOrNull()?.takeIf { it in 3..6 } ?: when(layout) {
     "balanced"->4; "compact"->5; else->3

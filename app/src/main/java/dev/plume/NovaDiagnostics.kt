@@ -201,7 +201,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
             actions+=t("Inspecter Netflix","Inspect Netflix") to { a.inspectNetflix() }
         if(section=="display" && NovaDemo.available) actions+=
             (if(a.rawBackdrop) t("Rétablir les dégradés","Restore overlays") else t("Inspecter le fond brut","Inspect raw backdrop")) to {
-                a.rawBackdrop=!a.rawBackdrop;a.go("home");a.ui.findViewWithTag<View>("hero")?.requestFocus()
+                a.rawBackdrop=!a.rawBackdrop;a.go("home");a.ui.findViewWithTag<View>("card:"+a.selected?.stableKey)?.requestFocus()
             }
         if(section=="hardware") {
             actions+=t("Mesurer 5 secondes","Measure 5 seconds") to {a.hardware.sample()}

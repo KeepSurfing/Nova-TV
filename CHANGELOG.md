@@ -14,6 +14,14 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.8.8
+
+- Show a welcome message on **Home** when no title has the focus. The greeting follows the time in France.
+- Move to the first title when you press Down on **Home** or Up on a favorite application.
+- Keep the first card whole when you go back to it.
+- Remove the **Resume** and **More information** buttons. Press OK to resume. Hold OK for options.
+- Remove the background option that kept the last title.
+
 ## 0.8.7
 
 - Show a message when NOVA starts and the selected Home assistance is off.

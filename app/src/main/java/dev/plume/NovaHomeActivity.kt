@@ -51,6 +51,7 @@ class NovaHomeActivity : Activity() {
     internal var backdropInfo:BackdropInfo?=null
     internal var lastMediaGeometry:BackdropInfo?=null
     internal var lastBackdropKey:String?=null
+    internal var wallClock:()->Long={System.currentTimeMillis()}
     internal var previewArt:java.lang.ref.WeakReference<android.graphics.Bitmap>?=null
     internal var rawBackdrop=false
     private var homePage:NovaHomePage?=null
@@ -161,7 +162,8 @@ class NovaHomeActivity : Activity() {
             }
             KeyEvent.KEYCODE_DPAD_DOWN->{
                 if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0){
-                    val saved=if(page=="tv") "station:"+live.selected else pageFocus[page]
+                    // Home always enters Continue Watching at its first card: the page's own links say so.
+                    val saved=when(page) {"tv"->"station:"+live.selected;"home"->null;else->pageFocus[page]}
                     val target=saved?.let {ui.findViewWithTag<View>(it)}?.takeIf {it.isShown && it.isFocusable}
                     if(target==null || !target.requestFocus()){
                         val next=ui.findFocus()?.nextFocusDownId ?: View.NO_ID
@@ -288,6 +290,7 @@ class NovaHomeActivity : Activity() {
     override fun onResume() {
         super.onResume(); if(packagesChangedSinceLastCheck()) packagesDirty=true; active = true;extra.start(); if (page=="nba") nba.enter()
         main.removeCallbacks(assistCheck); main.postDelayed(assistCheck,assistNoticeDelayMs)
+        homePage?.refreshWelcome()
         if(returnToFirstChannel) {
             returnToFirstChannel=false
             if(page=="tv") {live.firstCataloguePage();focusKey=null;draw(false)}
@@ -689,21 +692,25 @@ class NovaHomeActivity : Activity() {
         releaseHidden()
         draw()
     }
+    /** Publisher images exist for this title and the viewer has not allowed them yet. */
+    internal fun artworkMissing(p:NovaProgram)=!demo && !online &&
+        (p.images(true)+p.images(false)).any { it.startsWith("https://",true) }
     internal fun itemMenu(p:NovaProgram) {
         if(p.source==NovaProgram.Source.SHORTCUT) {extra.settings();return}
+        val artwork=if(artworkMissing(p)) listOf<Pair<String,()->Unit>>(words("Activer les illustrations","Enable artwork") to {artConsent()}) else emptyList()
         if(p.observedAt!=null) {
-            menu(p.title,meta(p),listOf(getString(R.string.n_open_source) to {resume(p)},
-                words("Retirer de l’historique NOVA","Remove from NOVA history") to {removeObserved(p.hiddenKey)}))
+            menu(p.title,meta(p),listOf<Pair<String,()->Unit>>(getString(R.string.n_open_source) to {resume(p)},
+                words("Retirer de l’historique NOVA","Remove from NOVA history") to {removeObserved(p.hiddenKey)})+artwork)
             return
         }
-        menu(p.title,platform(p),listOf(
+        menu(p.title,platform(p),listOf<Pair<String,()->Unit>>(
         getString(R.string.n_details) to { details(p) }, getString(R.string.n_open_source) to { resume(p,true) },
         getString(R.string.n_hide) to {
             val k = if (demo) "demo_hidden" else "hidden"
             p.archiveKey?.let(history::forget)
             val (set,order)=appendHidden(prefs.getStringSet(k,emptySet()).orEmpty(),decodeHiddenOrder(prefs.getString(hiddenOrderKey(k),null)),p.hiddenKey)
             prefs.edit().putStringSet(k,set).putString(hiddenOrderKey(k),encodeHiddenOrder(order)).apply(); read()
-        }))
+        })+artwork)
     }
     internal fun menu(title: String, body: String, actions: List<Pair<String,() -> Unit>>,station:LiveChannel?=null,bodyLines:Int=6) {
         if(live.pending.isNotEmpty()) live.cancelNumber()
@@ -776,7 +783,7 @@ class NovaHomeActivity : Activity() {
     @Deprecated("Remote Back")
     override fun onBackPressed() {
         if(page=="home" && homePage?.immersive==true) homePage?.restoreMenu() else if(page=="tv:pad") closeKeypad() else if(page in setOf("settings:homebutton","settings:youtube","settings:shortcuts")) go("tv:remote") else if(page.startsWith("settings:")) go("settings") else if(page=="tv:test") go("tv:status") else if(page in setOf("tv:guide","tv:manage")) go("tv") else if(page in setOf("tv:status","tv:remote","tv:settings")) go("settings") else if(page.startsWith("diag:")) go("settings") else if (page != "home") go("home") else if (intent.hasCategory(Intent.CATEGORY_HOME)) {
-            ui.findViewWithTag<View>("hero")?.requestFocus() ?: ui.findViewWithTag<View>("all")?.requestFocus()
+            ui.findViewWithTag<View>("nav:home")?.requestFocus()
         } else super.onBackPressed()
     }
 }

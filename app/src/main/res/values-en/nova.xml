@@ -11,7 +11,6 @@
     <string name="n_continue">Continue watching</string>
     <string name="n_episode">S%1$s · E%2$s</string>
     <string name="n_minutes">%1$d min left</string>
-    <string name="n_empty_title">Your cinema</string>
     <string name="n_empty">Movies and series in progress will appear here.</string>
     <string name="n_loading">Reading local sources…</string>
     <string name="n_denied">Access to TV history is restricted. Open Settings for access options.</string>
