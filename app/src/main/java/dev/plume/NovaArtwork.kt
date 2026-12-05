@@ -17,9 +17,33 @@ import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLSocketFactory
 
 internal class ArtFailure(val category: String): IOException()
-private data class DecodedArt(val bitmap:Bitmap,val original:String)
-internal data class ArtResult(val image: Bitmap?,val result: String,val scheme: String,val cache: Boolean=false,val previous: String?=null,val original:String="—",val via:String="local",val fetchMs:Long=0,val decodeMs:Long=0)
-internal data class ArtTrace(val pkg: String,val role: String,val result: String,val scheme: String,val size: String,val cache: Boolean,val previous: String?,val original:String,val field:String,val via:String,val fetchMs:Long,val decodeMs:Long,val elapsedMs:Long,val preload:Boolean)
+private data class DecodedArt(val bitmap:Bitmap,val width:Int,val height:Int) {
+    val original get()="$width×$height"
+}
+internal data class ArtResult(val image: Bitmap?,val result: String,val scheme: String,val cache: Boolean=false,val previous: String?=null,val original:String="—",val via:String="local",val fetchMs:Long=0,val decodeMs:Long=0,val width:Int=0,val height:Int=0)
+internal data class ArtTrace(val pkg: String,val role: String,val result: String,val scheme: String,val size: String,val cache: Boolean,val previous: String?,val original:String,val field:String,val via:String,val fetchMs:Long,val decodeMs:Long,val elapsedMs:Long,val preload:Boolean,
+    /** For a backdrop: the surface it was judged for and the verdict on the source's real dimensions. */
+    val surface:String="—",val quality:BackdropQuality?=null,val enlargement:Float=0f)
+
+/** From the best to the one that is never shown full screen. */
+internal enum class BackdropQuality { UHD, FULL, HD, LOW }
+/** How many times a source is enlarged on a surface: it covers a landscape one, a portrait is fitted inside. */
+internal fun backdropEnlargement(width:Int,height:Int,surfaceWidth:Int,surfaceHeight:Int):Float {
+    if(width<=0 || height<=0) return Float.MAX_VALUE
+    val across=surfaceWidth.toFloat()/width;val down=surfaceHeight.toFloat()/height
+    return if(height>width) minOf(across,down) else maxOf(across,down)
+}
+private const val MAX_ENLARGEMENT=1.5f
+/** Judged on the dimensions read in the retrieved file, never on an address or a label. */
+internal fun backdropQuality(width:Int,height:Int,surfaceWidth:Int,surfaceHeight:Int):BackdropQuality {
+    val enlargement=backdropEnlargement(width,height,surfaceWidth,surfaceHeight)
+    return when {
+        width>=3840 && height>=2160 -> BackdropQuality.UHD
+        enlargement<=1.001f -> BackdropQuality.FULL
+        enlargement<=MAX_ENLARGEMENT+.001f || width>=1280 && height>=720 -> BackdropQuality.HD
+        else -> BackdropQuality.LOW
+    }
+}
 internal class ArtRequest {
     var cancelCurrent: ()->Unit = {}
     var cancelled=false
@@ -85,19 +109,45 @@ internal class NovaArtwork(private val context: Context,
         val begin=SystemClock.elapsedRealtime()
         val role=if(hero) "hero" else "card"
         val keys=p.images(hero)
-        fun done(r:ArtResult,key:String?=null) {
+        val height=width*9/16
+        fun done(r:ArtResult,key:String?,shown:Boolean=true) {
             val field=when(key) { null->"—";p.backdrop->"backdrop";p.thumbnail->"thumbnail";p.poster->"poster";else->"artwork" }
-            traces.put(p.stableKey+"|"+role,ArtTrace(p.pkg,role,r.result,r.scheme,r.image?.let { "${it.width}×${it.height}" } ?: "—",r.cache,r.previous,r.original,field,r.via,r.fetchMs,r.decodeMs,SystemClock.elapsedRealtime()-begin,preload))
-            apply(r.image)
+            val judged=hero && r.width>0
+            traces.put(p.stableKey+"|"+role,ArtTrace(p.pkg,role,r.result,r.scheme,r.image?.let { "${it.width}×${it.height}" } ?: "—",r.cache,r.previous,r.original,field,r.via,r.fetchMs,r.decodeMs,SystemClock.elapsedRealtime()-begin,preload,
+                if(hero) "$width×$height" else "—",if(judged) backdropQuality(r.width,r.height,width,height) else null,
+                if(judged) backdropEnlargement(r.width,r.height,width,height) else 0f))
+            if(shown) apply(r.image)
+        }
+        // A backdrop already shown while a larger source is looked for, and the best of the sources too small to show.
+        var chosen:Pair<ArtResult,String>?=null
+        var small:Pair<ArtResult,String>?=null
+        fun area(r:ArtResult)=r.width.toLong()*r.height
+        fun finish(last:ArtResult) {
+            val kept=chosen
+            if(kept!=null) done(kept.first,kept.second,false)
+            else small?.let {done(it.first.copy(image=null,result="low_resolution"),it.second)} ?: done(last,null)
         }
         fun attempt(i:Int,prior:String?) {
             if(ticket.cancelled) return
-            if(i>=keys.size) { done(ArtResult(null,"absent","—")); return }
+            if(i>=keys.size) { finish(ArtResult(null,prior ?: "absent","—",previous=prior)); return }
             val key=keys[i]
             val cancel=request(key,p.pkg,online,width,p.source==NovaProgram.Source.DEMO) { r ->
                 if(!ticket.cancelled) {
-                    if(r.image==null && i<keys.lastIndex) attempt(i+1,r.result)
-                    else done(r.copy(previous=prior),key)
+                    val found=r.copy(previous=prior)
+                    if(r.image==null) {
+                        if(i<keys.lastIndex) attempt(i+1,r.result)
+                        else if(chosen==null && small==null) done(found,key) else finish(found)
+                    } else if(!hero) done(found,key)
+                    else {
+                        // A cinema backdrop is judged on its real source: a card-sized picture is never stretched
+                        // over the screen, the neutral wallpaper is preferred.
+                        val quality=backdropQuality(r.width,r.height,width,height)
+                        if(quality==BackdropQuality.LOW) {
+                            if(small?.let {area(r)>area(it.first)}!=false) small=found to key
+                        } else if(chosen?.let {area(r)>area(it.first)}!=false) { chosen=found to key;done(found,key) }
+                        if(quality<=BackdropQuality.FULL) return@request
+                        if(i<keys.lastIndex) attempt(i+1,prior) else finish(found)
+                    }
                 }
             }
             if(cancel!=null) ticket.cancelCurrent=cancel
@@ -115,7 +165,7 @@ internal class NovaArtwork(private val context: Context,
         val high=cache.maxSize()>=(40 shl 20) && (quality=="quality" || quality=="auto" && !lowRam)
         val width=target.coerceIn(128,if(high) 3840 else 1920)
         val id="$pkg|$width|$key"
-        cache.get(id)?.let { apply(ArtResult(it.bitmap,"ok",scheme,true,original=it.original,via="memory")); return null }
+        cache.get(id)?.let { apply(ArtResult(it.bitmap,"ok",scheme,true,original=it.original,via="memory",width=it.width,height=it.height)); return null }
         failures.get(id)?.takeIf { it.first>SystemClock.elapsedRealtime() }?.let { apply(ArtResult(null,it.second,scheme)); return null }
         val task=pending[id] ?: Pending().also { fresh ->
             pending[id]=fresh
@@ -152,7 +202,7 @@ internal class NovaArtwork(private val context: Context,
                     } ?: throw ArtFailure("unreadable")
                     decode(bytes)
                     }
-                    ArtResult(image.bitmap,"ok",scheme,original=image.original,via=via,fetchMs=fetchMs,decodeMs=decodeMs)
+                    ArtResult(image.bitmap,"ok",scheme,original=image.original,via=via,fetchMs=fetchMs,decodeMs=decodeMs,width=image.width,height=image.height)
                 } catch(e: Exception) {
                     ArtResult(null,when(e) { is ArtFailure->e.category; is SecurityException->"permission"; is FileNotFoundException->"unreadable"
                         is SocketTimeoutException->"timeout"; is javax.net.ssl.SSLException->"tls"; else->"io" },scheme)
@@ -160,7 +210,7 @@ internal class NovaArtwork(private val context: Context,
                 main.post {
                     if(pending[id]===fresh) {
                         pending.remove(id)
-                        if(r.image!=null) cache.put(id,DecodedArt(r.image,r.original)) else failures.put(id,(SystemClock.elapsedRealtime()+30000) to r.result)
+                        if(r.image!=null) cache.put(id,DecodedArt(r.image,r.width,r.height)) else failures.put(id,(SystemClock.elapsedRealtime()+30000) to r.result)
                         fresh.clients.toList().forEach { it(r) }
                     }
                 }
@@ -186,14 +236,14 @@ internal class NovaArtwork(private val context: Context,
             val o=BitmapFactory.Options().apply { inJustDecodeBounds=true }
             BitmapFactory.decodeByteArray(bytes,0,bytes.size,o)
             if(o.outWidth<=0 || o.outHeight<=0 || o.outMimeType !in setOf("image/webp","image/jpeg","image/png","image/gif","image/heif","image/avif","image/bmp")) throw ArtFailure("format")
-            val original="${o.outWidth}×${o.outHeight}"
+            val width=o.outWidth;val height=o.outHeight
             val pixels=o.outWidth.toLong()*o.outHeight
             if(o.outWidth>12000 || o.outHeight>12000 || pixels>48_000_000) throw ArtFailure("dimensions")
             o.inJustDecodeBounds=false; o.inSampleSize=1
             val limit=minOf(budget/4L,target.toLong()*target*9/8)
             while(maxOf(o.outWidth,o.outHeight)/o.inSampleSize>=target*2 || pixels/o.inSampleSize/o.inSampleSize>limit) o.inSampleSize*=2
             val bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.size,o) ?: throw ArtFailure("decode")
-            return DecodedArt(bitmap,original)
+            return DecodedArt(bitmap,width,height)
         }
     }
 }

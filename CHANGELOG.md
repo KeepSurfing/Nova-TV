@@ -26,6 +26,8 @@ Put changes that are not released under `## Unreleased`. Rename that heading to 
 - Keep a saved title that a publisher moves to a watch list or replaces with a pending next episode.
 - Save Prime Video and Netflix titles without a content ID when their link names one.
 - Keep unsigned picture addresses for saved titles. Count titles NOVA cannot save in **Diagnostics**.
+- Show the neutral background instead of a small picture stretched over the screen.
+- Report the source size, decoded size and quality of each background in **Diagnostics**.
 
 ## 0.8.8
 

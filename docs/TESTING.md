@@ -1,5 +1,11 @@
 # Validation and screenshots
 
+## 0.9.0, lot 3 : fonds haute résolution
+
+**Hôte.** 164 tests dans 29 suites, sans échec ; 5 nouveaux dans `NovaBackdropQualityTest` : classement par dimensions, carte contre fond, remplacement par une source plus grande, repli neutre, source UHD décodée en Full HD.
+
+**Non vérifié.** Les dimensions que Netflix, Prime Video et CANAL+ publient réellement sur le TCL. Si leurs images sont petites, le fond neutre remplacera désormais certains fonds : **Diagnostics → Illustrations** le montre. L’interface reste en 1 920 × 1 080 ; une source 4K ne la rend pas native 4K.
+
 ## 0.9.0, lot 3 : reprises conservées
 
 **Défauts reproduits sur l’hôte** par `NovaHistoryRegressionTest` et corrigés : voir [Continuer à regarder](CONTINUE_WATCHING.md). Deux attentes de `NovaObservedHistoryTest` changent volontairement : la liste à voir et la proposition en attente ne suppriment plus la reprise.
