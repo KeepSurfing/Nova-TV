@@ -1,5 +1,13 @@
 # Validation and screenshots
 
+## 0.10.1 : fluidité de la rangée (5 décembre 2026)
+
+**Hôte.** Construction propre : 255 tests dans 38 suites, sans échec ni test ignoré ; lint : 0 erreur, 26 avertissements, 6 filtrés. APK release non signé : 885 033 octets. Un test nouveau vérifie que la page n’est gardée en image que tant que la rangée est là, fermeture animée comprise.
+
+**TCL.** Installée par-dessus la 0.10.0 : date de première installation inchangée, mêmes 20 paquets désactivés, NOVA titulaire du rôle Accueil, assistances coupées par la mise à jour. Mesures et captures avec des touches injectées : [performances](PERFORMANCE.md), [recette](TCL_0100_VALIDATION.md). La télécommande physique n’a pas été essayée.
+
+**Instrumentation.** Non exécutée : seul un AVD de téléphone existe.
+
 ## 0.10.0 : NOVA Zapping (5 décembre 2026)
 
 **Hôte.** Construction propre : 254 tests dans 38 suites, sans échec ni test ignoré ; lint : 0 erreur, 26 avertissements, 6 filtrés ; APK debug, release et instrumentation construits. APK release non signé : 884 873 octets.
@@ -12,7 +20,7 @@
 
 **Instrumentation.** Non exécutée : seul un AVD de téléphone existe.
 
-**TCL.** Rien n’est installé ni essayé : téléviseur injoignable. Les 64 contrôles sont `BLOCKED`. [Recette](TCL_0100_VALIDATION.md)
+**TCL.** Installée le 5 décembre une fois le téléviseur de nouveau joignable, après mesure de la 0.9.3. La navigation mesurée dans la rangée y a montré une trame tardive sur deux, corrigée en 0.10.1. [Recette](TCL_0100_VALIDATION.md)
 
 ## 0.9.3 : touche 123 et onglet NBA (5 décembre 2026)
 

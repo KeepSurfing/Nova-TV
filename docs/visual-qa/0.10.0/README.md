@@ -24,6 +24,10 @@ Les images ont été produites aux quatre tailles et une sélection de chaque ta
 2. En 2160p, lueur rectangulaire à bords nets derrière la carte ciblée : une taille en pixels était passée en unités de référence.
 3. Sur l’accueil sans reprise ciblée, le titre « Continuer à regarder » se superposait au nom de la chaîne. Tache sombre diffuse ajoutée derrière cette ligne.
 
+### Constaté ensuite sur le TCL (0.10.1)
+
+L’application et la position de la chaîne, à droite, tombaient sur le bandeau blanc « Nouvelle saison » d’une affiche de l’accueil. La 0.10.1 ajoute une tache sombre diffuse à cet endroit. Les images de cette page sont celles de la 0.10.0 ; les rendus de la 0.10.1 ont été relus et n’en diffèrent que par cette tache.
+
 ### Réserves
 
 - Les textes de la page restent faiblement perceptibles derrière le panneau, surtout sur Aujourd’hui et NBA. La lisibilité à distance se juge sur la dalle.

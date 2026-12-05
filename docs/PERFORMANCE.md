@@ -1,37 +1,61 @@
 # Performance
 
-## 0.10.0 : NOVA Zapping, aucune mesure sur le TCL
+## 0.10.0 et 0.10.1 : NOVA Zapping mesurée sur le TCL (5 décembre 2026)
 
-Le téléviseur était injoignable le 5 décembre : ni la 0.9.3 (avant) ni la 0.10.0 (après) n’ont été mesurées. Aucun objectif du cahier des charges (réaction en 50 ms, ouverture en 180 à 220 ms, moins de 5 % de trames tardives, mémoire stable) n’est vérifié.
+TCL 65C89L, interface en 1920 × 1080, 20 paquets désactivés, releases signées par la clé du projet. Trois cycles par version, touches injectées par ADB (234 ouvre, 4 ferme). Une trame « tardive » est celle que `gfxinfo` compte comme janky.
 
-| Mesure possible sur l’hôte | 0.9.3 (`900ec49`) | 0.10.0 |
-| --- | ---: | ---: |
-| APK release non signé | 873 809 octets | 884 873 octets (+1,3 %) |
-| Tests des Views | 216 | 254 |
+**Défaut trouvé en 0.10.0.** Pendant la navigation dans la rangée, une trame sur deux était tardive. Des versions d’essai, un réglage à la fois, ont désigné la cause : la page restée sous le voile translucide était redessinée en entier à chaque trame. Retirer les ombres du texte, le fondu des programmes, la tache sombre ou la lueur ne changeait rien ; masquer la page ramenait le taux sous 1 %. La 0.10.1 garde la page comme une seule image graphique tant que la rangée est là.
 
-**Bornes par construction.** Aucun bitmap de l’écran, aucun flou, aucun service ni minuterie quand la rangée est fermée ; ouverte, une seule tâche à la minute. Seules les cartes proches de la fenêtre existent, avec une réserve de 24. Les logos passent par le cache existant. Durées d’animation : voile 150 ms, entrée 200 ms, focus 120 ms, glissement 160 ms (100 ms en défilement rapide), sortie 160 ms. Un test vérifie que cent ouvertures et fermetures ne laissent aucune vue dans la fenêtre.
+| Parcours (3 cycles) | 0.10.0, trames tardives | 0.10.0, p50 / p90 | 0.10.1, trames tardives | 0.10.1, p50 / p90 |
+| --- | ---: | ---: | ---: | ---: |
+| 10 ouvertures et fermetures | 133 / 692 (19 %) | 31–32 / 46 ms | 61 / 687 (8,9 %) | 20 / 32–36 ms |
+| 20 appuis isolés | 317 / 618 (51 %) | 46 / 57 ms | 17 / 652 (2,6 %) | 12–14 / 16–24 ms |
+| 6 sauts de cinq | 93 / 186 (50 %) | 46–48 / 65 ms | 4 / 201 (2,0 %) | 12–13 / 24 ms |
+| 20 appuis rapprochés (150 ms) | 243 / 484 (50 %) | 57 / 65 ms | 2 / 588 (0,3 %) | 12–24 / 14–24 ms |
 
-### Procédure avant et après
+| De l’appui injecté (médiane de 5 traces) | 0.9.3, pavé | 0.10.0 | 0.10.1 |
+| --- | ---: | ---: | ---: |
+| Ouverture : touche traitée / première image envoyée | 11 / 25 ms | 43 / 56 ms | 42 / 57 ms |
+| Appui isolé | sans objet | 6 / 21 ms | 7 / 12 ms |
+| Saut de cinq | sans objet | 5 / 23 ms | 6 / 15 ms |
+| Fermeture | 15 / 24 ms | 3 / 40 ms | 3 / 39 ms |
 
-La mesure « avant » exige la 0.9.3 encore installée. D’abord la campagne habituelle :
+« Première image envoyée » est le premier `queueBuffer` après l’appui : il ne compte ni la composition ni l’affichage par la dalle, ni le trajet Bluetooth de la télécommande.
+
+**Mémoire (0.10.1).** PSS rangée fermée : 133 puis 142 Mio, sans progression entre le deuxième et le troisième cycle ; 134 à 143 Mio rangée ouverte. L’image de la page ajoute environ 9 Mio de mémoire graphique (54,6 puis 63,2 Mio) ; le moteur de rendu la garde en réserve après la fermeture et la rend quand NOVA passe en arrière-plan (4,5 Mio de graphique, 78 Mio de PSS, relevé unique). CPU au repos : 0 à 0,2 % d’un cœur, rangée ouverte ou fermée.
+
+**Face aux objectifs du cahier des charges.** Tenu : moins de 5 % de trames tardives pendant la navigation, pas de croissance de mémoire d’un cycle à l’autre, aucune activité mesurable au repos. **Non tenu :** 8,9 % de trames tardives à l’ouverture et à la fermeture (environ deux par aller-retour) ; première image à 57 ms pour un objectif d’environ 50. **Non mesuré :** durée complète de l’ouverture, défilement par touche maintenue (le TCL n’accepte pas `input keyevent --duration` et refuse `sendevent`), fluidité jugée à l’œil.
+
+**Comparaison avec la 0.9.3.** La touche 123 y ouvrait le pavé, une page et non une superposition : les parcours ne sont pas équivalents (environ 20 trames pour dix allers-retours, presque toutes tardives, p50 26 ms). Campagne générale de la 0.9.3, relevée juste avant la mise à jour : PSS au repos 201,8 Mio, en arrière-plan 183,4 Mio ; trames tardives : onglets 7,8 %, onglets conservés 5,1 %, reprises 8,7 %, favoris 9,7 %, Aujourd’hui 4,4 %, nuit NBA 7,7 % ; retour sur NOVA 146 ms. **La même campagne reste à faire sur la 0.10.1**, après réactivation des assistances.
+
+| Mesure sur l’hôte | 0.9.3 (`900ec49`) | 0.10.0 | 0.10.1 |
+| --- | ---: | ---: | ---: |
+| APK release non signé | 873 809 octets | 884 873 octets | 885 033 octets |
+| Tests des Views | 216 | 254 | 255 |
+
+**Bornes par construction.** Aucun bitmap de l’écran produit par NOVA, aucun flou, aucun service ni minuterie quand la rangée est fermée ; ouverte, une seule tâche à la minute. Seules les cartes proches de la fenêtre existent, avec une réserve de 24. Les logos passent par le cache existant. Durées d’animation : voile 150 ms, entrée 200 ms, focus 120 ms, glissement 160 ms (100 ms en défilement rapide), sortie 160 ms. Un test vérifie que cent ouvertures et fermetures ne laissent aucune vue dans la fenêtre.
+
+### Refaire la mesure
+
+Campagne habituelle, assistances actives :
 
 ```powershell
-$env:ANDROID_SERIAL = "192.168.1.243:5555"; . .\audit\mesure_nova.ps1; Measure-Nova -Label "0.9.3-release" -SansArretForce
+$env:ANDROID_SERIAL = "192.168.1.243:5555"; . .\audit\mesure_nova.ps1; Measure-Nova -Label "0.10.1-release" -SansArretForce
 ```
 
-Puis le parcours propre à la rangée, NOVA devant sur l’Accueil. La commande 234 ouvre le pavé en 0.9.3 et la rangée en 0.10.0 ; Retour (4) les ferme.
+Dix ouvertures et fermetures, NOVA devant sur l’Accueil (remplacer le port) :
 
 ```powershell
 $t = "192.168.1.243:5555"; adb -s $t shell "dumpsys gfxinfo dev.novatv.launcher reset >/dev/null; for i in 1 2 3 4 5 6 7 8 9 10; do input keyevent 234; sleep 1; input keyevent 4; sleep 1; done; dumpsys gfxinfo dev.novatv.launcher | head -40"
 ```
 
-En 0.10.0, ajouter les déplacements, les sauts et trois maintiens de deux secondes :
+Vingt appuis isolés dans la rangée :
 
 ```powershell
-$t = "192.168.1.243:5555"; adb -s $t shell "input keyevent 234; sleep 1; dumpsys gfxinfo dev.novatv.launcher reset >/dev/null; for i in 1 2 3 4 5 6 7 8 9 10; do input keyevent 22; sleep 0.7; done; for i in 1 2 3; do input keyevent 20; sleep 0.7; input keyevent 19; sleep 0.7; done; for i in 1 2 3; do input keyevent --duration 2000 22; sleep 1; done; dumpsys gfxinfo dev.novatv.launcher | head -40; dumpsys meminfo dev.novatv.launcher | head -30; top -n 1 -b | grep novatv; input keyevent 4"
+$t = "192.168.1.243:5555"; adb -s $t shell "input keyevent 234; sleep 2; dumpsys gfxinfo dev.novatv.launcher reset >/dev/null; for k in 22 22 22 22 22 22 22 22 22 22 21 21 21 21 21 21 21 21 21 21; do input keyevent `$k; sleep 0.7; done; dumpsys gfxinfo dev.novatv.launcher | head -40; input keyevent 4"
 ```
 
-Relever aussi la mémoire avant la première ouverture puis après les dix cycles. La latence entre l’appui et la première image demande un film à haute cadence ou l’analyse de `gfxinfo framestats` ; les percentiles ci-dessus ne la donnent pas. Les touches injectées ne disent rien de la télécommande.
+Un maintien ne s’essaie qu’avec la télécommande : lancer `dumpsys gfxinfo dev.novatv.launcher reset`, maintenir **Droite**, puis relire `dumpsys gfxinfo`.
 
 ## 0.9.0 : rien n’est encore mesuré sur le TCL
 

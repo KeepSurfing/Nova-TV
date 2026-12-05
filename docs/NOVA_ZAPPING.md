@@ -1,4 +1,4 @@
-# NOVA Zapping (0.10.0)
+# NOVA Zapping (0.10.1)
 
 La touche **123** ouvre une rangée de chaînes par-dessus l’écran NOVA affiché. Cette page décrit le fonctionnement réel, ses limites et ce qui reste à constater sur le téléviseur. [Recette TCL](TCL_0100_VALIDATION.md) · [Captures](visual-qa/0.10.0/README.md)
 
@@ -93,7 +93,7 @@ L’affichage est actualisé au changement de minute et quand le cache ou le tun
 
 États : fermé, ouverture, ouvert, défilement rapide, pavé numérique, lancement, fermeture.
 
-**Superposition.** La rangée est une vue ajoutée dans la fenêtre de NOVA, au-dessus de la page. La page garde sa vue et son focus Android ; elle est retirée de l’accessibilité tant que la rangée est ouverte. Une reconstruction demandée pendant ce temps est reportée à la fermeture. Aucun bitmap de l’écran, aucun flou. Le voile est un dégradé vertical, complété d’une tache sombre diffuse derrière le nom de la chaîne.
+**Superposition.** La rangée est une vue ajoutée dans la fenêtre de NOVA, au-dessus de la page. La page garde sa vue et son focus Android ; elle est retirée de l’accessibilité tant que la rangée est ouverte. Une reconstruction demandée pendant ce temps est reportée à la fermeture. Aucune capture de l’écran, aucun flou. Pour la fluidité, la page de NOVA est gardée comme une couche graphique le temps de la rangée, puis libérée : c’est le rendu de ses propres vues, jamais l’image d’une autre application. Le voile est un dégradé vertical, complété de deux taches sombres diffuses, derrière le nom de la chaîne et derrière l’application et la position.
 
 **Voile.** Opacité de 20 % en haut, 23, 31 et 46 % aux trois dixièmes suivants, puis 72 % à 40 % de la hauteur, 88 à 94 % de la moitié aux sept dixièmes, 98 % en bas. La partie basse est plus sombre que les 65 à 80 % proposés par le cahier des charges : à ces valeurs, les affiches de l’accueil concurrençaient le texte sur les rendus. À ajuster sur la dalle.
 
@@ -132,4 +132,5 @@ La dernière sélection (`zap_selected`) est un identifiant de chaîne gardé lo
 - Aucune chaîne « en cours de lecture » n’est connue.
 - La validation immédiate d’un numéro non ambigu depuis la rangée (option du cahier des charges) n’est pas faite : la saisie par le pavé garde sa confirmation.
 - Les animations n’ont pas été jugées en mouvement : les rendus hors écran ne le permettent pas.
-- Performances, lisibilité à distance et touche physique : à constater sur le TCL ([recette](TCL_0100_VALIDATION.md), [mesures](PERFORMANCE.md)).
+- L’ouverture et la fermeture comptent encore environ 9 % de trames tardives sur le TCL ([mesures](PERFORMANCE.md)).
+- Touche 123 physique, maintien d’une direction et lisibilité à distance : à constater sur le TCL ([recette](TCL_0100_VALIDATION.md)).

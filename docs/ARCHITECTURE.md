@@ -2,7 +2,7 @@
 
 ## NOVA Zapping en 0.10.0
 
-`NovaZapping` tient les états et les touches ; `dispatchKeyEvent` le consulte avant tout le reste tant que la rangée est ouverte. `NovaZapView` est ajoutée par `overlayHost()` au-dessus de la scène : la page garde sa vue et son focus, `present()` reporte sa reconstruction, `go()`, les menus, la pause et un changement de taille retirent la rangée. `NovaZapModel` porte les règles sans vue. La rangée lit les chaînes, le guide et les logos de `NovaLive` (`prepareGuide` ne lit que le cache) et ouvre par `NovaLive.open`, avec un retour possible depuis ses menus d’échec. [Fonctionnement et limites](NOVA_ZAPPING.md)
+`NovaZapping` tient les états et les touches ; `dispatchKeyEvent` le consulte avant tout le reste tant que la rangée est ouverte. `NovaZapView` est ajoutée par `overlayHost()` au-dessus de la scène : la page garde sa vue et son focus, `present()` reporte sa reconstruction, `go()`, les menus, la pause et un changement de taille retirent la rangée. Tant que la rangée est là, la page est dessinée depuis une couche graphique matérielle (0.10.1) : sans elle, la page entière était redessinée sous le voile à chaque trame. `NovaZapModel` porte les règles sans vue. La rangée lit les chaînes, le guide et les logos de `NovaLive` (`prepareGuide` ne lit que le cache) et ouvre par `NovaLive.open`, avec un retour possible depuis ses menus d’échec. [Fonctionnement et limites](NOVA_ZAPPING.md)
 
 ## Onglet NBA en 0.9.3
 
