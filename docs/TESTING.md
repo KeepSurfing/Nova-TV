@@ -1,5 +1,13 @@
 # Validation and screenshots
 
+## 0.9.0, lot 6 : livraison
+
+**Hôte.** Construction complète depuis un dépôt nettoyé : 198 tests dans 32 suites, sans échec ni test ignoré ; lint : 0 erreur, 27 avertissements, 6 filtrés par la référence ; APK debug, release et instrumentation construits. L’APK debug est signé par le certificat déjà installé (`863a4e8b…5fb0`). `NovaVisualQaTest` produit douze écrans en 720p, 1080p, 1440p et 2160p et six instants de l’ouverture du panneau ([galerie](visual-qa/0.9.0/README.md)). Il a révélé que le panneau glissait par-dessus la liste : corrigé, avec un contrôle au pixel.
+
+**Non exécuté.** Aucun AVD : pas d’instrumentation. Aucune installation, aucune mesure et aucun essai sur le TCL ([recette](TCL_090_VALIDATION.md)).
+
+**Limites connues.** Format des feuilles de match ESPN non confirmé et source non garantie ; cause du cas Prime Video non confirmée ; tailles réelles des images des éditeurs inconnues ; interface en 1 920 × 1 080 même sur une dalle UHD ; après un redémarrage ou une mise à jour, TCL refuse de lier l’assistance Accueil tant qu’on ne la désactive pas puis réactive.
+
 ## 0.9.0, lot 5 : résultats et statistiques de la nuit
 
 **Hôte.** 16 tests dans `NovaNightTest` : session à l’heure de l’Est et changements d’heure, regroupement et date en français, feuille de match par clés (valeur absente différente de zéro, joueur resté sur le banc, réponse d’un autre match refusée, page non JSON), tri, durées de cache, migration des scores appliquée une seule fois, ouverture au focus après 120 ms, Retour sans réouverture, parcours complet à la télécommande, deux consentements, réponse tardive ignorée, fournisseur bloqué et délai respecté, nuit vide et nuit précédente. Rendus inspectés : `v90-night-overview-motion`, `-detail-motion`, `-sorted`, `-bench`, `-extended`, `-teams`, `-live`, `-consent`, `-loading`, `-failed`, `-empty`. Les tests de délai coupent les animations : sous Robolectric, une animation avance l’horloge de test.

@@ -1,5 +1,28 @@
 # Performance
 
+## 0.9.0 : rien n’est encore mesuré sur le TCL
+
+La 0.9.0 n’est pas installée (demande du propriétaire). Aucune des cibles du cahier des charges (moins de 5 % de trames tardives, démarrage à froid d’environ 1,5 s au plus, mémoire bornée) n’est vérifiée pour elle.
+
+| Mesure possible sur l’hôte | 0.8.7 (`b6d85e1`) | 0.9.0 |
+| --- | ---: | ---: |
+| APK release non signé | 813 705 octets | 868 849 octets (+6,8 %) |
+| Tests des Views | 124 | 198 |
+
+**Bornes ajoutées, par construction.** Une seule prévision météo en cache ; vingt feuilles de match en mémoire ; logos limités à 4 Mio par page et libérés sous pression mémoire ; deux tâches au plus pour les données de la nuit NBA ; aucune requête ni minuterie quand la page n’est pas affichée.
+
+**Avant la mise à jour, mesurer la 0.8.7 installée**, puis la 0.9.0 dans les mêmes conditions :
+
+```powershell
+. .\audit\mesure_nova.ps1; Measure-Nova -Label "0.8.7-reference" -SansArretForce
+```
+
+```powershell
+. .\audit\mesure_nova.ps1; Measure-Nova -Label "0.9.0-release" -SansArretForce
+```
+
+Le script suit désormais le chemin propre à chaque version (depuis la 0.8.8, Bas depuis le menu mène à la première reprise). Les onglets font quatre pas dans les deux cas, sur des pages différentes. Pour la 0.9.0 il ajoute les scénarios `aujourdhui` et `nuit-nba`, qui supposent la météo et les statistiques activées. Il écrit dans `comparaison-v2.csv`. Ces parcours n’ont pas encore été exécutés sur la TV.
+
 ## Étape D · pages de sections conservées, 0.8.4 mesurée sur le TCL
 
 Campagnes du 4 décembre sur le même TCL : release non débogable livrée (SHA-256 `b73a7469…5ba52`), trois cycles, Netflix en arrière-plan sans lecture. La référence est la 0.8.3 corrigée.

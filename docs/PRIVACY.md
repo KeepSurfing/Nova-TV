@@ -14,15 +14,23 @@ Une seule prévision est gardée dans le cache de l’application. La désactiva
 
 ### Domaines contactés par NOVA, et seulement après le consentement correspondant
 
-| Domaine | Fonction | Consentement |
-|---|---|---|
-| `api.open-meteo.com`, `geocoding-api.open-meteo.com` | météo, recherche de ville | Météo |
-| `site.api.espn.com`, `a.espncdn.com` | calendrier, scores et logos NBA | ESPN |
-| `site.api.espn.com` | feuille du match regardé | Statistiques NBA |
-| `tv-sports.fr` | diffusions NBA en France | Guide TV NBA |
-| `epgshare01.online` ou l’adresse XMLTV saisie | programme TV | Guide TV |
-| `www.canalplus.com` | catalogue NBA Extra | Catalogue CANAL+ |
-| hôtes des images publiées par les éditeurs | illustrations | Illustrations |
+Toutes les requêtes sont en HTTPS, faites au premier plan, sans compte ni clé. Chaque hôte voit l’adresse IP. Cette liste sert aussi au diagnostic d’un filtrage comme Pi-hole : NOVA ne le contourne pas.
+
+| Domaine | Fonction et données envoyées | Fréquence | Cache | En cas d’échec | Mention | Consentement |
+|---|---|---|---|---|---|---|
+| `api.open-meteo.com` | prévision : coordonnées arrondies de la ville, fuseau | à l’affichage, au plus toutes les 45 min | une prévision | dernière prévision datée ; attente doublée jusqu’à 1 h, 15 min au moins sur 429 ou 503 | « Open-Meteo.com · CC BY 4.0 » | Météo |
+| `geocoding-api.open-meteo.com` | recherche d’une ville : texte saisi | à la demande | aucun | message | GeoNames | Météo |
+| `site.api.espn.com` | calendrier et scores : date | page NBA ou Aujourd’hui affichée : 25 à 30 s en direct, 1 min avant un match, 10 min puis 6 h | une réponse par jour | données datées, attente doublée | « ESPN » | ESPN |
+| `site.api.espn.com` | feuille de match : numéro du match | un match ciblé : 30 s en direct, puis 5 min, 1 h, 1 jour | 20 en mémoire, cache disque effacé au retrait | données datées ou « indisponible » | « Statistiques ESPN » | Statistiques NBA |
+| `a.espncdn.com` | logos d’équipes | à l’affichage, relus après 30 jours | disque et mémoire bornés | abréviation dessinée par NOVA | aucune licence accordée sur les marques | ESPN |
+| `tv-sports.fr` | calendrier des diffusions en France | page NBA, toutes les 6 h | dernier calendrier | diffuseur inconnu | source citée dans le rapport d’intégration | Guide TV NBA |
+| `epgshare01.online` ou l’adresse XMLTV saisie | programme des chaînes | onglet TV, guide de plus de 24 h, au plus une fois par heure | un guide | guide signalé ancien, abandonné après 48 h | voir `EPG_INTEGRATION.md` | Guide TV |
+| `www.canalplus.com` | page publique de NBA Extra | au plus une fois par heure | dernière information | carte sans horaire confirmé | aucune | Catalogue CANAL+ |
+| hôtes des images publiées par les éditeurs | illustrations, à l’adresse fournie par l’éditeur | à l’affichage | disque et mémoire bornés | fond neutre | marques des éditeurs | Illustrations |
+
+Les liens vers Molotov, TF1+, M6+, Netflix, Prime Video, la NBA, ESPN ou Open-Meteo ne sont ouverts que sur votre demande, dans l’application concernée.
+
+Pages consultées le 5 décembre 2026 pour la météo : <https://open-meteo.com/en/terms>, <https://open-meteo.com/en/licence>, <https://open-meteo.com/en/pricing>, <https://open-meteo.com/en/docs>, <https://open-meteo.com/en/docs/geocoding-api>. Pour les restrictions d’accès automatisé : les conditions d’utilisation de Disney (<https://disneytermsofuse.com>).
 
 ## Reprises conservées en 0.9.0
 

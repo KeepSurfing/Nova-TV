@@ -1,5 +1,9 @@
 # Milestone record
 
+## 0.9.0 · soirée et tableau du jour
+
+La version reprend la navigation de l’Accueil, conserve mieux les reprises, juge les fonds sur leur taille réelle et ajoute l’onglet Aujourd’hui : météo Open-Meteo et nuit NBA avec feuilles de match, chacune sous accord séparé. Elle est construite et testée sur l’hôte, pas encore installée. La réception sur le TCL, la comparaison de performances et la confirmation du format des feuilles d’ESPN restent à faire. [Recette](TCL_090_VALIDATION.md) · [Galerie](visual-qa/0.9.0/README.md) · [Mesures](PERFORMANCE.md)
+
 ## 0.8.0 · navigation et réception matérielle
 
 Les onglets s’activent au focus, les reprises disposent d’un mode cinéma et les favoris d’un halo issu de leur illustration. Le TCL accepte une couche UHD indépendante. Le rôle HOME attribué et la destination réellement lancée y divergent. Les essais de la RC933B et de l’assistance facultative sont consignés par méthode. Les essais de lecture réelle chez les diffuseurs et la cible de fluidité restent ouverts. [Résultats matériels](TCL_080_VALIDATION.md) · [Mesures](PERFORMANCE.md)
