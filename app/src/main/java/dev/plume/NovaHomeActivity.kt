@@ -493,7 +493,7 @@ class NovaHomeActivity : Activity() {
         previousSection=novaSection(page).takeIf {it!=novaSection(next)}
         page = next; if (next == "nba" && active && !deferEntry) nba.enter(); focusKey = restore ?: if (next == "home") homeKey else null
         present(false,true)
-        if(deferEntry && (next.startsWith("tv") || next=="nba")) { entryPending=true;main.postDelayed(sectionEntry,320) }
+        if(deferEntry && (next.startsWith("tv") || next=="nba")) { entryPending=true;main.postDelayed(sectionEntry,sectionEntryMs) }
     }
     internal fun updateHome(items:List<NovaProgram>) =
         page=="home" && retirePage==null && homePage?.update(items)==true
@@ -581,8 +581,8 @@ class NovaHomeActivity : Activity() {
             current.body.translationX=distance+offset
             val slide=Runnable {
                 if(retirePage!==cleanup) return@Runnable
-                old.body.animate().translationX(-distance.toFloat()).setDuration(250).setInterpolator(NovaDesign.ease).start()
-                current.body.animate().translationX(0f).setDuration(250).setInterpolator(NovaDesign.ease).withEndAction {
+                old.body.animate().translationX(-distance.toFloat()).setDuration(pageSlideMs).setInterpolator(NovaDesign.ease).start()
+                current.body.animate().translationX(0f).setDuration(pageSlideMs).setInterpolator(NovaDesign.ease).withEndAction {
                     if(ui===current){
                         retirePage?.invoke()
                         if(refreshAfterSwipe && active) draw()
@@ -788,7 +788,10 @@ class NovaHomeActivity : Activity() {
     }
 }
 
-internal const val tabRepeatMs=300L
+internal const val tabRepeatMs=240L
+internal const val pageSlideMs=180L
+/** Longer than tabRepeatMs: a section only crossed while a key is held never starts loading. */
+internal const val sectionEntryMs=260L
 /** A first press always moves. A repeat moves only once the previous slide is finished and tabRepeatMs has elapsed. */
 internal fun tabRepeatAllowed(repeatCount:Int,transitionRunning:Boolean,sinceLastMove:Long)=
     repeatCount==0 || !transitionRunning && sinceLastMove>=tabRepeatMs

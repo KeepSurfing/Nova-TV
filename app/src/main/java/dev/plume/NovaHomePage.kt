@@ -44,7 +44,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         val key=if(show) p?.stableKey else null
         if(requested==key) { snapshot();return }
         requested=key;val generation=++heroVersion;heroRequest?.cancel();heroRequest=null
-        hero.wall(if(show && p?.source==NovaProgram.Source.SHORTCUT) R.drawable.nova_extra else neutralWall(a))
+        if(show && p?.source==NovaProgram.Source.SHORTCUT) hero.programmeWall("nba-extra") {NovaExtraArt(true)} else hero.wall(neutralWall(a))
         if(!show) {
             backgroundState="neutral";hero.tag=null;hero.show(null,motion);snapshot();return
         }
@@ -296,10 +296,15 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         var x=left
         val favorites=a.favoriteApps()
         val appWidth=minOf(190,(1920-2*left-270-19*favorites.size)/favorites.size.coerceAtLeast(1))
-        for (app in favorites) {
-            val halo=FavoriteHalo(u,app.halo).apply {tag="halo:"+app.pkg};dockLabels+=halo
-            u.place(u,halo,x-30,top+27,appWidth+60,appWidth*9/16+48)
-            val tile = appTile(a,app,appWidth,appWidth*9/16,true,halo)
+        // Every glow lies under every banner: the light of one favourite never washes over its neighbour.
+        val halos=favorites.mapIndexed { i,app ->
+            FavoriteHalo(u,app.halo,appWidth,appWidth*9/16).apply {tag="halo:"+app.pkg}.also {
+                dockLabels+=it
+                u.place(u,it,x+i*(appWidth+19)-glowReachX,top+51-glowReachY,appWidth+2*glowReachX,appWidth*9/16+2*glowReachY)
+            }
+        }
+        for ((i,app) in favorites.withIndex()) {
+            val tile = appTile(a,app,appWidth,appWidth*9/16,true,halos[i])
             u.place(u,tile,x,top+51,appWidth,appWidth*9/16); dock += tile; x+=appWidth+19
         }
         val all = u.button(t(R.string.n_all),"all",icon=R.drawable.ic_apps) { a.go("apps") }
@@ -345,6 +350,8 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         val labelWidth=u.px((platform.length*12+38).coerceIn(85,width-48))
         if(v.provider.layoutParams.width!=labelWidth) v.provider.layoutParams=v.provider.layoutParams.apply {width=labelWidth}
         v.title.text=p.title;v.meta.text=a.meta(p)
+        // The NBA Extra visual already carries the title.
+        v.title.visibility=if(p.source==NovaProgram.Source.SHORTCUT) View.INVISIBLE else View.VISIBLE
         v.badge.visibility=if(p.source==NovaProgram.Source.SHORTCUT && p.live) View.VISIBLE else View.GONE
         val fraction=p.progress
         v.track.visibility=if(fraction==null) View.GONE else View.VISIBLE
@@ -397,7 +404,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
                 bindCard(p)
                 if(old[i].images(false)!=p.images(false)) {
                     thumbs.remove(i)?.cancel()
-                    cardViews.getValue(p.stableKey).image.setImageResource(if(p.source==NovaProgram.Source.SHORTCUT) R.drawable.nova_extra else R.drawable.nova_wall)
+                    placeholder(cardViews.getValue(p.stableKey).image,p)
                 }
                 if(old[i].images(true)!=p.images(true)) warm.remove(i)?.cancel()
             }
@@ -468,10 +475,13 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         }
         action.visibility=View.VISIBLE
     }
+    private fun placeholder(image:ImageView,p:NovaProgram) {
+        if(p.source==NovaProgram.Source.SHORTCUT) image.setImageDrawable(NovaExtraArt(false)) else image.setImageResource(R.drawable.nova_wall)
+    }
     private fun card(p: NovaProgram,w: Int,index:Int): FrameLayout {
         val h=w*9/16
         val box=u.frame().apply { background=u.shape(NovaDesign.slate,NovaDesign.cardRadius); clipToOutline=true }
-        val img=u.art(NovaDesign.cardRadius).apply { tag="art:"+p.stableKey; setImageResource(if(p.source==NovaProgram.Source.SHORTCUT) R.drawable.nova_extra else R.drawable.nova_wall) }
+        val img=u.art(NovaDesign.cardRadius).apply { tag="art:"+p.stableKey; placeholder(this,p) }
         u.place(box,img,0,0,w,h)
 
         u.place(box,View(a).apply { background=u.fade(0x00080B11,0x4A080B11,0xF7080B11.toInt()) },0,h/3,w,h-h/3)

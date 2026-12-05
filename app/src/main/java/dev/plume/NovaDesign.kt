@@ -23,6 +23,11 @@ internal object NovaDesign {
     val pearl = Color.rgb(247,246,241)
     val muted = Color.rgb(184,192,202)
     val accent = Color.rgb(235,193,140)
+    val navBar = Color.argb(237,16,23,35)
+    /** The tab that has the focus, and the current tab while the focus is in the page. */
+    val navPill = Color.rgb(76,106,156)
+    val navResting = Color.rgb(42,55,80)
+    val navInk = Color.rgb(179,188,203)
     const val edge = 76
     const val cardRadius = 19
     const val focusMs = 160L
@@ -99,6 +104,8 @@ internal class NovaStage(c: Context, val unit: Float, val motion: Boolean) : Fra
         v.setOnFocusChangeListener { view, focused ->
             val tile=key.startsWith("dock:") || key.startsWith("app:") || key.startsWith("station:")
             view.foreground=when {
+                // A header tab shows its focus with the slate blue pill: no outline on top of it.
+                key.startsWith("nav:")->null
                 focused && tile->android.graphics.drawable.LayerDrawable(arrayOf(shape(Color.TRANSPARENT,radius,0xff101722.toInt(),9),
                     shape(Color.TRANSPARENT,radius-2,NovaDesign.pearl,4))).apply {val inset=px(2);setLayerInset(1,inset,inset,inset,inset)}
                 focused->shape(Color.TRANSPARENT,radius,NovaDesign.pearl,3)

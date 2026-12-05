@@ -69,10 +69,8 @@ internal class NovaNbaHub(private val a: NovaHomeActivity):NovaSectionPage {
         u.place(u,View(a).apply { background=u.fade(0xff28303a.toInt(),0xff131a25.toInt(),NovaDesign.obsidian) },0,0,1920,440)
         u.place(u,object: View(a) {
             private val pen=Paint(Paint.ANTI_ALIAS_FLAG).apply { color=0x285e7585; style=Paint.Style.STROKE; strokeWidth=2.8f }
-            override fun onDraw(canvas: Canvas) { canvas.save(); canvas.scale(width/740f,height/205f)
-                canvas.rotate(-12f,455f,100f); canvas.drawRect(10f,-135f,723f,280f,pen); canvas.drawLine(366f,-135f,366f,280f,pen)
-                canvas.drawCircle(366f,72f,55f,pen); canvas.drawCircle(60f,72f,154f,pen); canvas.drawRect(10f,28f,143f,116f,pen)
-                canvas.drawCircle(675f,72f,154f,pen); canvas.drawRect(590f,28f,723f,116f,pen); canvas.restore()
+            override fun onDraw(canvas: Canvas) {
+                canvas.save();canvas.scale(width/NovaCourt.width,height/NovaCourt.height);NovaCourt.draw(canvas,pen);canvas.restore()
             }
         },1120,108,740,160)
         rows+=novaHeader(a)

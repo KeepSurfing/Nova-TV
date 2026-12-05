@@ -1,5 +1,13 @@
 # Validation and screenshots
 
+## 0.9.0, lot 2 : finitions
+
+**Contenu.** Lueur des favorites, pastille du menu, engrenage, durées des transitions, lignes à trois points, visuel NBA Extra.
+
+**Hôte.** 147 tests dans 27 suites, sans échec ; 11 nouveaux dans `NovaFinishTest` : une seule lueur restante après des changements de focus rapides, ordre des calques, opacité maximale et décroissance jusqu’aux bords, couleurs modérées et fond blanc, pastille avec et sans focus, engrenage, fin de la transition, géométrie des lignes à trois points et absence de pixel hors du terrain à 720p, 1080p, 1440p et 2160p, carte et fond NBA Extra. Lint : 0 erreur, 27 avertissements, 6 filtrés. Rendus inspectés : menu ciblé et au repos, engrenage, lueurs, carte et fond NBA Extra, page NBA et terrain.
+
+**Non vérifié.** Rendu de la lueur sur la dalle, réactivité ressentie et mesurée des onglets, instrumentation (sans AVD).
+
 ## Accueil : navigation, carrousel et message de bienvenue (0.8.8)
 
 Premier lot de la 0.9.0.

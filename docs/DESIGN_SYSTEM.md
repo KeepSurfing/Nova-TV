@@ -1,5 +1,15 @@
 # Cinematic Obsidian
 
+## Finitions en 0.9.0
+
+Le menu repose sur un fond bleu nuit `#101723`. La pastille de la section affichée est bleu ardoise `#4C6A9C` quand son onglet a le focus, avec un texte blanc et sans contour ; quand le focus est dans la page, elle s’assombrit en `#2A3750`. Les autres onglets sont en `#B3BCCB`. « Réglages » devient un engrenage vectoriel dessiné pour NOVA, qui garde son nom pour l’accessibilité. Cartes, bannières et boutons conservent leur contour clair. La pastille glisse en 150 ms et les pages en 180 ms ; une répétition de touche est acceptée toutes les 240 ms.
+
+Derrière une favorite ciblée, une lueur diffuse part du bord visible de la bannière et s’éteint avant les limites de sa vue, à 24 % d’opacité au plus, 18 % pour un blanc ou un gris. La couleur de marque ou d’illustration est modérée en saturation et en luminosité ; un fond blanc ne l’emporte plus sur la couleur d’un logo. Toutes les lueurs sont placées sous toutes les bannières et disparaissent avec le focus en 150 ms. L’opacité reste à confirmer sur la dalle.
+
+Le terrain décoratif de la page NBA garde sa place, sa teinte et son inclinaison. Chaque ligne à trois points est formée de deux segments droits depuis la ligne de fond et d’un arc autour du panier, dans les proportions réelles, et le dessin est découpé aux limites du terrain.
+
+La carte et le fond NBA Extra sont deux compositions de NOVA, dessinées à la résolution d’affichage : ballon, lignes de terrain et titre « NBA Extra ». Ce ne sont pas des visuels de beIN SPORTS.
+
 ## Interaction de salon en 0.8.0
 
 La capsule indique la section et le contour indique le focus. Un déplacement horizontal dans le menu ouvre la section, OK garde l’onglet sélectionné et Bas entre dans sa page. Les deux pages et leurs fonds glissent en sens opposés à travers la fenêtre pendant 250 ms, sous le même en-tête. Une nouvelle direction interrompt la transition. Le réglage de mouvement réduit applique directement la destination.

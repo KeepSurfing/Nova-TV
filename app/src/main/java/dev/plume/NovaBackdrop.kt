@@ -31,7 +31,8 @@ internal class NovaBackdrop(context:Context):View(context) {
     val bitmap:Bitmap? get()=current
     /** True while a crossfade runs. Read by the diagnostics and the tests. */
     val fading:Boolean get()=fraction<1f
-    private var wallRes=0
+    private var wallKey:Any?=null
+    private var programme:(()->Drawable?)?=null
     private var wall:Drawable?=null
     private var previous:Bitmap?=null
     private var animation:ValueAnimator?=null
@@ -43,9 +44,12 @@ internal class NovaBackdrop(context:Context):View(context) {
     private var previousGeometry:BackdropGeometry?=null
     init { wall(neutralWall(context)); importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO }
     /** Neutral wall drawn under the image. The drawable is created once per resource. */
-    fun wall(res:Int) {
-        if(res==wallRes) return
-        wallRes=res;wall=context.getDrawable(res)?.apply { setBounds(0,0,width,height) };invalidate()
+    fun wall(res:Int) { programme=null;ground(res) {context.getDrawable(res)} }
+    /** A visual drawn by NOVA for one programme, in place of the neutral wall. */
+    fun programmeWall(key:String,create:()->Drawable) { programme=create;ground(key,create) }
+    private fun ground(key:Any,create:()->Drawable?) {
+        if(key==wallKey) return
+        wallKey=key;wall=create()?.apply { setBounds(0,0,width,height) };invalidate()
     }
     private fun geometryOf(b:Bitmap?)=if(b!=null && width>0 && height>0) backdropGeometry(b.width,b.height,width,height) else null
     private fun measureImages() { geometry=geometryOf(current);previousGeometry=geometryOf(previous) }
@@ -65,7 +69,11 @@ internal class NovaBackdrop(context:Context):View(context) {
     }
     /** Takes over the image of the backdrop this one replaces, opaque on its first frame. */
     fun adopt(other:NovaBackdrop) {
-        if(other.wallRes!=0) wall(other.wallRes)
+        when(val key=other.wallKey) {
+            is Int->wall(key)
+            // The factory holds nothing of the page it came from.
+            is String->other.programme?.let {programme=it;ground(key,it)}
+        }
         current=other.current
         fraction=1f
         geometry=geometryOf(current) ?: other.geometry

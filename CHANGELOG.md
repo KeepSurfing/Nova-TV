@@ -14,6 +14,15 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.9.0
+
+- Show the current tab with a slate blue pill. The white outline around tabs is gone.
+- Show a gear for **Settings** in the top menu.
+- Change tabs faster.
+- Soften the light behind the focused favorite application.
+- Draw the three-point lines of the **NBA** court inside the court.
+- Show a new NOVA visual for **NBA Extra**. It is not broadcaster artwork.
+
 ## 0.8.8
 
 - Show a welcome message on **Home** when no title has the focus. The greeting follows the time in France.
