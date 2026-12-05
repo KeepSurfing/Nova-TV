@@ -723,7 +723,7 @@ class NovaHomeActivity : Activity() {
         draw()
     }
     /** Publisher images exist for this title and the viewer has not allowed them yet. */
-    internal fun artworkMissing(p:NovaProgram)=!demo && !online &&
+    internal fun artworkMissing(p:NovaProgram)=!demo && !online && p.source!=NovaProgram.Source.SHORTCUT &&
         (p.images(true)+p.images(false)).any { it.startsWith("https://",true) }
     internal fun itemMenu(p:NovaProgram) {
         if(p.source==NovaProgram.Source.SHORTCUT) {extra.settings();return}

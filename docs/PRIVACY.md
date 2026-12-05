@@ -30,6 +30,8 @@ Toutes les requêtes sont en HTTPS, faites au premier plan, sans compte ni clé.
 | `tv-sports.fr` | calendrier des diffusions en France | page NBA, toutes les 6 h | dernier calendrier | diffuseur inconnu | source citée dans le rapport d’intégration | Guide TV NBA |
 | `epgshare01.online` ou l’adresse XMLTV saisie | programme des chaînes | onglet TV, guide de plus de 24 h, au plus une fois par heure | un guide | guide signalé ancien, abandonné après 48 h | voir `EPG_INTEGRATION.md` | Guide TV |
 | `www.canalplus.com` | page publique de NBA Extra | au plus une fois par heure | dernière information | carte sans horaire confirmé | aucune | Catalogue CANAL+ |
+| `artworks.360.audion.fm` | logo de NBA Extra, adresse fixe de la page podcast beIN SPORTS (800 × 800) | carte NBA Extra affichée | cache des illustrations, 24 h | visuel dessiné par NOVA | marques beIN SPORTS et NBA, aucune licence accordée | Illustrations |
+| `static-cdn.tv.sfr.net` | plateau de NBA Extra, adresse fixe d’une image du guide TV (1920 × 1080) | fond de la carte NBA Extra, préparé avec les cartes voisines | cache des illustrations, 24 h | visuel dessiné par NOVA | image de la chaîne, aucune licence accordée | Illustrations |
 | hôtes des images publiées par les éditeurs | illustrations, à l’adresse fournie par l’éditeur | à l’affichage | disque et mémoire bornés | fond neutre | marques des éditeurs | Illustrations |
 
 Les liens vers Molotov, TF1+, M6+, Netflix, Prime Video, la NBA, ESPN ou Open-Meteo ne sont ouverts que sur votre demande, dans l’application concernée.

@@ -44,7 +44,10 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         val key=if(show) p?.stableKey else null
         if(requested==key) { snapshot();return }
         requested=key;val generation=++heroVersion;heroRequest?.cancel();heroRequest=null
-        if(show && p?.source==NovaProgram.Source.SHORTCUT) hero.programmeWall("nba-extra") {NovaExtraArt(true)} else hero.wall(neutralWall(a))
+        // NOVA's own NBA Extra visual stands in only where the broadcaster's picture is not to be had.
+        val shortcut=show && p?.source==NovaProgram.Source.SHORTCUT
+        fun drawnWall()=hero.programmeWall("nba-extra") {NovaExtraArt(true)}
+        if(shortcut && !a.online) drawnWall() else hero.wall(neutralWall(a))
         if(!show) {
             backgroundState="neutral";hero.tag=null;hero.show(null,motion);snapshot();return
         }
@@ -66,6 +69,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
                 }
                 // Audit B2: an image already in memory when this page is built appears at once. A rebuilt Home
                 // (return from an app, new data) no longer fades its backdrop in again from the neutral wall.
+                if(bitmap==null && shortcut) drawnWall()
                 hero.show(bitmap,motion && !(resolving && firstBackdrop));firstBackdrop=false;snapshot()
             }
         }
@@ -202,7 +206,11 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         }
         for(i in range) if(i !in thumbs) {
             val p=items[i]; val img=cards[i].findViewWithTag<ImageView>("art:"+p.stableKey)
-            thumbs[i]=a.art.program(p,false,a.online,u.px(width)) { if(it!=null && a.ui===u) img.setImageBitmap(it) }
+            thumbs[i]=a.art.program(p,false,a.online,u.px(width)) {
+                if(it!=null && a.ui===u) {
+                    if(p.source==NovaProgram.Source.SHORTCUT) img.setImageDrawable(NovaExtraCover(it)) else img.setImageBitmap(it)
+                }
+            }
         }
     }
     private fun scrollRow(x:Int,smooth:Boolean) {

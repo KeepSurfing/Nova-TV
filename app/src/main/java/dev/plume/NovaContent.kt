@@ -42,6 +42,8 @@ internal data class NovaProgram(
         else -> State.UNKNOWN
     }
     fun images(hero: Boolean): List<String> {
+        // A shortcut has one picture for each use: its square cover never stands in for its backdrop.
+        if(source==Source.SHORTCUT) return listOfNotNull(if(hero) backdrop else thumbnail)
         fun landscape(aspect: Int?) = aspect != null && aspect in 0..2
         return buildList {
             if(hero) backdrop?.let(::add)

@@ -14,6 +14,11 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.10.2
+
+- The **NBA Extra** card shows the logo of the programme. Behind the card, NOVA shows its studio.
+- NOVA gets these two pictures only when you permit publisher artwork. If it cannot, it shows its own visual.
+
 ## 0.10.1
 
 - **NOVA Zapping** moves smoothly on the television. NOVA now keeps the screen behind the row as one image.

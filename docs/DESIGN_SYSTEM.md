@@ -18,7 +18,7 @@ Derrière une favorite ciblée, une lueur diffuse part du bord visible de la ban
 
 Le terrain décoratif de la page NBA garde sa place, sa teinte et son inclinaison. Chaque ligne à trois points est formée de deux segments droits depuis la ligne de fond et d’un arc autour du panier, dans les proportions réelles, et le dessin est découpé aux limites du terrain.
 
-La carte et le fond NBA Extra sont deux compositions de NOVA, dessinées à la résolution d’affichage : ballon, lignes de terrain et titre « NBA Extra ». Ce ne sont pas des visuels de beIN SPORTS.
+Depuis la 0.10.2, avec l’accord des illustrations, la carte NBA Extra montre le logo officiel de l’émission et son fond le plateau. Le logo est carré : NOVA le montre un peu plus haut que la carte, sans son pied qui répète « beIN SPORTS », et prolonge le mur de chaque côté avec la teinte de chaque ligne. Sans accord ou sans réseau, les deux compositions de NOVA (ballon, lignes de terrain et titre « NBA Extra ») prennent le relais ; ce ne sont pas des visuels de beIN SPORTS. Aucune image de la chaîne n’est livrée dans l’application.
 
 ## Interaction de salon en 0.8.0
 

@@ -86,7 +86,7 @@ internal class NovaExtra(private val a:NovaHomeActivity) {
         val caption=if(current!=null) t("En direct","On air") else t("Replays","Replays")
         val text=listOfNotNull(caption,dated?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))).joinToString(" · ")
         return NovaProgram("com.canal.android.canal","nba-extra","NBA Extra",NovaProgram.Source.SHORTCUT,
-            live=current!=null,episodeTitle=text,genre="Basketball")
+            live=current!=null,episodeTitle=text,genre="Basketball",thumbnail=EXTRA_COVER,backdrop=EXTRA_STUDIO)
     }
     fun actionLabel(live:Boolean)=if(live) t("Fiche de l’émission","Programme page") else if(replay()?.page!=null)
         t("Ouvrir l’édition","Open episode") else t("Consulter les replays","Browse replays")

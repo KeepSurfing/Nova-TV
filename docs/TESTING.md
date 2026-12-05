@@ -1,5 +1,17 @@
 # Validation and screenshots
 
+## 0.10.2 : images de NBA Extra (5 décembre 2026)
+
+**Hôte.** Construction propre : 257 tests dans 39 suites, sans échec ni test ignoré ; lint : 0 erreur, 26 avertissements, 6 filtrés. APK release non signé : 886 029 octets. Deux tests nouveaux (`NovaExtraPicturesTest`) : une adresse par usage (logo pour la carte, plateau pour le fond), et le prolongement du logo carré sur une carte large, sans ses couleurs sur les côtés ni son pied.
+
+**Rendus.** Relus avec les deux vraies images posées dans l’accueil par un test provisoire non conservé ; un premier prolongement laissait des traînées horizontales, corrigé. La suite normale tourne en démonstration, sans accord des illustrations : elle montre toujours le visuel de NOVA.
+
+**TCL.** Diagnostic fait sur la 0.10.1 installée, avant ce changement : une entrée d’historique Prime Video restée sans visuel n’a ni adresse d’image ni copie (« Champ absent »), les dix copies appartiennent aux cinq titres publiés. La sauvegarde locale du 4 décembre montre l’entrée déjà sans image : le titre avait quitté les publications avant que NOVA garde adresses (0.9.0) et copies (0.9.1). Ce n’est pas corrigeable par NOVA seule.
+
+**TCL, après installation.** 0.10.2 (code 25) installée par-dessus la 0.10.1 à 17:04 : SHA-256 du `base.apk` identique à l’APK signé, date de première installation inchangée, mêmes 20 paquets désactivés, NOVA titulaire du rôle Accueil, assistances coupées par la mise à jour, aucune ligne dans le journal des plantages. Avec des touches injectées : le logo s’affiche sur la carte NBA Extra et le plateau en fond de la carte ciblée. L’entrée d’historique sans visuel le reste, comme attendu. Le retour au visuel de NOVA sans réseau n’a pas été essayé sur la TV.
+
+**Instrumentation.** Non exécutée : aucun AVD de télévision.
+
 ## 0.10.1 : fluidité de la rangée (5 décembre 2026)
 
 **Hôte.** Construction propre : 255 tests dans 38 suites, sans échec ni test ignoré ; lint : 0 erreur, 26 avertissements, 6 filtrés. APK release non signé : 885 033 octets. Un test nouveau vérifie que la page n’est gardée en image que tant que la rangée est là, fermeture animée comprise.
