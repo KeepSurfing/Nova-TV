@@ -143,7 +143,7 @@ internal class NovaLive(val a:NovaHomeActivity) {
         val list=channels.filterNot { it.id==c.id }+c
         try {replace(list);selected=c.id;a.draw()} catch(_:IllegalArgumentException) { toast(t("Numéro ou identifiant guide déjà utilisé, ou valeur incorrecte.","Number or guide ID already used, or invalid value.")) }
     }
-    fun clearHistory(){prefs.edit().remove("tv_requested").remove("tv_opened").remove("tv_confirmed").apply();attempt=null}
+    fun clearHistory(){prefs.edit().remove("tv_requested").remove("tv_opened").remove("tv_confirmed").remove("zap_selected").apply();attempt=null}
     fun toast(s:String)=Toast.makeText(a,s,Toast.LENGTH_SHORT).show()
     fun installed(key:String):Boolean {
         if(key=="TUNER") return tuner.channels.isNotEmpty()
@@ -223,8 +223,10 @@ internal class NovaLive(val a:NovaHomeActivity) {
         attempt=TvAttempt(c.id,out.name,if(raw.startsWith("molotov:")) "candidate" else "page",resolved,opened,System.currentTimeMillis(),if(!resolved)"unresolved" else if(!opened)"refused" else "")
         if(!opened){toast(stateLabel(if(resolved)"refused" else "unresolved"));a.draw()}
     }
-    fun open(c:LiveChannel,route:String=c.preferred) {
-        if(!c.enabled || route !in c.routes) return
+    /** Whether Android accepted a destination. [back] adds a way back to the row the channel was chosen from. */
+    fun open(c:LiveChannel,route:String=c.preferred,back:(()->Unit)?=null):Boolean {
+        if(!c.enabled || route !in c.routes) return false
+        val row=back?.let {listOf(t("Revenir au Zapping","Back to Zapping") to it)}.orEmpty()
         selected=c.id
         val out=TvOutlet.entries.find { it.name==route }
         val pkg=out?.pkg ?: route.removePrefix("app:")
@@ -232,7 +234,7 @@ internal class NovaLive(val a:NovaHomeActivity) {
             demoRequested=c.id
             attempt=TvAttempt(c.id,route,"demo",false,false,System.currentTimeMillis())
             a.menu(c.name,t("Démonstration · destination simulée","Demo · simulated destination")+" · "+routeName(route),
-                listOf(t("Fermer","Close") to {}));return
+                row+(t("Fermer","Close") to {}));return false
         }
         prefs.edit().putString("tv_requested",c.id).apply()
         val exact=out?.let { StationLinks.intent(testedLink(c,it),it) }
@@ -283,15 +285,17 @@ internal class NovaLive(val a:NovaHomeActivity) {
         attempt=TvAttempt(c.id,actualRoute,strategy,resolved,success,System.currentTimeMillis(),reason)
         if(!success) {
             val actions=mutableListOf<Pair<String,()->Unit>>()
-            for(alt in c.routes.filter { it!=route && available(c,it) }) actions+=routeName(alt) to { open(c,alt) }
+            for(alt in c.routes.filter { it!=route && available(c,it) }) actions+=routeName(alt) to { open(c,alt,back);Unit }
             if(out?.pkg!=null) {
                 val play=Intent(Intent.ACTION_VIEW,Uri.parse("market://details?id="+out.pkg)).setPackage("com.android.vending")
                 if(handler(play,"com.android.vending")) actions+=t("Voir sur Google Play","View on Google Play") to { a.launch(play) }
             }
+            actions+=row
             actions+=t("Modifier la destination","Change destination") to { NovaLivePage(a).edit(c) }
             actions+=t("Fermer","Close") to {}
             a.menu(c.name,routeName(route)+" · "+t("Destination indisponible sur ce téléviseur","Destination unavailable on this TV"),actions)
         }
+        return success
     }
     fun available(c:LiveChannel,route:String)=if(route=="TUNER") tuner.matches[c.id]!=null && canResolve(c,route) else installed(route) || canResolve(c,route)
     fun zap(up:Boolean) {
@@ -334,7 +338,10 @@ internal class NovaLive(val a:NovaHomeActivity) {
         when(result) {
             ChannelDigits.Result.Pending->{banner(pending,channels.find { it.enabled && it.number==pending.toIntOrNull() },false);main.postAtTime(expire,digits.deadline)}
             ChannelDigits.Result.Invalid->{banner("—",null,true)}
-            is ChannelDigits.Result.Selected->{banner(result.channel.number.toString(),result.channel,true);open(result.channel)}
+            is ChannelDigits.Result.Selected->{
+                banner(result.channel.number.toString(),result.channel,true)
+                if(open(result.channel) && a.zapping.fromKeypad) a.zapping.openedFromKeypad(result.channel.id)
+            }
         }
     }
     fun cancelNumber(){main.removeCallbacks(expire);digits.cancel();device=null;removeOverlay()}
@@ -406,7 +413,14 @@ internal class NovaLive(val a:NovaHomeActivity) {
         val list=channels;val now=guideClock.millis();val ver=++token
         tunerJob=worker.submit {
             val snap=runCatching { tunerRead(a,list,s,now) }.getOrNull() ?: return@submit
-            main.post { if(ver==token && !a.isDestroyed && !s.isCanceled && snap!=tuner) {tuner=snap;tunerShows=snap.shows.groupBy { it.channel };if(a.page=="tv:pad") a.refreshPad?.invoke() else if(a.page.startsWith("tv") && pending.isEmpty()) a.draw()} }
+            main.post { if(ver==token && !a.isDestroyed && !s.isCanceled) {
+                tunerKnown=true
+                if(snap!=tuner) {
+                    tuner=snap;tunerShows=snap.shows.groupBy { it.channel }
+                    if(a.page=="tv:pad") a.refreshPad?.invoke() else if(a.page.startsWith("tv") && pending.isEmpty()) a.draw()
+                    a.zapping.dataChanged()
+                }
+            } }
         }
     }
     private var lastTunerRequest=0L
@@ -439,7 +453,18 @@ internal class NovaLive(val a:NovaHomeActivity) {
             }}
         }
     }
-    fun loadGuide(uri:Uri?,network:Boolean) {
+    private var tunerKnown=false
+    /**
+     * What NOVA Zapping shows comes from what is already on the television: the saved guide and the tuner
+     * listings are read once if no page has done it yet. This never starts a download.
+     */
+    fun prepareGuide() {
+        if(a.demo) return
+        if(!tunerKnown) refreshTuner()
+        if(!loadedGuide && guideJob?.isDone!=false) loadGuide(null,false,follow=false)
+    }
+    /** [follow]: a cache read may be followed by the daily download that the guide settings allow. */
+    fun loadGuide(uri:Uri?,network:Boolean,follow:Boolean=true) {
         if(network && !prefs.getBoolean("tv_epg_network",false)) return
         guideJob?.cancel(true);val ver=++generation;val list=channels;val now=guideClock.millis()
         val automatic=french && uri==null
@@ -477,7 +502,8 @@ internal class NovaLive(val a:NovaHomeActivity) {
                     if(network) guideHttp=response
                     a.extra.guideChanged()
                     if(a.page.startsWith("tv")) a.draw()
-                    if(fromCache && automatic) maybeGuide()
+                    a.zapping.dataChanged()
+                    if(fromCache && automatic && follow) maybeGuide()
                 }}
             } catch(e:Exception){main.post {if(ver==generation){
                 loadedGuide=true;guideState=if(fromCache && !file.baseFile.exists()) "empty" else "error"
@@ -485,7 +511,8 @@ internal class NovaLive(val a:NovaHomeActivity) {
                 if(automatic && (fromCache || response==304)) prefs.edit().remove("tv_epg_modified").apply()
                 if(network) guideHttp=(e as? GuideHttp)?.status ?: response
                 if(a.page.startsWith("tv")) a.draw()
-                if(fromCache && automatic) maybeGuide()
+                a.zapping.dataChanged()
+                if(fromCache && automatic && follow) maybeGuide()
             }}}
         }
     }

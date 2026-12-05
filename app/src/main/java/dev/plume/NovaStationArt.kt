@@ -15,8 +15,7 @@ internal fun stationSurface(bitmap:Bitmap):Int {
     return if(weight>0 && brightness/weight<120000) 0xffe9edf0.toInt() else 0xff182331.toInt()
 }
 
-internal fun NovaLive.paintLogo(c:LiveChannel,view:ImageView,width:Int,onShown:(Boolean)->Unit={}) {
-    val stage=a.ui
+internal fun NovaLive.paintLogo(c:LiveChannel,view:ImageView,width:Int,stage:NovaStage=a.ui,onShown:(Boolean)->Unit={}) {
     val keys=logoSources(c)
     view.scaleType=ImageView.ScaleType.FIT_CENTER
     val pad=stage.px(if(width>140) 9 else 4)

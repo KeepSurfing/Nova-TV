@@ -40,7 +40,7 @@ class NovaEightTest {
                 val dir=java.io.File("build/reports/nova-views").apply {mkdirs()}
                 java.io.File(dir,"v80-$name.png").outputStream().use {bitmap.compress(Bitmap.CompressFormat.PNG,98,it)};bitmap.recycle()
             }
-            settle();a.prefs.edit().putBoolean("reduced",true).apply()
+            settle();a.prefs.edit().putBoolean("reduced",true).putString("zap_key","pad").apply()
             val examples=NovaDemo.feed(a,"cinema",emptySet()).items
             a.feed=NovaFeed((0 until 8).map {examples[it%examples.size].copy(contentId="gallery-$it",rowId=it.toString())})
             a.draw(false);settle()

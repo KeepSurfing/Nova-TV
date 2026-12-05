@@ -73,7 +73,7 @@ internal fun NovaHomeActivity.numberKeyMenu() {
     }
     val open=words("Ouvrir Accessibilité","Open Accessibility settings") to { accessibility() }
     val off=words("Désactiver","Disable") to { prefs.edit().remove(NovaNumberKey.ACTIVE).apply();NovaNumberKey.refresh();draw() }
-    menu(title,if(NovaNumberKey.connected) words("La touche 123 ouvre le pavé sans le message de TCL tant que NOVA est à l’écran.","The 123 key opens the keypad without the TCL message while NOVA is on screen.")
+    menu(title,if(NovaNumberKey.connected) words("La touche 123 répond sans le message de TCL tant que NOVA est à l’écran.","The 123 key works without the TCL message while NOVA is on screen.")
         else words("Dans Accessibilité, ouvrez Touche 123 NOVA et activez-la. Si elle paraît déjà active, désactivez-la puis réactivez-la.",
             "In Accessibility, open NOVA 123 key and turn it on. If it already looks on, turn it off, then on again."),
         if(NovaNumberKey.connected) listOf(close,off,open) else listOf(open,off,close))

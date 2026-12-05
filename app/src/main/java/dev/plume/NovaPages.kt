@@ -31,6 +31,8 @@ internal fun NovaHomeActivity.pageStamp(section:String,unit:Float,motion:Boolean
         // The Today page updates in place; Settings shows whether the weather is on.
         key.startsWith("weather_") -> section=="settings"
         key.startsWith("tv_") -> section=="tv"
+        key=="zap_selected" -> false
+        key.startsWith("zap_") -> section=="settings"
         else -> true
     }}
     val common=listOf(width,height,NovaHeader.signature(this,unit,motion),demo,HashMap(settings))

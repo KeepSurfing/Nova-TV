@@ -27,6 +27,7 @@ class NovaHomeActivity : Activity() {
     internal val history by lazy { ObservedHistory(getSharedPreferences("nova.observed.v1",MODE_PRIVATE),art.stills) }
     internal val hardware by lazy {NovaHardware(this)}
     internal val remote by lazy { NovaRemoteSetup(this) }
+    internal val zapping by lazy { NovaZapping(this) }
     internal val startedAt=SystemClock.elapsedRealtime()
     internal var focusToDrawMs:Long?=null
     internal var firstLayoutMs:Long?=null
@@ -79,8 +80,10 @@ class NovaHomeActivity : Activity() {
     /** Audit step D: the section pages, attached to the window and hidden between two visits. */
     private val pages=mutableMapOf<String,NovaStage>()
     private val releaseApps=Runnable { pages["apps"]?.takeIf {it!==ui && it!==underPad}?.let(::drop) }
-    private fun motionAllowed()=android.animation.ValueAnimator.areAnimatorsEnabled() && !prefs.getBoolean("reduced",false) && prefs.getString("quality","auto") != "performance"
-    private fun pageUnit()=minOf(host.width/1920f,host.height/1080f)
+    internal fun motionAllowed()=android.animation.ValueAnimator.areAnimatorsEnabled() && !prefs.getBoolean("reduced",false) && prefs.getString("quality","auto") != "performance"
+    internal fun pageUnit()=minOf(host.width/1920f,host.height/1080f)
+    /** Where an overlay goes, above the pages, once the window has been measured. */
+    internal fun overlayHost():FrameLayout? = if(::host.isInitialized && ::ui.isInitialized && host.width>0 && !isDestroyed) host else null
     private fun stampOf(section:String)=pageStamp(section,pageUnit(),motionAllowed(),host.width,host.height)
     private fun block(stage:NovaStage) {
         stage.retiring=true;stage.descendantFocusability=ViewGroup.FOCUS_BLOCK_DESCENDANTS
@@ -124,6 +127,12 @@ class NovaHomeActivity : Activity() {
         stage.page?.enter(tabs)
     }
     internal fun closeKeypad(){
+        val row=zapping.takeKeypadChannel()
+        leaveKeypad()
+        // A keypad opened from NOVA Zapping returns to the row, on the channel it was left on.
+        if(row!=null) zapping.show(row.ifEmpty {null})
+    }
+    private fun leaveKeypad(){
         refreshPad=null
         val under=underPad
         if(under==null || under===ui || pages[keypadReturn]!==under || under.stamp!=stampOf(keypadReturn)) { go(keypadReturn,restore=keypadFocus);return }
@@ -236,9 +245,10 @@ class NovaHomeActivity : Activity() {
         private set
     private var dialogReturn: String? = null
     private fun focusedKey() = if (::ui.isInitialized) ui.findFocus()?.tag as? String else null
+    internal fun focusedTag() = focusedKey()
     private val refresh = Runnable { read() }
     /** Waits for the system to connect the assistance before NOVA says it is off. */
-    private val assistCheck = Runnable { if(active && dialog==null && page in novaSections) warnAssistanceOff() }
+    private val assistCheck = Runnable { if(active && dialog==null && !zapping.open && page in novaSections) warnAssistanceOff() }
     private val observer = object : ContentObserver(main) { override fun onChange(selfChange: Boolean) = schedule() }
     private val packages = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { packagesDirty=true;destinations.evictAll()
         if(i.action==Intent.ACTION_PACKAGE_REMOVED && !i.getBooleanExtra(Intent.EXTRA_REPLACING,false)) {
@@ -278,7 +288,7 @@ class NovaHomeActivity : Activity() {
         window.setBackgroundDrawable(null)
         host.addOnLayoutChangeListener { _,l,t,r,b,ol,ot,orr,ob ->
             if(firstLayoutMs==null && r>l && b>t) firstLayoutMs=SystemClock.elapsedRealtime()-startedAt
-            if (r-l != orr-ol || b-t != ob-ot) host.post { if (!isDestroyed) draw() }
+            if (r-l != orr-ol || b-t != ob-ot) host.post { if (!isDestroyed) { zapping.dismiss(); draw() } }
         }
     }
     private fun scenarioFrom(source: Intent): Boolean {
@@ -411,7 +421,7 @@ class NovaHomeActivity : Activity() {
         }
     }
     override fun onPause() {
-        NovaNumberKey.left(this);cancelSectionEntry(null)
+        zapping.pause();NovaNumberKey.left(this);cancelSectionEntry(null)
         extra.pause();retirePage?.invoke();hardware.stop();remote.reset(); live.recording=false;live.events.clear()
         main.removeCallbacks(assistCheck)
         active = false; nbaView?.cancelPress();live.pause(); probeSignal?.cancel(); main.removeCallbacks(lateRefresh); nba.stop(); stopToday(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
@@ -478,6 +488,7 @@ class NovaHomeActivity : Activity() {
         if(runIfStaying!=null && novaSection(runIfStaying)==novaSection(page)) sectionEntry.run()
     }
     internal fun go(next: String, fromTab:Boolean=false,restore:String?=null) {
+        zapping.leavingPage(next)
         cancelSectionEntry(next)
         val deferEntry=fromTab && active && novaSection(next)!=novaSection(page)
         val origin=focusedKey()
@@ -522,6 +533,7 @@ class NovaHomeActivity : Activity() {
     /** The shown page changed: build it again. The other section pages compare their stamp on their next visit. */
     internal fun draw(remember: Boolean = true) = present(remember,false)
     private fun present(remember:Boolean,reuse:Boolean) {
+        if(zapping.holdRedraw()) return
         if(remember && retirePage!=null){refreshAfterSwipe=true;return}
         refreshAfterSwipe=false
         refreshPad=null
@@ -616,6 +628,7 @@ class NovaHomeActivity : Activity() {
             })
         }
         live.restoreBanner()
+        zapping.raise()
     }
     internal fun orderedApps(): List<NovaApp> {
         val order=prefs.getString("library_order","").orEmpty().split('|').withIndex().associate { it.value to it.index }
@@ -730,6 +743,7 @@ class NovaHomeActivity : Activity() {
         })+artwork)
     }
     internal fun menu(title: String, body: String, actions: List<Pair<String,() -> Unit>>,station:LiveChannel?=null,bodyLines:Int=6) {
+        zapping.dismiss()
         if(live.pending.isNotEmpty()) live.cancelNumber()
         // The release of the key that opened this dialog is delivered to the dialog, never to live.key()/remote.key().
         live.releaseKeys(); remote.releaseKeys()
@@ -788,13 +802,14 @@ class NovaHomeActivity : Activity() {
     override fun onWindowFocusChanged(hasFocus:Boolean) {
         super.onWindowFocusChanged(hasFocus)
         // Any other window taking focus (AlertDialog, system panel) receives the pending key releases. Audit B3.
-        if(!hasFocus) { live.releaseKeys(); remote.releaseKeys() }
+        if(!hasFocus) { live.releaseKeys(); remote.releaseKeys(); zapping.releaseKeys() }
     }
     /** The 123 key, taken from the system by the optional key filter: only for the focused NOVA window.
      *  During the key test it goes on to the window, which records it once. */
     internal fun numberKey(event:KeyEvent):Boolean = hasWindowFocus() && !live.recording && dispatchKeyEvent(event)
     override fun dispatchKeyEvent(event:KeyEvent):Boolean {
         if(active && ::ui.isInitialized && dialog==null) {
+            if(zapping.key(event)) return true
             if(event.action==KeyEvent.ACTION_DOWN) rememberContentFocus()
             if(headerKey(event) || remote.key(event) || live.key(event)) return true
         }
@@ -802,6 +817,7 @@ class NovaHomeActivity : Activity() {
     }
     @Deprecated("Remote Back")
     override fun onBackPressed() {
+        if(zapping.open) { zapping.close();return }
         if(page=="today" && todayView?.back()==true) return
         if(page=="home" && homePage?.immersive==true) homePage?.restoreMenu() else if(page=="tv:pad") closeKeypad() else if(page in setOf("settings:homebutton","settings:youtube","settings:shortcuts")) go("tv:remote") else if(page.startsWith("settings:")) go("settings") else if(page=="tv:test") go("tv:status") else if(page in setOf("tv:guide","tv:manage")) go("tv") else if(page in setOf("tv:status","tv:remote","tv:settings")) go("settings") else if(page.startsWith("diag:")) go("settings") else if (page != "home") go("home") else if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             ui.findViewWithTag<View>("nav:home")?.requestFocus()

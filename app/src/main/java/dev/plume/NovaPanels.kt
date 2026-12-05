@@ -31,6 +31,7 @@ internal class NovaPanels(private val a: NovaHomeActivity):NovaSectionPage {
             "settings:homebutton"->a.words("Bouton Home","Home button")
             "settings:shortcuts"->a.words("Raccourcis","Shortcuts")
             "settings:youtube"->a.words("Bouton YouTube","YouTube button")
+            "settings:zapping"->"NOVA Zapping"
             else->t(title)
         }
         u.place(u,u.label(heading,66,NovaDesign.pearl,"sans-serif-light"),76,158,1730,86)
@@ -55,10 +56,11 @@ internal class NovaPanels(private val a: NovaHomeActivity):NovaSectionPage {
             "settings:shortcuts" -> {
                 row("shortcut:learn",a.words("Apprendre une touche","Learn a key")) {a.remote.learn()}
                 if(a.remote.learning) line(a.words("Appuyez sur la touche à associer.","Press the key to assign."))
-                line(a.words("123 ouvre le pavé et Guide ouvre les programmes lorsque NOVA reçoit la touche.","123 opens the keypad and Guide opens the schedule when NOVA receives the key."))
+                line(a.words("123 ouvre NOVA Zapping ou le pavé, et Guide ouvre les programmes, lorsque NOVA reçoit la touche.","123 opens NOVA Zapping or the keypad, and Guide opens the schedule, when NOVA receives the key."))
                 for(pref in a.remote.assigned) row(pref,pref.substringAfter(":"),a.remote.label(prefs.getString(pref,"native") ?: "native")) {a.remote.manage(pref)}
             }
             "settings:youtube" -> youtubeButton()
+            "settings:zapping" -> zappingSettings()
             "apps" -> library()
             else -> settings()
         }
@@ -205,6 +207,30 @@ internal class NovaPanels(private val a: NovaHomeActivity):NovaSectionPage {
         line(a.words("Pour revenir au lanceur d’origine, sélectionnez-le dans les applications par défaut. Aucune autorisation d’accessibilité requise.",
             "To restore the stock launcher, select it in default apps. No accessibility permission is required."))
     }
+    private fun zappingSettings(){
+        fun choice(key:String,name:String,options:List<Pair<String,String>>) {
+            val value=prefs.getString(key,null)?.takeIf {stored->options.any {it.first==stored}} ?: options.first().first
+            row(key,name,options.first {it.first==value}.second) {
+                a.menu(name,"",options.map {(id,label)->(label+if(id==value) "  ✓" else "") to {prefs.edit().putString(key,id).apply();a.draw()}})
+            }
+        }
+        fun toggle(key:String,name:String,default:Boolean,on:String=t(R.string.nova_enabled)) {
+            val value=prefs.getBoolean(key,default)
+            row(key,name,if(value) on else t(R.string.nova_disabled)) {prefs.edit().putBoolean(key,!value).apply();a.draw()}
+        }
+        choice("zap_key",a.words("Comportement de la touche 123","123 key action"),listOf(
+            "zap" to a.words("Zapping cinématographique","Cinematic zapping"),"pad" to a.words("Pavé numérique","Number pad")))
+        choice("zap_start",a.words("Chaîne sélectionnée à l’ouverture","Channel selected on opening"),listOf(
+            "recent" to a.words("Actuelle ou dernière connue","Current or last known"),"first" to a.words("Première chaîne","First channel")))
+        toggle("zap_accel",a.words("Défilement accéléré","Accelerated scrolling"),true)
+        toggle("zap_jump",a.words("Navigation rapide","Quick navigation"),true,a.words("Haut/Bas : saut de 5","Up/Down: jump 5"))
+        toggle("zap_wrap",a.words("Carrousel circulaire","Circular row"),false)
+        choice("zap_info",a.words("Informations des programmes","Programme information"),listOf(
+            "full" to a.words("En cours et à suivre","Now and next"),"compact" to a.words("Affichage compact","Compact display")))
+        row("zap:open",a.words("Ouvrir NOVA Zapping","Open NOVA Zapping")) {a.zapping.show()}
+        line(a.words("Gauche/Droite : parcourir · maintenir : accélérer · OK : regarder · 123 ou OK maintenu : pavé numérique · Retour : fermer",
+            "Left/Right: browse · hold: faster · OK: watch · 123 or hold OK: number pad · Back: close"))
+    }
     private fun youtubeButton(){
         val r=a.remote
         line(a.words("Essayez d’abord le bouton du fabricant. L’apprentissage associe une touche programmable reçue dans NOVA à l’application YouTube officielle.",
@@ -228,6 +254,7 @@ internal class NovaPanels(private val a: NovaHomeActivity):NovaSectionPage {
         row("hardware",a.words("Téléviseur et compatibilité","TV and compatibility")){a.go("diag:hardware")}
         row("television",a.words("Télévision","Television"),"NOVA Live") { a.go("tv:settings") }
         row("remote",a.words("Télécommande","Remote control")) { a.go("tv:remote") }
+        row("zapping","NOVA Zapping",a.words("Touche 123","123 key")) { a.go("settings:zapping") }
         row("language",t(R.string.n_language),if(prefs.getString("language","fr")=="en") "English" else "Français") {
             a.menu(t(R.string.n_language),"",listOf("Français" to { prefs.edit().putString("language","fr").apply(); a.recreate() },
                 "English" to { prefs.edit().putString("language","en").apply(); a.recreate() }))

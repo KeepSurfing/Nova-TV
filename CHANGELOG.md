@@ -14,6 +14,20 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.10.0
+
+- Press **123** to open **NOVA Zapping**, a row of channels over the screen that you see.
+- See the current programme, its progress and the next programme for the selected channel.
+- Press **Left** or **Right** to move one channel. Hold the key to move faster.
+- Press **Up** or **Down** to jump five channels back or forward.
+- Press **OK** to watch the channel. Press **Back** to return to your screen.
+- Press **123** again, or hold **OK**, to open the numeric keypad.
+- Open **Settings → NOVA Zapping** to choose the first channel, fast scrolling, jumps, a circular row and the details.
+- Select **Numeric keypad** in these settings to give **123** its previous action.
+- Keep a custom action that you assigned to **123** before this version.
+- Show the row over NOVA screens only. In other applications, press **Home**, then **123**.
+- Browse the row without a download and without opening an application.
+
 ## 0.9.3
 
 - Open the NOVA keypad with the **123** key of the TCL remote, without any permission.

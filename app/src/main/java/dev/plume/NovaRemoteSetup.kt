@@ -45,6 +45,7 @@ internal class NovaRemoteSetup(private val a:NovaHomeActivity) {
     private val prefix="shortcut:"
     val assigned get()=a.prefs.all.keys.filter {it.startsWith(prefix)}.sorted()
     fun label(action:String)=when(action) {
+        "zap"->"NOVA Zapping"
         "pad"->a.words("Pavé numérique","Number pad")
         "guide"->a.words("Guide TV","TV guide")
         "tv"->"NOVA Live"
@@ -53,6 +54,7 @@ internal class NovaRemoteSetup(private val a:NovaHomeActivity) {
     }
     fun perform(action:String) {
         when(action){
+            "zap"->a.zapping.toggle()
             "pad"->a.go("tv:pad")
             "guide"->a.go("tv:guide")
             "tv"->a.go("tv",fromTab=true)
@@ -66,7 +68,7 @@ internal class NovaRemoteSetup(private val a:NovaHomeActivity) {
             if(mapping==id) edit.remove("youtube_key")
             edit.apply();a.draw()
         }
-        val choices=listOf("pad","guide","tv","native").map {value->label(value) to {save(value)}}.toMutableList()
+        val choices=listOf("zap","pad","guide","tv","native").map {value->label(value) to {save(value)}}.toMutableList()
         choices+=a.words("Application installée","Installed application") to {
             val apps=a.apps.filter {it.component!=null && it.pkg!=a.packageName}
             a.menu(label("tv"),"",apps.map {app->app.label to {save(app.pkg)}}+
@@ -85,10 +87,14 @@ internal class NovaRemoteSetup(private val a:NovaHomeActivity) {
     private fun action(id:String,k:Int):String? = a.prefs.getString(prefix+id,null) ?: when {
         mapping==id -> YOUTUBE
         !a.prefs.getBoolean("tv_keys",true) -> null
-        k==KeyEvent.KEYCODE_TV_NUMBER_ENTRY -> "pad"
+        // Since 0.10.0 the number key opens NOVA Zapping unless the keypad is chosen in its settings.
+        k==KeyEvent.KEYCODE_TV_NUMBER_ENTRY -> if(a.prefs.getString("zap_key","zap")=="pad") "pad" else "zap"
         k==KeyEvent.KEYCODE_GUIDE -> "guide"
         else -> null
     }
+    /** The number key, or any key given to NOVA Zapping: pressed again on the row, it opens the keypad. */
+    fun opensZapping(e:KeyEvent)=isNumberKey(e) || e.keyCode==KeyEvent.KEYCODE_TV_NUMBER_ENTRY ||
+        safeKey(e.keyCode) && action(KeyIdentity.id(e),e.keyCode)=="zap"
     fun key(e:KeyEvent):Boolean {
         val physical=isNumberKey(e)
         if(a.live.recording || (!physical && !safeKey(e.keyCode)) || e.isPrintingKey || a.currentFocus is android.widget.EditText) return false

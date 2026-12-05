@@ -47,6 +47,7 @@ class NovaSevenTest {
         val ctrl=Robolectric.buildActivity(NovaHomeActivity::class.java).setup()
         try {
             val a=ctrl.get();val main=shadowOf(Looper.getMainLooper());main.idle()
+            a.prefs.edit().putString("zap_key","pad").apply()
             fun key(k:Int){for(action in listOf(0,1))assertTrue(a.remote.key(KeyEvent(action,k)))}
             key(KeyEvent.KEYCODE_TV_NUMBER_ENTRY);assertEquals("tv:pad",a.page)
             fun press(d:String)=a.ui.findViewWithTag<View>("digit:"+d).performClick()

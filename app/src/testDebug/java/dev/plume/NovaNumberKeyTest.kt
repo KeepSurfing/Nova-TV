@@ -63,15 +63,25 @@ class NovaNumberKeyTest {
     private fun NovaHomeActivity.type(device:Int,code:Int=4056):Pair<Boolean,Boolean> =
         (dispatchKeyEvent(key(KeyEvent.ACTION_DOWN,device,code)) to dispatchKeyEvent(key(KeyEvent.ACTION_UP,device,code))).also {settle()}
 
-    @Test fun theWindowOpensThePadWithoutAnyService()=run(armed=false) {ctrl,_->
+    @Test fun theWindowOpensTheRowWithoutAnyService()=run(armed=false) {ctrl,_->
         val a=ctrl.get();val own=remote()
         for(code in listOf(4056,KeyEvent.KEYCODE_UNKNOWN)) {
             a.go("home");settle()
-            assertEquals(true to true,a.type(own,code));assertEquals("tv:pad",a.page)
+            assertEquals(true to true,a.type(own,code));assertTrue(a.zapping.open);assertEquals("home",a.page)
         }
         a.go("home");settle()
         assertEquals("TCL's code from another remote is not the number key",false to false,a.type(remote(vendor=0x1234)))
-        assertEquals("home",a.page)
+        assertFalse(a.zapping.open);assertEquals("home",a.page)
+    }
+
+    @Test fun aSecondPressOpensTheKeypadAndTheChoiceCanReturnToIt()=run {ctrl,service->
+        val a=ctrl.get();val own=remote()
+        service.press(own);assertTrue(a.zapping.open)
+        service.press(own);assertEquals("tv:pad",a.page);assertFalse(a.zapping.open)
+        a.onBackPressed();settle();assertEquals("home",a.page);assertTrue(a.zapping.open)
+        service.press(own);service.press(own);assertEquals("home",a.page);assertTrue("the key goes back and forth",a.zapping.open)
+        a.zapping.dismiss();a.prefs.edit().putString("zap_key","pad").apply()
+        service.press(own);assertEquals("tv:pad",a.page);assertFalse(a.zapping.open)
     }
 
     @Test fun theKeyTestRecordsTheKeyOnceAndLeavesItToTheSystem()=run {ctrl,service->
@@ -81,10 +91,10 @@ class NovaNumberKeyTest {
         assertEquals(2,a.live.events.size);assertTrue(a.live.events.first(),a.live.events.first().contains("scan 240"));assertEquals("tv:remote",a.page)
     }
 
-    @Test fun theNumberKeyOpensThePadOfTheFocusedWindow()=run {ctrl,service->
+    @Test fun theNumberKeyOpensTheRowOfTheFocusedWindow()=run {ctrl,service->
         val a=ctrl.get();assertEquals("home",a.page)
         assertEquals(true to true,service.press(remote()))
-        assertEquals("tv:pad",a.page)
+        assertTrue(a.zapping.open);assertEquals("home",a.page)
     }
 
     @Test fun everyOtherKeyAndRemoteGoOnUnchanged()=run {ctrl,service->

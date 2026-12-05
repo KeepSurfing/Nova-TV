@@ -183,7 +183,7 @@ internal class NovaLivePage(private val a:NovaHomeActivity):NovaSectionPage {
             current?.let { t("En ce moment","Now")+"   "+live.time(it.start)+" – "+live.time(it.end)+"   "+it.title },next?.let {t("À suivre","Next")+"   "+live.time(it.start)+" – "+live.time(it.end)+"   "+it.title},
             if(current==null && next==null)t("Programme indisponible","Programme unavailable") else null,
             if(prefs.getString("tv_confirmed",null)==c.id)t("Dernière chaîne confirmée par vous","Last channel you confirmed") else t("Lecture directe à vérifier sur la TV","Direct playback awaiting TV verification")).joinToString("\n")
-        val acts=c.routes.map { live.routeName(it) to {live.open(c,it)} }.toMutableList()
+        val acts=c.routes.map { live.routeName(it) to {live.open(c,it);Unit} }.toMutableList()
         acts+=t("Modifier la chaîne","Edit channel") to {edit(c)}
         acts+=(if(c.favorite)t("Retirer des favoris","Remove favorite") else t("Ajouter aux favoris","Add favorite")) to {live.update(c.copy(favorite=!c.favorite))}
         if(!a.demo && prefs.getString("tv_opened",null)==c.id) acts+=t("J’ai vu cette chaîne","I saw this channel") to {prefs.edit().putString("tv_confirmed",c.id).apply();a.draw()}
@@ -251,6 +251,7 @@ internal class NovaLivePage(private val a:NovaHomeActivity):NovaSectionPage {
         items+=t("Diagnostic télévision","Television diagnostics") to {a.go("tv:status")}
         items+=t("Sauvegarde des chaînes","Channel backup") to {backup()}
         items+=t("Effacer les dernières chaînes","Clear recent channels") to {confirm(t("Effacer les dernières sélections ?","Clear recent selections?")){live.clearHistory();a.draw()}}
+        items+="NOVA Zapping" to {a.go("settings:zapping")}
         tileActions(items)
     }
     private fun guideSettings(){
