@@ -1,5 +1,13 @@
 # Validation and screenshots
 
+## 0.9.0, lot 4 : onglet Aujourd’hui et météo
+
+**Hôte.** 177 tests dans 30 suites, sans échec ; 13 nouveaux dans `NovaWeatherTest` : valeurs absentes, rangée horaire à 16 h 35 et 23 h 35, changements d’heure d’octobre et de mars, observation récente ou prévision, symboles de jour et de nuit, adresses et villes, cache, consentement, rythme des requêtes, attente après échec et 429, révocation, navigation à la télécommande, tic à la minute, en-tête. Rendus inspectés : `v90-today`, `v90-today-off`, `v90-today-stale`, `v90-today-last-hour`. Lint : 0 erreur, 27 avertissements ; APK debug et release construits.
+
+Le test `leavingTheScreenReleasesHiddenPages` échouait par moments : un retour pendant le chargement d’une image reconstruit la page, comme prévu. Il attend désormais la fin des images.
+
+**Non vérifié.** Aucun appel réel à Open-Meteo depuis NOVA : les réponses des tests sont fabriquées d’après la documentation. La saisie d’une ville avec le clavier du téléviseur, la lisibilité à distance et le comportement hors ligne sur le TCL restent à vérifier. Aucun AVD : pas d’instrumentation.
+
 ## 0.9.0, lot 3 : fonds haute résolution
 
 **Hôte.** 164 tests dans 29 suites, sans échec ; 5 nouveaux dans `NovaBackdropQualityTest` : classement par dimensions, carte contre fond, remplacement par une source plus grande, repli neutre, source UHD décodée en Full HD.

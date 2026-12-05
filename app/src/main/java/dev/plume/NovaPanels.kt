@@ -223,6 +223,7 @@ internal class NovaPanels(private val a: NovaHomeActivity):NovaSectionPage {
         }
         row("history",historyTitle(),t(if(a.history.enabled) R.string.nova_enabled else R.string.nova_disabled)){a.go("settings:history")}
         row("diagnostics","Diagnostics") { a.go("diag:watch") }
+        row("weather",a.words("Météo · Aujourd’hui","Weather · Today"),t(if(a.weather.consent) R.string.nova_enabled else R.string.nova_disabled)){a.weather.menu()}
         row("nba-extra","NBA Extra",t(if(a.extra.enabled) R.string.nova_enabled else R.string.nova_disabled)){a.extra.settings()}
         row("hardware",a.words("Téléviseur et compatibilité","TV and compatibility")){a.go("diag:hardware")}
         row("television",a.words("Télévision","Television"),"NOVA Live") { a.go("tv:settings") }

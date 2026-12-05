@@ -10,5 +10,6 @@ internal object NovaDemo {
     fun scenarioLabel(mode: String,fr: Boolean) = ""
     fun board(day: java.time.LocalDate,zone: java.time.ZoneId,night: Boolean,mode: String)=NbaBoard()
     fun broadcasts(g: NbaGame)=emptyList<Broadcast>()
+    fun weather(now: java.time.Instant,place: WeatherPlace): Forecast? = null
     fun feed(c: Context, mode: String, hidden: Set<String>): NovaFeed = NovaFeed(emptyList(), ListingStatus.EMPTY)
 }

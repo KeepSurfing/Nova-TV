@@ -62,6 +62,23 @@ internal object NovaDemo {
                 when(i) { 0->1; 4->4; 6,2->5; else->null },when(i) { 0->"02:18"; 4->"03:41"; 6->"01:09"; else->null },"Demo Arena")
         }.filterIndexed { i,_ -> mode=="nba_extra" || i in listOf(0,1,2,4,9) }.map { if(mode!="nba_extra" && it.state==GameState.DELAYED) it.copy(state=GameState.UPCOMING) else it },if(mode=="nba_stale") epoch-86400000 else epoch,stale=mode=="nba_stale")
     }
+    /** Fictional weather around [now]; the shape of the day follows the city's clock. */
+    fun weather(now: Instant,place: WeatherPlace): Forecast? {
+        val zone=place.zoneId
+        val local=now.atZone(zone)
+        val today=local.toLocalDate()
+        fun daylight(t: Instant)=t.atZone(zone).hour in 8..17
+        fun degreesAt(t: Instant)=listOf(7,7,6,6,6,6,7,7,8,9,11,12,13,14,14,13,12,11,10,10,9,9,8,8)[t.atZone(zone).hour].toDouble()
+        val start=local.withMinute(0).withSecond(0).withNano(0).toInstant()
+        val skies=listOf(2,2,3,3,61,61,80,3,2,1,0,0,45,3)
+        val hours=(0..40).map { i-> val t=start.plusSeconds(i*3600L)
+            WeatherHour(t,degreesAt(t),if(i in 4..6) 70 else (i*7)%35,skies[i%skies.size],daylight(t)) }
+        val days=(0..6).map { i-> val d=today.plusDays(i.toLong())
+            WeatherDay(d,listOf(2,61,3,0,1,80,95)[i],listOf(6.0,7.0,5.0,2.0,3.0,8.0,9.0)[i],listOf(14.0,12.0,11.0,10.0,12.0,15.0,13.0)[i],
+                listOf(40,85,25,5,0,60,75)[i],d.atTime(8,20).atZone(zone).toInstant(),d.atTime(17,21).atZone(zone).toInstant()) }
+        val current=WeatherNow(now,degreesAt(now),degreesAt(now)-2,2,daylight(now),18.0,78,0.0)
+        return Forecast(zone,current,hours,days)
+    }
     fun broadcasts(g: NbaGame): List<Broadcast> {
         val canal=Broadcast(NbaService.BEIN,"beIN SPORTS 1","demo")
         val prime=Broadcast(NbaService.PRIME,null,"demo")

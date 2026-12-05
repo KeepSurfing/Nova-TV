@@ -222,6 +222,8 @@ internal class NovaArtwork(private val context: Context,
             if(task.clients.isEmpty() && pending[id]===task) { pending.remove(id); task.work?.cancel(true); io.purge() }
         }
     }
+    /** Pictures asked for and not answered yet: leaving then makes the next visit rebuild the pages. */
+    val loading get()=pending.isNotEmpty()
     fun cancelPending():Boolean {
         val had=pending.isNotEmpty(); pending.values.forEach { it.work?.cancel(true); it.clients.clear() }; pending.clear(); io.purge(); return had
     }

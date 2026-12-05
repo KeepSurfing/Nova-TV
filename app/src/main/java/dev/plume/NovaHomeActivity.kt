@@ -56,6 +56,9 @@ class NovaHomeActivity : Activity() {
     internal var rawBackdrop=false
     private var homePage:NovaHomePage?=null
     internal var nbaView: NovaNbaHub? = null
+    internal var todayView: NovaTodayPage? = null
+    private val weatherController=lazy { NovaWeather(this) }
+    internal val weather by weatherController
     internal var libraryFilter = "all"
     internal var libraryQuery = ""
     private var artPackage: String? = null
@@ -115,7 +118,7 @@ class NovaHomeActivity : Activity() {
         stage.descendantFocusability=ViewGroup.FOCUS_BLOCK_DESCENDANTS
         val tabs=attachHeader(stage)
         stage.descendantFocusability=ViewGroup.FOCUS_AFTER_DESCENDANTS
-        homePage=stage.page as? NovaHomePage;nbaView=stage.page as? NovaNbaHub
+        homePage=stage.page as? NovaHomePage;nbaView=stage.page as? NovaNbaHub;todayView=stage.page as? NovaTodayPage
         stage.page?.enter(tabs)
     }
     internal fun closeKeypad(){
@@ -130,6 +133,7 @@ class NovaHomeActivity : Activity() {
         showKept(under)
         if(page=="tv" && active) live.start()
         if(page=="nba" && active) nba.enter()
+        if(page=="today" && active) weather.enter()
     }
     /** Down from the menu returns to the item the remote last acted from, on a kept page as on a rebuilt one. */
     private fun rememberContentFocus() {
@@ -200,7 +204,7 @@ class NovaHomeActivity : Activity() {
         main.post {
             if (active) {
                 val lost = connectivity.getNetworkCapabilities(connectivity.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != true
-                if (lost != offline) { offline = lost; if (!demo) { if (page=="nba") nba.changed() else draw() } }
+                if (lost != offline) { offline = lost; if (!demo) { if (page=="nba") nba.changed() else draw(); if (page=="today") weather.changed() } }
             }
         }
     }
@@ -288,7 +292,7 @@ class NovaHomeActivity : Activity() {
         if (active) read()
     }
     override fun onResume() {
-        super.onResume(); if(packagesChangedSinceLastCheck()) packagesDirty=true; active = true;extra.start(); if (page=="nba") nba.enter()
+        super.onResume(); if(packagesChangedSinceLastCheck()) packagesDirty=true; active = true;extra.start(); if (page=="nba") nba.enter(); if (page=="today") weather.enter()
         main.removeCallbacks(assistCheck); main.postDelayed(assistCheck,assistNoticeDelayMs)
         homePage?.refreshWelcome()
         if(returnToFirstChannel) {
@@ -405,7 +409,7 @@ class NovaHomeActivity : Activity() {
         cancelSectionEntry(null)
         extra.pause();retirePage?.invoke();hardware.stop();remote.reset(); live.recording=false;live.events.clear()
         main.removeCallbacks(assistCheck)
-        active = false; nbaView?.cancelPress();live.pause(); probeSignal?.cancel(); main.removeCallbacks(lateRefresh); nba.stop(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
+        active = false; nbaView?.cancelPress();live.pause(); probeSignal?.cancel(); main.removeCallbacks(lateRefresh); nba.stop(); stopWeather(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
         destinations.evictAll();interruptedArtwork=art.cancelPending()
         contentResolver.unregisterContentObserver(observer); unregisterReceiver(packages)
         connectivity.unregisterNetworkCallback(networkCallback)
@@ -422,7 +426,7 @@ class NovaHomeActivity : Activity() {
             // earlier release has no focus and keeps what was recorded.
             if(dialog==null) focusKey=focusedKey() ?: focusKey
             retirePage?.invoke();releasePadBackground();homePage=null
-            nbaView?.cancelPress();nbaView=null
+            nbaView?.cancelPress();nbaView=null;todayView=null
             if(::host.isInitialized && ::ui.isInitialized && host.childCount>0) {
                 // An empty stage replaces the pages so their views and bitmaps can be collected. Pending image
                 // callbacks find their stage released. onResume or the next Home rebuilds.
@@ -438,7 +442,7 @@ class NovaHomeActivity : Activity() {
         }
         if(level>=ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN && nbaController.isInitialized()) nba.trimImages()
     }
-    override fun onDestroy() { releasePadBackground();forgetPages();dialog?.dismiss(); main.removeCallbacksAndMessages(null); extra.close();nba.close(); live.close(); art.close(); io.shutdownNow(); super.onDestroy() }
+    override fun onDestroy() { releasePadBackground();forgetPages();dialog?.dismiss(); main.removeCallbacksAndMessages(null); extra.close();nba.close(); if(weatherController.isInitialized()) weather.close(); live.close(); art.close(); io.shutdownNow(); super.onDestroy() }
     override fun onSaveInstanceState(out: Bundle) {
         out.putString("pad_return",keypadReturn);out.putString("pad_focus",keypadFocus)
         out.putInt("carousel_first",carouselFirst)
@@ -457,7 +461,9 @@ class NovaHomeActivity : Activity() {
         if(!active) return@Runnable
         if(page.startsWith("tv")) live.start()
         if(page=="nba") nba.enter()
+        if(page=="today") weather.enter()
     }
+    private fun stopWeather() { if(weatherController.isInitialized()) weather.stop() }
     private fun cancelSectionEntry(runIfStaying:String?) {
         if(!entryPending) return
         main.removeCallbacks(sectionEntry);entryPending=false
@@ -487,14 +493,15 @@ class NovaHomeActivity : Activity() {
         if(page=="diag:watch" && page!=next) probeSignal?.cancel()
         if (page == "home") homeKey = focusedKey() ?: homeKey
         if (page == "nba" && next != "nba") nba.stop()
+        if (page == "today" && next != "today") stopWeather()
         if(next=="tv") {
             if(fromTab || !hasCatalogueReturn || !page.startsWith("tv:")) live.firstCataloguePage()
             else {live.group=catalogueGroup;live.selected=catalogueChannel}
         }
         previousSection=novaSection(page).takeIf {it!=novaSection(next)}
-        page = next; if (next == "nba" && active && !deferEntry) nba.enter(); focusKey = restore ?: if (next == "home") homeKey else null
+        page = next; if (next == "nba" && active && !deferEntry) nba.enter(); if (next == "today" && active && !deferEntry) weather.enter(); focusKey = restore ?: if (next == "home") homeKey else null
         present(false,true)
-        if(deferEntry && (next.startsWith("tv") || next=="nba")) { entryPending=true;main.postDelayed(sectionEntry,sectionEntryMs) }
+        if(deferEntry && (next.startsWith("tv") || next=="nba" || next=="today")) { entryPending=true;main.postDelayed(sectionEntry,sectionEntryMs) }
     }
     internal fun updateHome(items:List<NovaProgram>) =
         page=="home" && retirePage==null && homePage?.update(items)==true
@@ -529,7 +536,7 @@ class NovaHomeActivity : Activity() {
         }
         // A Home rebuilt in place hands its backdrop to its successor before it goes.
         val replacedHome=(old?.page as? NovaHomePage)?.takeIf {page=="home" && !animate && old!==kept && old!==underPad}
-        homePage=null;nbaView?.cancelPress();nbaView=null
+        homePage=null;nbaView?.cancelPress();nbaView=null;todayView=null
         previousCanvas=lastCanvas
         if(old!=null && old!==kept) {
             if(animate) block(old)
@@ -556,6 +563,7 @@ class NovaHomeActivity : Activity() {
                     if(replacedHome!=null) it.adopt(replacedHome)
                 }.show()
                 "nba" -> NovaNbaHub(this).also { nbaView=it;ui.page=it }.show()
+                "today" -> NovaTodayPage(this).also { todayView=it;ui.page=it }.show()
                 else -> if(page.startsWith("tv")) NovaLivePage(this).also { ui.page=it }.show()
                     else if(page.startsWith("diag:")) NovaDiagnostics(this).show()
                     else NovaPanels(this).also { ui.page=it }.show()

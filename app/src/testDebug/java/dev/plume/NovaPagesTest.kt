@@ -29,7 +29,12 @@ class NovaPagesTest {
         /** Focus movement inside a page is the framework's: the host does it with the same focus links. */
         fun move(direction:Int) { a.ui.findFocus()?.focusSearch(direction)?.requestFocus();settle() }
         fun onMenu()=a.ui.findFocus()?.tag.toString().startsWith("nav:")
-        fun background(level:Int) { ctrl.pause().stop();a.onTrimMemory(level);ctrl.start().resume();settle() }
+        fun background(level:Int) {
+            // A picture still on its way makes the return rebuild the page, by design: wait for them all.
+            val end=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(15)
+            while(a.art.loading && System.nanoTime()<end) { Thread.sleep(10);settle(20) }
+            ctrl.pause().stop();a.onTrimMemory(level);ctrl.start().resume();settle()
+        }
     }
 
     private fun withHome(block:Screen.()->Unit) {

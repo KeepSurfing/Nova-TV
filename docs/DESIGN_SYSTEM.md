@@ -1,5 +1,9 @@
 # Cinematic Obsidian
 
+## Aujourd’hui en 0.9.0
+
+Fond bleu nuit dégradé, cartes `#172130` translucides aux coins de 20 à 22, sans bordure : seul le focus pose le contour clair. La carte « maintenant » domine (température en 118), la rangée « Heure par heure » montre huit heures entières et défile jusqu’à vingt-quatre ; le premier créneau du lendemain porte « DEMAIN » en ambre. Sept cartes de jour tiennent sur une ligne. Aucun graphique. Une mesure absente s’écrit « — ». La source, sa licence et l’heure de la mise à jour restent sur la ligne de la date. L’onglet « Aujourd’hui » prend place entre NBA et Applications ; la pastille d’état se resserre entre le menu et l’horloge.
+
 ## Finitions en 0.9.0
 
 **Fonds cinéma.** Le fond a sa propre exigence, distincte de la carte. NOVA lit les dimensions réelles du fichier reçu, jamais un nom ou une étiquette. Une source de 3 840 × 2 160 est dite UHD ; une source qui couvre la surface est retenue aussitôt ; une source HD (au moins 1 280 × 720, ou agrandie au plus 1,5 fois) s’affiche puis cède la place à une candidate plus grande s’il s’en trouve une ; en dessous, le fond neutre est préféré à une image agrandie et pixelisée. Une affiche verticale reste composée à droite si elle supporte cet agrandissement. Le décodage vise la taille de la surface : une source UHD sur une interface Full HD est décodée en 1 920 × 1 080. Seules les images publiées par les éditeurs sont utilisées, sous le consentement existant ; aucun fournisseur d’illustrations tiers n’est interrogé. **Diagnostics → Illustrations** donne la source, ses proportions, la taille décodée, la surface, le verdict, l’agrandissement, le cache et le motif de repli.

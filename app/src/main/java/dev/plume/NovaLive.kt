@@ -368,7 +368,7 @@ internal class NovaLive(val a:NovaHomeActivity) {
         val consumed=if(isUp) held.remove(pair) else {
             val control=pending.isNotEmpty() && a.page!="tv:pad" && k in listOf(KeyEvent.KEYCODE_DPAD_CENTER,KeyEvent.KEYCODE_ENTER,KeyEvent.KEYCODE_BACK,KeyEvent.KEYCODE_NUMPAD_ENTER)
             val eligible=e.action==KeyEvent.ACTION_DOWN && (d!=null || zap || control) &&
-                (tracking || prefs.getBoolean("tv_keys",true) && a.page in setOf("home","nba","apps","tv","tv:guide","tv:pad"))
+                (tracking || prefs.getBoolean("tv_keys",true) && a.page in setOf("home","nba","today","apps","tv","tv:guide","tv:pad"))
             if(eligible && held.add(pair) && e.repeatCount==0 && !e.isCanceled) {
                 if(device!=null && device!=e.deviceId) cancelNumber()
                 device=e.deviceId

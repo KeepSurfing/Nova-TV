@@ -521,7 +521,7 @@ internal fun visibleCards(value:String?,layout:String?):Int = value?.toIntOrNull
 
 internal fun novaHeader(a: NovaHomeActivity): List<View> = a.attachHeader(a.ui)
 
-internal val novaSections=listOf("home","tv","nba","apps","settings")
+internal val novaSections=listOf("home","tv","nba","today","apps","settings")
 internal fun novaSection(page:String)=if(page.startsWith("diag:")) "settings" else page.substringBefore(':')
 
 internal fun carouselCardWidth(available:Int,primary:Int,gap:Int,size:Int):Int {

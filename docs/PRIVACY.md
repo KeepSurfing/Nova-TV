@@ -1,5 +1,22 @@
 # Privacy
 
+## Météo en 0.9.0
+
+La météo est désactivée tant que son consentement propre n’est pas donné, dans l’onglet **Aujourd’hui** ou dans **Réglages → Météo**. Après accord, et seulement quand la page est affichée, NOVA interroge `api.open-meteo.com` avec les coordonnées de la ville choisie, arrondies à deux décimales, et son fuseau. La recherche d’une ville envoie le texte saisi à `geocoding-api.open-meteo.com`. Open-Meteo (OpenMeteo GmbH, Suisse) reçoit l’adresse IP et indique conserver ses journaux 90 jours sans les partager. NOVA ne demande aucune localisation Android, n’utilise ni compte ni clé, et n’ajoute ni identifiant ni titre aux requêtes (`User-Agent` générique `NOVA-TV/0.9.0`).
+
+Une seule prévision est gardée dans le cache de l’application. La désactivation l’efface. Le consentement et la ville ne figurent pas dans les sauvegardes exportées. Usage gratuit non commercial, données sous licence CC BY 4.0, mention « Open-Meteo.com » affichée avec les données ; les villes proviennent de la base GeoNames. Limites publiées : moins de 10 000 appels par jour ; aucune garantie de disponibilité.
+
+### Domaines contactés par NOVA, et seulement après le consentement correspondant
+
+| Domaine | Fonction | Consentement |
+|---|---|---|
+| `api.open-meteo.com`, `geocoding-api.open-meteo.com` | météo, recherche de ville | Météo |
+| `site.api.espn.com`, `a.espncdn.com` | calendrier, scores et logos NBA | ESPN |
+| `tv-sports.fr` | diffusions NBA en France | Guide TV NBA |
+| `epgshare01.online` ou l’adresse XMLTV saisie | programme TV | Guide TV |
+| `www.canalplus.com` | catalogue NBA Extra | Catalogue CANAL+ |
+| hôtes des images publiées par les éditeurs | illustrations | Illustrations |
+
 ## Reprises conservées en 0.9.0
 
 L’historique reste facultatif, local, borné et effaçable. Il conserve désormais le titre d’épisode, la date de première observation, le type de reprise et, lorsqu’elles ne portent ni paramètre, ni signature, ni jeton, les adresses HTTPS des images publiées. L’affichage de ces images demande toujours le consentement des illustrations. Un identifiant de contenu lu dans un lien de l’éditeur n’est gardé que sous forme d’empreinte ; le lien de lecture n’est jamais enregistré.
