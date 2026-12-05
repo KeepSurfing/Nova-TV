@@ -1,5 +1,11 @@
 # Télécommande de NOVA Live
 
+## NOVA Zapping en 0.10.0
+
+Quand NOVA est à l’écran, **123** ouvre désormais la rangée de chaînes. **‹ ›** : une chaîne, plus vite en maintenant. **↑ ↓** : cinq chaînes. **OK** : ouvrir. **123** une seconde fois ou **OK** maintenu : pavé numérique, **Retour** ramenant à la rangée. **Retour** : fermer. **Réglages → NOVA Zapping** rend le pavé direct à la touche ; une action déjà affectée dans les raccourcis est conservée. Ces directions ne changent de sens que tant que la rangée est ouverte. Hors de NOVA, rien ne change. [Mémo complet et limites](NOVA_ZAPPING.md)
+
+Les sections qui suivent décrivent la touche avant la 0.10.0 : là où elles disent que la touche ouvre le pavé, lire « NOVA Zapping, ou le pavé si le réglage le demande ».
+
 ## Touche 123 dans NOVA (0.9.3)
 
 La touche **123** ouvre le pavé de NOVA quand NOVA est à l’écran, sans aucune autorisation. TCL affiche en plus son message de refus au relâchement. L’assistance facultative sert à éviter ce message : **Télécommande → Message TCL sur 123 → Activer et ouvrir Accessibilité**, puis activer **Touche 123 NOVA** dans l’écran d’Android. Dans les autres applications, TCL garde son comportement (son pavé dans l’application TV, son message ailleurs). **Réglages → Télécommande → Raccourcis** permet de donner à la touche une autre action ou de la rendre au système. Après une installation ou un redémarrage, TCL peut couper l’assistance : NOVA le signale ; la désactiver puis la réactiver.

@@ -1,5 +1,38 @@
 # Performance
 
+## 0.10.0 : NOVA Zapping, aucune mesure sur le TCL
+
+Le téléviseur était injoignable le 5 décembre : ni la 0.9.3 (avant) ni la 0.10.0 (après) n’ont été mesurées. Aucun objectif du cahier des charges (réaction en 50 ms, ouverture en 180 à 220 ms, moins de 5 % de trames tardives, mémoire stable) n’est vérifié.
+
+| Mesure possible sur l’hôte | 0.9.3 (`900ec49`) | 0.10.0 |
+| --- | ---: | ---: |
+| APK release non signé | 873 809 octets | 884 873 octets (+1,3 %) |
+| Tests des Views | 216 | 254 |
+
+**Bornes par construction.** Aucun bitmap de l’écran, aucun flou, aucun service ni minuterie quand la rangée est fermée ; ouverte, une seule tâche à la minute. Seules les cartes proches de la fenêtre existent, avec une réserve de 24. Les logos passent par le cache existant. Durées d’animation : voile 150 ms, entrée 200 ms, focus 120 ms, glissement 160 ms (100 ms en défilement rapide), sortie 160 ms. Un test vérifie que cent ouvertures et fermetures ne laissent aucune vue dans la fenêtre.
+
+### Procédure avant et après
+
+La mesure « avant » exige la 0.9.3 encore installée. D’abord la campagne habituelle :
+
+```powershell
+$env:ANDROID_SERIAL = "192.168.1.243:5555"; . .\audit\mesure_nova.ps1; Measure-Nova -Label "0.9.3-release" -SansArretForce
+```
+
+Puis le parcours propre à la rangée, NOVA devant sur l’Accueil. La commande 234 ouvre le pavé en 0.9.3 et la rangée en 0.10.0 ; Retour (4) les ferme.
+
+```powershell
+$t = "192.168.1.243:5555"; adb -s $t shell "dumpsys gfxinfo dev.novatv.launcher reset >/dev/null; for i in 1 2 3 4 5 6 7 8 9 10; do input keyevent 234; sleep 1; input keyevent 4; sleep 1; done; dumpsys gfxinfo dev.novatv.launcher | head -40"
+```
+
+En 0.10.0, ajouter les déplacements, les sauts et trois maintiens de deux secondes :
+
+```powershell
+$t = "192.168.1.243:5555"; adb -s $t shell "input keyevent 234; sleep 1; dumpsys gfxinfo dev.novatv.launcher reset >/dev/null; for i in 1 2 3 4 5 6 7 8 9 10; do input keyevent 22; sleep 0.7; done; for i in 1 2 3; do input keyevent 20; sleep 0.7; input keyevent 19; sleep 0.7; done; for i in 1 2 3; do input keyevent --duration 2000 22; sleep 1; done; dumpsys gfxinfo dev.novatv.launcher | head -40; dumpsys meminfo dev.novatv.launcher | head -30; top -n 1 -b | grep novatv; input keyevent 4"
+```
+
+Relever aussi la mémoire avant la première ouverture puis après les dix cycles. La latence entre l’appui et la première image demande un film à haute cadence ou l’analyse de `gfxinfo framestats` ; les percentiles ci-dessus ne la donnent pas. Les touches injectées ne disent rien de la télécommande.
+
 ## 0.9.0 : rien n’est encore mesuré sur le TCL
 
 La 0.9.0 est installée depuis le 5 décembre 2026, mais n’a pas été mesurée. Aucune des cibles du cahier des charges (moins de 5 % de trames tardives, démarrage à froid d’environ 1,5 s au plus, mémoire bornée) n’est vérifiée pour elle.

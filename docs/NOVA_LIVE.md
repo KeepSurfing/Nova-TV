@@ -1,5 +1,9 @@
 # NOVA Live · 0.5.0
 
+## NOVA Zapping en 0.10.0
+
+La touche 123 et **Réglages → NOVA Zapping** ouvrent une rangée des chaînes actives avec le programme en cours et le suivant, par-dessus la page affichée. Elle partage le catalogue, le guide, les logos, les destinations et le pavé décrits ci-dessous. [NOVA Zapping](NOVA_ZAPPING.md)
+
 ## Pavé de la 0.7.0
 
 Ouvrir **TV → Pavé numérique**, choisir les chiffres avec les flèches, puis valider le bouton **OK** du pavé. Les chiffres restent affichés le temps de chercher la touche suivante. Le panneau montre le logo, le diffuseur et, si le guide le permet, le programme en cours. La touche ⌫ corrige. Annuler revient à la page d’origine. Un numéro validé, une tuile et CH± utilisent la même destination configurée. Les chiffres du clavier physique conservent leur délai habituel.

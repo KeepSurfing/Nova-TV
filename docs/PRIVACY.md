@@ -1,5 +1,9 @@
 # Privacy
 
+## NOVA Zapping en 0.10.0
+
+La rangée n’ajoute ni permission, ni domaine réseau, ni service. Elle lit le guide, les logos et les chaînes déjà présents ; la navigation ne déclenche aucun téléchargement. L’écran affiché derrière n’est ni capturé ni copié. NOVA garde localement l’identifiant de la dernière chaîne sélectionnée dans la rangée ; **Effacer l’historique** des chaînes le supprime. Il n’est ni exporté ni transmis, comme les réglages de la rangée.
+
 ## Résultats et statistiques NBA en 0.9.0
 
 Les résultats de la nuit utilisent le consentement ESPN existant : calendrier, scores et logos, quand la page **Aujourd’hui** ou NBA est affichée. Les statistiques d’un match demandent un second consentement, désactivé par défaut, depuis le panneau du match ou les réglages NBA. NOVA envoie alors à `site.api.espn.com` le numéro du match regardé ; ESPN reçoit l’adresse IP. Rien sur vos favoris, vos abonnements ou votre historique n’est transmis. La désactivation efface les feuilles de match en cache. Ce consentement ne figure pas dans les sauvegardes exportées. La source n’est ni documentée ni garantie, et les conditions de Disney limitent l’accès automatisé (voir `NBA_DATA_PROVIDERS.md`).

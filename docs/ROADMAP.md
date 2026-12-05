@@ -1,5 +1,9 @@
 # Milestone record
 
+## 0.10.0 · NOVA Zapping
+
+La touche 123 ouvre une rangée cinématographique des chaînes par-dessus l’écran NOVA affiché, avec les programmes, un défilement accéléré, des sauts de cinq et le pavé en second appui. Construite et testée sur l’hôte le 5 décembre 2026 ; **ni installée ni essayée sur le TCL**, injoignable. La rangée au-dessus des autres applications n’est pas faite. [Fonctionnement](NOVA_ZAPPING.md) · [Recette](TCL_0100_VALIDATION.md) · [Galerie](visual-qa/0.10.0/README.md)
+
 ## 0.9.3 · touche 123 corrigée et appuis de l’onglet NBA
 
 Onglet NBA : bas depuis le menu vers le premier match ; appui court vers le match ou son application, appui long vers la fiche. NOVA reconnaît le code 4056 que TCL donne à la touche et ouvre son pavé sans autorisation ; l’assistance facultative sert à éviter le message de TCL. À vérifier à la télécommande réelle. [Touche 123](REMOTE_CONTROL.md)

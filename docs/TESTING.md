@@ -1,5 +1,19 @@
 # Validation and screenshots
 
+## 0.10.0 : NOVA Zapping (5 décembre 2026)
+
+**Hôte.** Construction propre : 254 tests dans 38 suites, sans échec ni test ignoré ; lint : 0 erreur, 26 avertissements, 6 filtrés ; APK debug, release et instrumentation construits. APK release non signé : 884 873 octets.
+
+38 tests nouveaux. `NovaZapModelTest` (10) : ordre et numéros éloignés, sélection initiale, bornes et boucle, cadence et arrêt d’une touche maintenue, programmes en cours et suivant, minuit, changement d’heure, horaires impossibles. `NovaZappingTest` (22) : ouverture depuis chaque page, fermeture avec focus rendu et mode cinéma, ±1, ±5, boucle, maintien, sélection après recréation ou chaîne masquée, second appui et OK maintenu vers le pavé et retour, une seule ouverture et garde contre le double OK, menu d’échec, ni lancement ni téléchargement pendant la navigation, informations absentes ou anciennes, reconstruction reportée, interruptions, 0, 1 et 140 chaînes, autres touches, réglages, effacement de l’historique, destination personnalisée, cent ouvertures et fermetures. `NovaZapVisualTest` (5) : captures aux quatre tailles. `NovaNumberKeyTest` couvre le nouveau rôle de la touche ; deux tests plus anciens choisissent désormais explicitement le pavé.
+
+**Limites des simulations.** Les touches maintenues sont des répétitions fabriquées ; les destinations et le guide sont ceux de la démonstration ou de données de test. Les animations ne sont pas observables dans ces rendus.
+
+**Rendus.** Relus aux quatre tailles ; trois défauts trouvés et corrigés. [Galerie et contrôle visuel](visual-qa/0.10.0/README.md)
+
+**Instrumentation.** Non exécutée : seul un AVD de téléphone existe.
+
+**TCL.** Rien n’est installé ni essayé : téléviseur injoignable. Les 64 contrôles sont `BLOCKED`. [Recette](TCL_0100_VALIDATION.md)
+
 ## 0.9.3 : touche 123 et onglet NBA (5 décembre 2026)
 
 **Cause.** Essai réel de la 0.9.2 par le propriétaire : aucun changement. Relevé en lecture seule : les deux assistances liées, filtre de touches en place, NOVA devant. Journal de la TV : la touche arrive avec le code 4056 et le code matériel 240, et la fenêtre de NOVA la reçoit à l’appui et au relâchement, y compris sur les appuis faits avant l’activation de l’assistance. NOVA exigeait une touche sans code Android.
