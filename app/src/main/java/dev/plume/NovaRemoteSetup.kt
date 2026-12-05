@@ -90,9 +90,7 @@ internal class NovaRemoteSetup(private val a:NovaHomeActivity) {
         else -> null
     }
     fun key(e:KeyEvent):Boolean {
-        val remote=e.device
-        val physical=e.scanCode==240 && e.keyCode==KeyEvent.KEYCODE_UNKNOWN &&
-            remote?.vendorId==0x0417 && remote.productId==0x0304 && remote.name.contains("RC933B",true)
+        val physical=isNumberKey(e)
         if(a.live.recording || (!physical && !safeKey(e.keyCode)) || e.isPrintingKey || a.currentFocus is android.widget.EditText) return false
         val id=KeyIdentity.id(e);val press=e.deviceId to id
         val mappedKey=if(physical) KeyEvent.KEYCODE_TV_NUMBER_ENTRY else e.keyCode

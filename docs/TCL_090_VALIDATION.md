@@ -1,15 +1,58 @@
 # NOVA TV 0.9.0 : recette sur le TCL 65C89L
 
-**La 0.9.0 n’est pas installée sur le téléviseur** : le propriétaire a demandé que toutes les implémentations soient faites d’abord. Les 61 contrôles du cahier des charges sont donc `NOT TESTED` sur le matériel. La colonne de droite dit seulement ce que l’hôte vérifie ; elle ne remplace aucun essai. Une touche injectée par ADB ne prouve rien sur la télécommande, et l’ouverture d’une application ne prouve pas la lecture.
+**La 0.9.0 est installée depuis le 5 décembre 2026**, par-dessus la 0.8.7, à la demande du propriétaire et sans mesure préalable de la 0.8.7. Les parcours d’usage restent `NOT TESTED` sur le matériel. La colonne de droite dit seulement ce que l’hôte vérifie ; elle ne remplace aucun essai. Une touche injectée par ADB ne prouve rien sur la télécommande, et l’ouverture d’une application ne prouve pas la lecture.
 
-## Avant d’installer
+## Installation
 
-1. Réactiver le débogage sans fil et noter l’adresse et le port.
-2. **Mesurer la 0.8.7 encore installée** (`Measure-Nova`, voir `PERFORMANCE.md`). Après la mise à jour, cette référence ne peut plus être mesurée sans désinstaller NOVA, ce qui est exclu.
-3. Relever la liste des paquets désactivés (`pm list packages -d`).
-4. Vérifier le certificat et l’APK (`tools/nova-install.py --dry-run`), puis installer avec `adb install -r --user 0`. Ne jamais désinstaller ni effacer les données.
-5. Compiler le profil (`cmd package compile -m speed-profile -f dev.novatv.launcher`).
-6. Ouvrir NOVA, puis désactiver et réactiver à la main l’assistance Accueil dans l’accessibilité de la TV.
+| Contrôle | Résultat |
+| --- | --- |
+| APK installé | release signée par la clé du projet ; SHA-256 du `base.apk` identique au fichier livré (`9e2d84598b5282f35914205c8ef71e9aec3ba02126eda8593aff7f7cf54e4aca`) |
+| Version | 0.9.0 (code 19), non débogable ; première installation inchangée (2 décembre) |
+| Compilation | `cmd package compile -m speed-profile` accepté ; ART annonce `verify` (profil encore vide) |
+| Paquets désactivés | même liste de 20 avant et après |
+| Mesure de la 0.8.7 | **non faite**, au choix du propriétaire ; elle ne peut plus l’être sans désinstaller NOVA |
+| Premier lancement | non fait : une vidéo Prime Video était en cours |
+| Assistance Accueil | coupée par la mise à jour (`accessibility_enabled=0`, aucun service lié), à réactiver à la main |
+
+Reste à faire : ouvrir NOVA, puis désactiver et réactiver l’assistance Accueil dans l’accessibilité de la TV.
+
+## Retours du propriétaire sur la 0.9.0
+
+| Retour | Suite en 0.9.1 | État sur le TCL |
+| --- | --- | --- |
+| Fond d’écran à la place d’une image de moindre qualité (contrôle 14) | la plus grande image disponible est montrée | à revoir |
+| Reprise d’un autre profil Prime sans image | copie privée des images affichées ; cause exacte non établie | à revoir |
+| Favorite restée agrandie et éclairée après Haut | cause établie, reproduite sur l’hôte, corrigée | à revoir |
+| Logos NBA du jour absents jusqu’à un changement de date | cause établie, reproduite sur l’hôte, corrigée | à revoir |
+| Touche 123 sans pavé (contrôle 53) | non corrigée en 0.9.1 ni en 0.9.2 ; cause établie et corrigée en 0.9.3 | à essayer en 0.9.3 |
+
+L’assistance Accueil, réactivée par le propriétaire après l’installation, a été relevée liée le 5 décembre.
+
+## Onglet NBA en 0.9.3
+
+Installée le 5 décembre à 06:08. Retour d’ensemble du propriétaire après essais : « Tout marche », sans détail essai par essai. Les lignes « à faire » restent à détailler si un relevé précis est voulu.
+
+| Essai à la télécommande réelle | Résultat attendu | État |
+| --- | --- | --- |
+| Bas depuis l’onglet NBA | le premier match prend le focus | à faire |
+| Haut depuis ce match, répété | filtres, jours, **Options NBA**, menu | à faire |
+| OK court sur un match en cours | le match si un lien est publié, sinon l’application du diffuseur | à faire |
+| OK court sur un match à venir ou terminé | l’application du diffuseur, ou League Pass | à faire |
+| OK maintenu sur un match | la fiche de détails, sans ouverture d’application au relâchement | à faire |
+
+## Touche 123 en 0.9.3
+
+0.9.3 : retour d’ensemble « Tout marche » le 5 décembre. 0.9.2, installée le 5 décembre à 05:40 : **échec** (assistance activée et liée, la touche n’ouvre pas le pavé). Cause relevée dans le journal : code 4056, non reconnu.
+
+| Essai à la télécommande réelle | Résultat attendu | État |
+| --- | --- | --- |
+| 123 sur l’accueil de NOVA, sans l’assistance | le pavé de NOVA s’ouvre ; le message de TCL s’affiche aussi | à faire |
+| Activer **Touche 123 NOVA** dans l’Accessibilité, revenir à NOVA | la tuile affiche « Masqué » | à faire |
+| 123 sur l’accueil de NOVA, avec l’assistance | le pavé de NOVA s’ouvre, sans message de TCL | à faire |
+| Volume + et − dans NOVA | un cran par appui | à faire |
+| Navigation, OK long, Retour, Accueil dans NOVA | inchangés | à faire |
+| 123 dans l’application TV du TCL | le pavé de TCL, comme avant | à faire |
+| Après redémarrage de la TV | NOVA signale l’assistance coupée ; désactiver puis réactiver la rétablit | à faire |
 
 ## Accord à donner sur la TV
 
@@ -97,12 +140,12 @@ Procédure : un matin après une nuit de matchs, comparer trois scores et une fe
 | ---: | --- | --- | --- |
 | 51 | Touche Accueil physique | NOT TESTED | assistance vue en 0.8.7 avec un Accueil injecté ; la touche physique n’a pas été relevée alors |
 | 52 | Démarrage et veille, si autorisés | NOT TESTED | **échec connu en 0.8.7 après redémarrage** : TCL refuse de lier l’assistance ; contournement manuel |
-| 53 | Touche 123 physique | NOT TESTED | limite TCL établie en 0.8.0 |
+| 53 | Touche 123 physique | NOT TESTED | voir « Touche 123 en 0.9.3 » |
 | 54 | Pavé numérique virtuel | NOT TESTED | tests existants conservés |
 | 55 | Autres raccourcis de télécommande | NOT TESTED | tests existants conservés |
 | 56 | Retour à Google TV | NOT TESTED | inchangé dans le code |
 | 57 | Démarrage comparé | NOT TESTED | voir `PERFORMANCE.md` |
 | 58 | Trames aux changements d’onglet | NOT TESTED | voir `PERFORMANCE.md` |
 | 59 | Mémoire comparée | NOT TESTED | voir `PERFORMANCE.md` |
-| 60 | Liste des applications désactivées inchangée | NOT TESTED | aucune commande de paquet envoyée pour la 0.9.0 |
-| 61 | Réglages et historique conservés après la mise à jour | NOT TESTED | APK debug signé par le certificat déjà installé |
+| 60 | Liste des applications désactivées inchangée | PASS | 20 paquets, liste identique avant et après l’installation |
+| 61 | Réglages et historique conservés après la mise à jour | NOT TESTED | mise à jour en place : première installation, répertoire de données et autorisation des listes TV conservés ; contenu à voir dans NOVA |

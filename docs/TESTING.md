@@ -1,5 +1,43 @@
 # Validation and screenshots
 
+## 0.9.3 : touche 123 et onglet NBA (5 décembre 2026)
+
+**Cause.** Essai réel de la 0.9.2 par le propriétaire : aucun changement. Relevé en lecture seule : les deux assistances liées, filtre de touches en place, NOVA devant. Journal de la TV : la touche arrive avec le code 4056 et le code matériel 240, et la fenêtre de NOVA la reçoit à l’appui et au relâchement, y compris sur les appuis faits avant l’activation de l’assistance. NOVA exigeait une touche sans code Android.
+
+**Hôte.** `NovaNumberKeyTest` (9 tests, avec les valeurs du journal) : la fenêtre ouvre le pavé sans aucun service ; le même code venant d’une autre télécommande est ignoré ; pendant le test des touches, la touche est enregistrée et non retenue par le service. `NovaNbaPressTest` (4 tests) : bas depuis le menu vers le premier match puis haut par les filtres, les jours et les options ; sans match, bas vers les options ; appui court ouvrant une application pour un match en cours, à venir, terminé ou annulé, et appui long ouvrant la fiche ; lien du match, lien du replay, et application seule sur des données en cache. Construction propre : 216 tests dans 35 suites, sans échec ni test ignoré ; lint : 0 erreur, 27 avertissements, 6 filtrés ; APK debug, release et instrumentation construits. APK release non signé : 873 809 octets (SHA-256 `64dae7c4…0666`). Rendus relus : page Télécommande, menu « Message TCL sur 123 » et page NBA en 1080p. Aucun AVD de télévision : pas d’instrumentation.
+
+**TCL.** 0.9.3 installée le 5 décembre à 06:08 sur la 0.9.2 (release signée par la clé du projet, SHA-256 `c3320947…41d7` identique sur la TV, `--user 0`), première installation inchangée, mêmes 20 paquets désactivés, NOVA titulaire du rôle Accueil. Compilation `speed-profile` demandée, état relevé : `verify`. Accessibilité coupée après l’installation, les deux assistances toujours déclarées ; non modifiée.
+
+**Retour du propriétaire.** Après ses essais sur le TCL avec la 0.9.3, le 5 décembre : « Tout marche ». Retour d’ensemble, sans détail essai par essai ; l’état des assistances pendant ces essais n’a pas été relevé (TV non joignable ensuite).
+
+**Non vérifié.** Aucun relevé instrumenté des essais. Le comportement après redémarrage et ce que les applications des diffuseurs font d’un lien publié ne sont pas établis.
+
+## 0.9.2 : touche 123 (5 décembre 2026)
+
+**Hôte.** `NovaNumberKeyTest` (7 tests) : la touche ouvre le pavé de la fenêtre qui a le focus ; les autres touches et télécommandes passent ; rien n’est retenu quand NOVA n’est pas devant, quand l’option est coupée ou quand le raccourci est rendu au système ; la tuile active l’option et ouvre Accessibilité ; l’assistance coupée est signalée. L’identification du périphérique est remplacée dans ces tests. Construction propre : 210 tests dans 34 suites, sans échec ni test ignoré ; lint : 0 erreur, 27 avertissements, 6 filtrés ; APK debug, release et instrumentation construits. APK release non signé : 873 441 octets. Rendus relus : page Télécommande et menu de la touche 123 en 1080p.
+
+**TCL.** 0.9.2 installée le 5 décembre à 05:40 sur la 0.9.1 (release signée par la clé du projet, SHA-256 `b03d7de6…` identique sur la TV, `--user 0`), première installation inchangée, mêmes 20 paquets désactivés, les deux assistances déclarées. Compilation `speed-profile` demandée, état relevé : `verify`. Accessibilité coupée après l’installation ; non modifiée.
+
+**Essai réel.** Échec : la touche n’ouvre pas le pavé, voir la 0.9.3. Les tests ci-dessus supposaient une touche sans code Android, supposition fausse.
+
+## 0.9.1 : retours du propriétaire (5 décembre 2026)
+
+**Reproduits sur l’hôte avec la 0.9.0** (copie propre du commit `e79034f`, nouveaux tests) : une favorite gardait ou n’obtenait pas son zoom quand le focus passait d’une carte aux favorites ou l’inverse ; les logos NBA restaient en abréviations sur une page reconstruite avec un calendrier déjà connu ; un fond trop petit laissait le fond neutre.
+
+**Causes.** Le mode cinéma annulait l’animateur de chaque favorite, qui porte aussi son zoom et son halo. Les logos étaient demandés avant l’entrée différée de la section, puis plus jamais. La règle de qualité de la 0.9.0 écartait toute source insuffisante.
+
+**Hôte.** `NovaHomeFocusTest`, `NovaReturnsTest`, `NovaBackdropQualityTest`. Construction propre : 203 tests dans 33 suites, sans échec ni test ignoré ; lint : 0 erreur, 27 avertissements, 6 filtrés ; APK debug, release et instrumentation construits. APK release non signé : 870 909 octets (0.9.0 : 868 849). Rendus relus : favorite visée et favorite revenue au repos, mode cinéma en 1080p et 2160p, NBA en 1080p.
+
+**TCL.** 0.9.1 installée le 5 décembre à 05:22 sur la 0.9.0 (release signée par la clé du projet, SHA-256 `285cf9e7…6f37` identique sur la TV, `--user 0`), première installation inchangée, mêmes 20 paquets désactivés. Compilation `speed-profile` demandée, état relevé : `verify`. L’assistance Accueil était coupée après l’installation, comme les fois précédentes.
+
+**Non vérifié.** Aucun comportement de la 0.9.1 n’est encore constaté sur le TCL. La cause des images manquantes d’un autre profil Prime n’est pas établie. Aucun AVD : pas d’instrumentation.
+
+## 0.9.0 : installation sur le TCL (5 décembre 2026)
+
+**Appareil.** Mise à jour en place de la 0.8.7 par la release signée avec la clé du projet (`adb install -r --user 0`) : version 0.9.0 (code 19), `base.apk` identique au fichier livré (`9e2d8459…e4aca`), première installation inchangée, liste des 20 paquets désactivés identique. La compilation `speed-profile` est acceptée mais ART annonce `verify`. L’assistance Accueil est coupée par la mise à jour, comme aux précédentes.
+
+**Non vérifié.** NOVA n’a pas été ouverte (une vidéo Prime Video était en cours) ; aucun parcours, aucune mesure, aucun appel météo ou statistiques. La 0.8.7 n’a pas été mesurée avant la mise à jour, au choix du propriétaire.
+
 ## 0.9.0, lot 6 : livraison
 
 **Hôte.** Construction complète depuis un dépôt nettoyé : 198 tests dans 32 suites, sans échec ni test ignoré ; lint : 0 erreur, 27 avertissements, 6 filtrés par la référence ; APK debug, release et instrumentation construits. L’APK debug est signé par le certificat déjà installé (`863a4e8b…5fb0`). `NovaVisualQaTest` produit douze écrans en 720p, 1080p, 1440p et 2160p et six instants de l’ouverture du panneau ([galerie](visual-qa/0.9.0/README.md)). Il a révélé que le panneau glissait par-dessus la liste : corrigé, avec un contrôle au pixel.

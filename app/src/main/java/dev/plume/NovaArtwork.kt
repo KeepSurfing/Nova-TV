@@ -25,7 +25,7 @@ internal data class ArtTrace(val pkg: String,val role: String,val result: String
     /** For a backdrop: the surface it was judged for and the verdict on the source's real dimensions. */
     val surface:String="—",val quality:BackdropQuality?=null,val enlargement:Float=0f)
 
-/** From the best to the one that is never shown full screen. */
+/** From the best to the one shown only when the publisher offers nothing better. */
 internal enum class BackdropQuality { UHD, FULL, HD, LOW }
 /** How many times a source is enlarged on a surface: it covers a landscape one, a portrait is fitted inside. */
 internal fun backdropEnlargement(width:Int,height:Int,surfaceWidth:Int,surfaceHeight:Int):Float {
@@ -81,6 +81,8 @@ internal class NovaArtwork(private val context: Context,
     private val remoteBytes: (String)->ByteArray = ::remoteArt) {
     private val io=ThreadPoolExecutor(2,2,0L,TimeUnit.MILLISECONDS,ArrayBlockingQueue(24))
     val disk=NovaArtDisk(File(context.cacheDir,"nova-stills-v1"))
+    /** Copies kept for the titles of the optional history, outside the cache and outside any backup. */
+    val stills=NovaStills(File(context.noBackupFilesDir,"nova-history-art"))
     val memoryBytes get()=cache.size()
     private val main=Handler(Looper.getMainLooper())
     private val lowRam=context.getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice==true
@@ -108,30 +110,35 @@ internal class NovaArtwork(private val context: Context,
         val ticket=ArtRequest()
         val begin=SystemClock.elapsedRealtime()
         val role=if(hero) "hero" else "card"
-        val keys=p.images(hero)
+        val title=p.archiveKey?.takeIf {p.source!=NovaProgram.Source.DEMO && p.source!=NovaProgram.Source.SHORTCUT}
+        // A title the publisher no longer lists may have lost its addresses: NOVA's own copies are tried last.
+        val copies=if(title!=null && p.observedAt!=null) listOf(hero,!hero).mapNotNull {stills.find(title,it)}.map {STILL+":"+it} else emptyList()
+        val keys=p.images(hero)+copies
         val height=width*9/16
         fun done(r:ArtResult,key:String?,shown:Boolean=true) {
-            val field=when(key) { null->"—";p.backdrop->"backdrop";p.thumbnail->"thumbnail";p.poster->"poster";else->"artwork" }
+            val field=when(key) { null->"—";in copies->STILL;p.backdrop->"backdrop";p.thumbnail->"thumbnail";p.poster->"poster";else->"artwork" }
+            if(title!=null && p.observedAt==null && key!=null && r.image!=null) stills.save(title,hero,r.image,key)
             val judged=hero && r.width>0
             traces.put(p.stableKey+"|"+role,ArtTrace(p.pkg,role,r.result,r.scheme,r.image?.let { "${it.width}×${it.height}" } ?: "—",r.cache,r.previous,r.original,field,r.via,r.fetchMs,r.decodeMs,SystemClock.elapsedRealtime()-begin,preload,
                 if(hero) "$width×$height" else "—",if(judged) backdropQuality(r.width,r.height,width,height) else null,
                 if(judged) backdropEnlargement(r.width,r.height,width,height) else 0f))
             if(shown) apply(r.image)
         }
-        // A backdrop already shown while a larger source is looked for, and the best of the sources too small to show.
+        // A backdrop already shown while a larger source is looked for, and the best of the sources too small for it.
         var chosen:Pair<ArtResult,String>?=null
         var small:Pair<ArtResult,String>?=null
         fun area(r:ArtResult)=r.width.toLong()*r.height
         fun finish(last:ArtResult) {
             val kept=chosen
             if(kept!=null) done(kept.first,kept.second,false)
-            else small?.let {done(it.first.copy(image=null,result="low_resolution"),it.second)} ?: done(last,null)
+            // Nothing covers the surface well: the largest picture of the programme is still better than none.
+            else small?.let {done(it.first,it.second)} ?: done(last,null)
         }
         fun attempt(i:Int,prior:String?) {
             if(ticket.cancelled) return
             if(i>=keys.size) { finish(ArtResult(null,prior ?: "absent","—",previous=prior)); return }
             val key=keys[i]
-            val cancel=request(key,p.pkg,online,width,p.source==NovaProgram.Source.DEMO) { r ->
+            val cancel=request(key,p.pkg,online,width,p.source==NovaProgram.Source.DEMO || key in copies) { r ->
                 if(!ticket.cancelled) {
                     val found=r.copy(previous=prior)
                     if(r.image==null) {
@@ -139,8 +146,8 @@ internal class NovaArtwork(private val context: Context,
                         else if(chosen==null && small==null) done(found,key) else finish(found)
                     } else if(!hero) done(found,key)
                     else {
-                        // A cinema backdrop is judged on its real source: a card-sized picture is never stretched
-                        // over the screen, the neutral wallpaper is preferred.
+                        // A cinema backdrop is judged on its real source: a card-sized picture waits until every
+                        // other address was tried, and is stretched over the screen only if none does better.
                         val quality=backdropQuality(r.width,r.height,width,height)
                         if(quality==BackdropQuality.LOW) {
                             if(small?.let {area(r)>area(it.first)}!=false) small=found to key
@@ -157,7 +164,8 @@ internal class NovaArtwork(private val context: Context,
     }
     private fun request(key:String,pkg:String,online:Boolean,target:Int,internal:Boolean,apply:(ArtResult)->Unit): (() -> Unit)? {
         val uri=Uri.parse(key); val scheme=uri.scheme?.lowercase().orEmpty()
-        if(key.length>8192 || scheme !in listOf("https","content","android.resource") && !(internal && scheme in listOf("resource","picked"))) {
+        // The "resource", "picked" and "still" addresses are NOVA's own: a publisher cannot name one.
+        if(key.length>8192 || scheme !in listOf("https","content","android.resource") && !(internal && scheme in listOf("resource","picked",STILL))) {
             apply(ArtResult(null,"scheme","?")); return null
         }
         if(scheme=="https" && !online) { apply(ArtResult(null,"opt_in","https")); return null }
@@ -183,6 +191,7 @@ internal class NovaArtwork(private val context: Context,
                         via=result.second;result.first
                     } else {
                     val bytes=when(scheme) {
+                        STILL -> stills.read(uri.schemeSpecificPart)
                         "resource" -> context.resources.openRawResource(uri.schemeSpecificPart.toInt()).use(::readArt)
                         "picked" -> {
                             val saved=context.getSharedPreferences("nova.v1",Context.MODE_PRIVATE).getString("art:$pkg",null)
@@ -227,7 +236,7 @@ internal class NovaArtwork(private val context: Context,
     fun cancelPending():Boolean {
         val had=pending.isNotEmpty(); pending.values.forEach { it.work?.cancel(true); it.clients.clear() }; pending.clear(); io.purge(); return had
     }
-    fun clearPersistent(){disk.invalidate();io.execute {disk.purge()}}
+    fun clearPersistent(){disk.invalidate();stills.clear();io.execute {disk.purge()}}
     fun clear() { cancelPending(); cache.evictAll(); failures.evictAll(); traces.evictAll(); stationLoads.evictAll() }
     /** Background memory release (audit P8): keep a quarter of the decoded images, or none when [full]. */
     fun trim(full:Boolean) { if(full) cache.evictAll() else cache.trimToSize(cache.maxSize()/4) }
@@ -250,6 +259,7 @@ internal class NovaArtwork(private val context: Context,
     }
 }
 private const val ART_MAX=6*1024*1024
+private const val STILL="still"
 internal fun readArt(input:InputStream):ByteArray {
     val out=ByteArrayOutputStream(); val buf=ByteArray(16384)
     while(true) { if(Thread.currentThread().isInterrupted) throw InterruptedIOException()

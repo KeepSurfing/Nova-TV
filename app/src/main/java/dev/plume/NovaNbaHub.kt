@@ -29,7 +29,6 @@ internal class NovaNbaHub(private val a: NovaHomeActivity):NovaSectionPage {
     private var emptyKey=""
     private var grid=listOf<List<View>>()
     private val crests=mutableListOf<Pair<View,()->Unit>>()
-    private var retryCrests=false
     private lateinit var scroll:ScrollView
     private lateinit var firstDate:View
     private fun t(fr: String,en: String)=a.words(fr,en)
@@ -127,13 +126,18 @@ internal class NovaNbaHub(private val a: NovaHomeActivity):NovaSectionPage {
     }
     override fun enter(tabs:List<View>) {
         rows[0]=tabs
-        // Leaving the tab cancelled the logo requests still pending: ask again with the next scores.
-        retryCrests=true
         update()
-        u.linkRows(rows+grid)
+        wantCrests()
+        linkGames()
         if(a.focusKey?.startsWith("nav:")!=false) scroll.scrollTo(0,0)
         u.focus(a.focusKey,firstDate)
     }
+    /** Down from the menu goes to the first game; the options above the games stay on the way back up. */
+    private fun linkGames() {
+        u.linkRows(rows+grid)
+        grid.firstOrNull()?.firstOrNull()?.let { first->rows[0].forEach { it.nextFocusDownId=first.id } }
+    }
+    fun scrollToFirstGame() { scroll.scrollTo(0,0) }
     override fun leave()=cancelPress()
     override fun release()=cancelPress()
     fun update() {
@@ -152,7 +156,8 @@ internal class NovaNbaHub(private val a: NovaHomeActivity):NovaSectionPage {
         }
         stamp.text=listOfNotNull(source,if(n.night) t("Nuit NBA · 08 h à 08 h","NBA night · 08:00 to 08:00") else n.zone.id,
             if(board.stale && board.saved>0) t("Données en cache","Cached data") else null,
-            if(board.saved>0) t("Mis à jour ","Updated ")+format("d MMM HH:mm",Instant.ofEpochMilli(board.saved)) else null).joinToString("   ·   ")
+            if(board.saved>0) t("Mis à jour ","Updated ")+format("d MMM HH:mm",Instant.ofEpochMilli(board.saved)) else null,
+            if(games.isNotEmpty()) t("OK maintenu : détails","Hold OK for details") else null).joinToString("   ·   ")
         val ids=games.map { it.id to it.state }
         val empty=if(games.isEmpty()) when {
             board.loading -> t("Chargement du calendrier…","Loading schedule…")
@@ -162,7 +167,6 @@ internal class NovaNbaHub(private val a: NovaHomeActivity):NovaSectionPage {
         } else ""
         if(structure==ids && emptyKey==empty) {
             games.forEach { widgets[it.id]?.bind(it) }
-            if(retryCrests) { retryCrests=false;crests.filter { it.first.visibility!=View.GONE }.forEach { it.second() } }
             return
         }
         val focus=u.findFocus()?.tag as? String
@@ -184,9 +188,14 @@ internal class NovaNbaHub(private val a: NovaHomeActivity):NovaSectionPage {
             }
         }
         this.grid=grid
-        u.linkRows(rows+grid)
+        linkGames()
         if(focus?.startsWith("game:")==true) u.focus(focus,grid.firstOrNull()?.firstOrNull() ?: rows.last().first())
     }
+    /**
+     * Asks again for the marks still missing. A request made before the section was entered, or cancelled when it
+     * was left, was dropped: the page is told each time it may ask.
+     */
+    fun wantCrests() { crests.filter { it.first.visibility!=View.GONE }.forEach { it.second() } }
     private fun group(g: NbaGame)=when(g.state) { GameState.LIVE->0; GameState.UPCOMING->1; GameState.FINAL->2; else->3 }
     private fun crest(team: NbaTeam,size: Int): FrameLayout {
         val box=u.frame()
@@ -248,13 +257,14 @@ internal class NovaNbaHub(private val a: NovaHomeActivity):NovaSectionPage {
             val offers=n.broadcasts(g)
             val label=if(offers.isEmpty() && passAlternative(g)!=null) t("League Pass · Abonnement requis","League Pass · Subscription required") else broadcastNames(offers)
             if(network.text!=label) network.text=label
-            val targets=options(g)
-            val choice=liveChoice(targets,a.prefs.getString("nba_preferred",null))
+            val choice=targets(g).singleOrNull()
             val cta=when {
-                g.state !in setOf(GameState.UPCOMING,GameState.LIVE) || stale || targets.isEmpty() -> t("Détails  ›","Details  ›")
                 choice==null -> t("Choisir  ›","Choose  ›")
+                options(g).isEmpty() -> t("Ouvrir League Pass  ›","Open League Pass  ›")
+                stale -> t("Ouvrir l’application  ›","Open app  ›")
                 g.state==GameState.UPCOMING -> t("Ouvrir le diffuseur  ›","Open provider  ›")
-                choice.event!=null || choice.liveChannel!=null -> t("Regarder  ›","Watch  ›")
+                g.state==GameState.LIVE && (choice.event!=null || choice.liveChannel!=null) -> t("Regarder  ›","Watch  ›")
+                g.state==GameState.FINAL && choice.replay!=null -> t("Voir le replay  ›","Watch replay  ›")
                 choice.section!=null -> t("Rubrique sport  ›","Sports section  ›")
                 else -> t("Ouvrir l’application  ›","Open app  ›")
             }
@@ -293,15 +303,27 @@ internal class NovaNbaHub(private val a: NovaHomeActivity):NovaSectionPage {
             t("Activer ESPN","Enable ESPN") to { enable(false) },
             a.getString(R.string.n_close) to {}))
     }
+    /**
+     * A short press opens the broadcaster's application, on the game itself when a listing gives its link. The
+     * sheet is kept for a held press.
+     */
     private fun open(g: NbaGame) {
-        if(g.state !in setOf(GameState.LIVE,GameState.UPCOMING) || n.board.stale) { details(g);return }
-        val targets=options(g)
-        val pref=a.prefs.getString("nba_preferred",null)
-        val direct=liveChoice(targets,pref) ?: targets.filter {it.service.name in n.services}.singleOrNull()
-        if(direct!=null) launch(g,direct) else if(targets.isNotEmpty())
-            a.menu(t("Choisir le diffuseur","Choose broadcaster"),"",targets.map { offer->offerName(offer) to { launch(g,offer) } })
-        else details(g)
+        val found=targets(g)
+        found.singleOrNull()?.let { launch(g,it);return }
+        a.menu(t("Choisir le diffuseur","Choose broadcaster"),"",found.map { offer->offerName(offer) to { launch(g,offer) } })
     }
+    /** The offer to open, or every offer when neither the preference nor the chosen services name one application. */
+    private fun targets(g: NbaGame): List<Broadcast> {
+        val offers=options(g).ifEmpty { listOf(leaguePass()) }
+        val preference=a.prefs.getString("nba_preferred",null)
+        val pool=offers.filter { it.service.name==preference }
+            .ifEmpty { offers.filter { it.service.name in n.services }.ifEmpty { offers } }
+        if(pool.distinctBy { it.service.pkg }.size>1) return offers
+        return listOf(pool.firstOrNull { !n.board.stale && it.links(g.state).isNotEmpty() } ?: pool.first())
+    }
+    /** Without an identified broadcaster, as for most finished games, League Pass is the application to open. */
+    private fun leaguePass()=Broadcast(if("PASS" in n.services && "NBA" !in n.services) NbaService.PASS else NbaService.NBA,
+        null,PASS_RULES,evidence=Evidence.REGIONAL_RULE)
     private fun launch(g: NbaGame,b: Broadcast) {
         if(a.demo) { a.menu(b.service.label,t("Simulation de diffusion","Simulated viewing option"),listOf(a.getString(R.string.n_close) to {})); return }
         val pkg=b.service.pkg

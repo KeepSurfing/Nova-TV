@@ -1,8 +1,26 @@
 # Télécommande de NOVA Live
 
+## Touche 123 dans NOVA (0.9.3)
+
+La touche **123** ouvre le pavé de NOVA quand NOVA est à l’écran, sans aucune autorisation. TCL affiche en plus son message de refus au relâchement. L’assistance facultative sert à éviter ce message : **Télécommande → Message TCL sur 123 → Activer et ouvrir Accessibilité**, puis activer **Touche 123 NOVA** dans l’écran d’Android. Dans les autres applications, TCL garde son comportement (son pavé dans l’application TV, son message ailleurs). **Réglages → Télécommande → Raccourcis** permet de donner à la touche une autre action ou de la rendre au système. Après une installation ou un redémarrage, TCL peut couper l’assistance : NOVA le signale ; la désactiver puis la réactiver.
+
+**Relevé du 5 décembre (journal de la TV, appuis réels).** La table de TCL (`TclKeyLayoutMap`) donne à la touche (code matériel 240, usage `0x000c0052`) le code **4056**, absent de la liste d’Android. La fenêtre de NOVA reçoit l’appui et le relâchement, avec ou sans l’assistance. Au relâchement, le gestionnaire de raccourcis de TCL démarre le service de pavé de l’interface système, qui affiche le message.
+
+**Rectification.** La 0.8.0 concluait que NOVA ne recevait aucun événement exploitable et la 0.9.2 que TCL traitait la touche avant la fenêtre. Les deux étaient faux : la 0.9.2 n’acceptait que la touche sans code Android, et la page **Tester les touches TV** n’enregistrait pas le code 4056.
+
+**Message de TCL.** Le filtre de touches d’Android passe avant le gestionnaire de raccourcis de TCL (`TclPhoneWindowManagerEx.handleKeyBeforeDispatching`) : une touche que NOVA y garde ne doit plus l’atteindre. Le journal confirme que le filtre voit la touche ; la disparition du message reste à constater. Un projet tiers décrit le même ordre sur un autre appareil TCL ([tcl-tv-launcher](https://github.com/quakeanil/tcl-tv-launcher/blob/main/docs/remote-app-buttons.md)).
+
+**Limites.** Le service ne demande le filtrage que lorsque NOVA est au premier plan ; il ne retient que le code matériel 240 de la RC933B (fabricant `0417`, produit `0304`). Il ne demande ni événement ni contenu de fenêtre. Pendant que NOVA est à l’écran, chaque touche passe par ce filtre avant de suivre son chemin. Par la lecture du code de la TV, le volume est traité avant le filtre ; à confirmer à l’usage. La commande `adb shell input keyevent` ne passe pas par les filtres de touches : l’essai exige la télécommande réelle.
+
+## Touche 123 : choix du pavé par TCL, relevé du 5 décembre 2026
+
+Lecture seule de `SystemUI.apk` (désassemblé avec `dexdump`, rien d’exécuté ni modifié). `com.tcl.keyhelp.virtualkey.KeysService` reçoit `com.tcl.virtualkey.SHOW_WINDOW`, puis `SceneManager.getScene` choisit une « scène » d’après l’application et l’écran au premier plan, comparés à des listes écrites dans le code (lecteur TV TCL, guide, Netflix, Prime Video, YouTube, Spotify, centre multimédia, etc.), et d’après des propriétés système (entrée HDMI, vidéo en plein écran). Un écran absent de ces listes reçoit la scène `DEFAULT`, pour laquelle `VirtualKey.initAndShow` affiche seulement le message de refus. NOVA n’y figure pas.
+
+Aucun nom des 20 paquets désactivés n’intervient dans ce choix : les seules mentions de deux d’entre eux (`com.tcl.guard`, `com.tcl.esticker`) dans l’interface système concernent une tuile de clé USB et la barre de son. Les listes ne sont pas lues dans un autre paquet. Réactiver un paquet n’ajouterait donc pas NOVA aux listes, et aucun n’a été réactivé. Le chemin de la touche jusqu’à ce service est décrit ci-dessus.
+
 ## RC933B et Home en 0.8.0
 
-Un appui physique sur 123 a été suivi dans cinq applications. Dans NOVA la fenêtre n’a reçu aucun événement exploitable. Le TCL réserve son pavé à certains écrans, dont son application TV. **TV → Pavé numérique** reste le chemin utilisable dans NOVA. Le service Home facultatif écoute uniquement l’apparition de l’accueil Google TV. [Mesures par application et effets du debloat](TCL_080_VALIDATION.md) · [Récupération](RECOVERY.md)
+Un appui physique sur 123 a été suivi dans cinq applications. Dans NOVA la fenêtre n’a reçu aucun événement exploitable. Le TCL réserve son pavé à certains écrans, dont son application TV. **TV → Pavé numérique** reste le chemin utilisable dans NOVA (rectifié en 0.9.3, voir plus haut). Le service Home facultatif écoute uniquement l’apparition de l’accueil Google TV. [Mesures par application et effets du debloat](TCL_080_VALIDATION.md) · [Récupération](RECOVERY.md)
 
 ## Résultats matériels avec la 0.7.0 installée
 

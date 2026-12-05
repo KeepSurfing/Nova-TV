@@ -299,8 +299,9 @@ internal class NovaLivePage(private val a:NovaHomeActivity):NovaSectionPage {
         items+=t("Raccourcis","Shortcuts") to {a.go("settings:shortcuts")}
         items+=t("Bouton Home","Home button") to {a.go("settings:homebutton")}
         items+=t("Bouton YouTube","YouTube button") to {a.go("settings:youtube")}
+        items+=(t("Message TCL sur 123","TCL message on 123")+"   ·   "+a.numberKeyState()) to {a.numberKeyMenu()}
         tileActions(items)
-        text(u,t("Dans NOVA · aucun service d’interception hors de NOVA","Inside NOVA · no external key filtering service"),26,80,700,1700,47,accent)
+        text(u,t("Dans NOVA · aucune touche filtrée hors de NOVA","Inside NOVA · no key filtered outside NOVA"),26,80,700,1700,47,accent)
         val keys=live.capabilities
         text(u,t("Détecté pendant le test","Observed during test")+"   ·   0–9 "+(if(keys.any {it in 7..16 || it in 144..153}) "✓" else "—")+"   ·   CH+ "+(if(166 in keys)"✓" else "—")+"   ·   CH− "+(if(167 in keys)"✓" else "—"),23,80,746,1700,42,muted)
         val strategy=live.attempt?.strategy?.let(live::stateLabel) ?: "—"

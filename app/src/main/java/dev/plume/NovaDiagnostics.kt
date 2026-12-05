@@ -33,11 +33,11 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
         "live"->t("Direct","Live");"media_type"->t("Type promotionnel ou hors vidéo","Non-resumable media type")
         "no_resume","no_position"->t("Reprise non établie","No resume evidence");"completed","superseded"->t("Terminé ou remplacé","Completed or superseded")
         "watchlist"->t("Liste à voir","Watchlist");"hidden","dismissed"->t("Masqué","Hidden");"missing_identity"->t("Titre ou source absent","Missing title or source")
-        "low_resolution"->t("Source trop petite · fond neutre","Source too small · neutral wallpaper");else->k
+        else->k
     }
     private fun verdict(q:BackdropQuality)=when(q) {
         BackdropQuality.UHD->t("source UHD","UHD source");BackdropQuality.FULL->t("couvre la surface","covers the surface")
-        BackdropQuality.HD->t("HD agrandie","enlarged HD");BackdropQuality.LOW->t("insuffisante","insufficient")
+        BackdropQuality.HD->t("HD agrandie","enlarged HD");BackdropQuality.LOW->t("petite, très agrandie","small, much enlarged")
     }
     /** Proportions of a source written as "width×height". */
     private fun aspect(size:String):String {
@@ -117,6 +117,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
             "art"->{
                 add(t("Illustrations HTTPS","HTTPS artwork"),yes(a.online))
                 add(t("Cache mémoire / disque","Memory / disk cache"),a.art.memoryBytes.toString()+" / "+a.art.disk.occupancy+" B")
+                add(t("Copies pour l’historique · fichiers / taille","History copies · files / size"),a.art.stills.count.toString()+" / "+a.art.stills.occupancy+" B")
                 val traces=a.art.traces.snapshot()
                 f.items.take(6).forEachIndexed { i,p->
                     add("#${i+1}  "+a.platform(p),t("Miniature / affiche / fond / logo","Thumbnail / poster / backdrop / logo")+"   "+
@@ -124,7 +125,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                     for(role in listOf("card","hero")) {
                         val r=traces[p.stableKey+"|"+role]
                         add(if(role=="hero") t("Fond cinéma","Hero") else t("Carte","Card"),r?.let {
-                            listOfNotNull(when(it.field) { "backdrop"->t("fond","backdrop");"thumbnail"->t("miniature","thumbnail");"poster"->t("affiche","poster");"artwork"->t("illustration","artwork");else->"—" },it.scheme,it.via,(if(it.preload)t("préchargé","preload") else t("affichage","display"))+" "+it.elapsedMs+" ms",it.fetchMs.toString()+"/"+it.decodeMs+" ms",reason(it.result),t("source ","source ")+it.original+aspect(it.original)+" → "+t("décodée ","decoded ")+it.size,
+                            listOfNotNull(when(it.field) { "still"->t("copie de NOVA","NOVA copy");"backdrop"->t("fond","backdrop");"thumbnail"->t("miniature","thumbnail");"poster"->t("affiche","poster");"artwork"->t("illustration","artwork");else->"—" },it.scheme,it.via,(if(it.preload)t("préchargé","preload") else t("affichage","display"))+" "+it.elapsedMs+" ms",it.fetchMs.toString()+"/"+it.decodeMs+" ms",reason(it.result),t("source ","source ")+it.original+aspect(it.original)+" → "+t("décodée ","decoded ")+it.size,
                                 it.quality?.let {q->verdict(q)+" · "+t("surface ","surface ")+it.surface+" · ×"+String.format(java.util.Locale.ROOT,"%.2f",it.enlargement)},
                                 if(it.cache) "cache" else null,it.previous?.let(::reason)).joinToString(" · ")
                         } ?: t("Pas encore demandé","Not requested yet"))

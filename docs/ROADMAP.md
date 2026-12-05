@@ -1,8 +1,20 @@
 # Milestone record
 
+## 0.9.3 · touche 123 corrigée et appuis de l’onglet NBA
+
+Onglet NBA : bas depuis le menu vers le premier match ; appui court vers le match ou son application, appui long vers la fiche. NOVA reconnaît le code 4056 que TCL donne à la touche et ouvre son pavé sans autorisation ; l’assistance facultative sert à éviter le message de TCL. À vérifier à la télécommande réelle. [Touche 123](REMOTE_CONTROL.md)
+
+## 0.9.2 · touche 123
+
+Assistance facultative pour la touche 123 de la RC933B. Sans effet à l’essai : NOVA n’acceptait pas le code que TCL lui donne.
+
+## 0.9.1 · retours sur la 0.9.0
+
+Fond cinéma : la plus grande image disponible remplace le fond neutre. Reprises retirées par l’éditeur : copies privées des images affichées. Favorites remises au repos dès que le focus les quitte. Logos NBA redemandés à l’entrée de la section. Touche 123 : refus établi dans l’interface système de TCL, sans lien avec les paquets désactivés ; non corrigé. [Essais](TESTING.md) · [Touche 123](REMOTE_CONTROL.md)
+
 ## 0.9.0 · soirée et tableau du jour
 
-La version reprend la navigation de l’Accueil, conserve mieux les reprises, juge les fonds sur leur taille réelle et ajoute l’onglet Aujourd’hui : météo Open-Meteo et nuit NBA avec feuilles de match, chacune sous accord séparé. Elle est construite et testée sur l’hôte, pas encore installée. La réception sur le TCL, la comparaison de performances et la confirmation du format des feuilles d’ESPN restent à faire. [Recette](TCL_090_VALIDATION.md) · [Galerie](visual-qa/0.9.0/README.md) · [Mesures](PERFORMANCE.md)
+La version reprend la navigation de l’Accueil, conserve mieux les reprises, juge les fonds sur leur taille réelle et ajoute l’onglet Aujourd’hui : météo Open-Meteo et nuit NBA avec feuilles de match, chacune sous accord séparé. Elle est construite, testée sur l’hôte et installée sur le TCL le 5 décembre 2026. La réception sur le TCL, la mesure de performances (la 0.8.7 n’a pas été mesurée avant) et la confirmation du format des feuilles d’ESPN restent à faire. [Recette](TCL_090_VALIDATION.md) · [Galerie](visual-qa/0.9.0/README.md) · [Mesures](PERFORMANCE.md)
 
 ## 0.8.0 · navigation et réception matérielle
 

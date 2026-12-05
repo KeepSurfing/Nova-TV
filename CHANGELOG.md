@@ -14,6 +14,31 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.9.3
+
+- Open the NOVA keypad with the **123** key of the TCL remote, without any permission.
+- Let the optional **123 key** service remove the message that TCL shows for this key.
+- Record the **123** key in **Test TV keys**.
+- Go from the **NBA** menu to the first game with **Down**. Go up to reach the filters, the days and the options.
+- Open the match or its application with a short press on a game. Hold **OK** to see the details.
+- Open **League Pass** for a game that has no identified broadcaster.
+
+## 0.9.2
+
+- Add an optional **123 key** service. The **123** key did not open the keypad in this version.
+- Turn on **123 key** in **Remote control**, then allow it in the Android Accessibility settings.
+- Keep every other key unchanged, and filter no key when NOVA is not on screen.
+- Tell you when the selected **123 key** assistance is off.
+
+## 0.9.1
+
+- Show a small picture as the backdrop when the publisher offers no larger one.
+- Keep a private copy of each picture shown for a title in the local history.
+- Show that copy when the publisher withdraws the title, for example on another profile.
+- Turn off the history or publisher artwork to erase the copies.
+- Return a favorite app to its normal size when the focus leaves it.
+- Show the **NBA** team logos when you come back to the games of the day.
+
 ## 0.9.0
 
 - Add the **Aujourd’hui** tab with the weather of one city. Bordeaux is the default.

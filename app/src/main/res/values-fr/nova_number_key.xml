@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="n_number_assist">Touche 123 NOVA</string>
+    <string name="n_number_assist_description">La touche 123 ouvre le pavé de NOVA ; TCL y ajoute son message de refus, que ce service facultatif évite. Il filtre les touches uniquement quand NOVA est à l’écran et ne retient que la touche 123 ; les autres suivent leur chemin. Il ne lit aucun écran, n’enregistre rien et n’envoie rien.</string>
+</resources>

@@ -1,5 +1,13 @@
 # Continuer à regarder
 
+## 0.9.1 · images d’une reprise d’un autre profil
+
+Retour du propriétaire sur la 0.9.0 : un film commencé sur un autre profil Prime Video reste dans la rangée, sans image sur la carte ni en fond. Le fournisseur TV ne laisse lire ses lignes qu’aux applications autorisées : la forme des adresses publiées par Prime n’a pas pu être relevée depuis le PC, et la cause exacte n’est donc pas établie. Trois causes sont possibles : une adresse que l’historique n’archive pas (`content://`, paramètre, signature), une adresse devenue illisible, ou une reprise enregistrée avant la 0.9.0, qui ne gardait aucune image.
+
+Quand l’historique est activé, NOVA garde désormais **une copie privée de l’image qu’elle a affichée** pour un titre conservé (carte et fond). La copie sert quand le titre n’est plus publié et qu’aucune adresse gardée ne répond. Les copies sont rangées sous des empreintes, hors du cache et hors des sauvegardes, limitées à 48 Mio, effacées avec le titre, avec l’historique ou avec l’accord des illustrations. Aucune adresse et aucun lien de lecture ne sont ajoutés à ce qui est archivé.
+
+**Limite.** Une image jamais affichée par NOVA 0.9.1 ne peut pas être retrouvée : repasser une fois par le profil du titre, puis ouvrir NOVA, suffit à créer la copie. **Diagnostics → Illustrations** compte les copies et indique « copie de NOVA » comme origine.
+
 ## 0.9.0 · pourquoi des reprises disparaissaient
 
 Aucun relevé du téléviseur n’isole encore la cause du cas Prime signalé après un changement de profil. La lecture du code et des essais sur l’hôte ont établi six défauts qui font perdre une reprise, indépendamment de l’éditeur. Tous sont corrigés.
@@ -15,7 +23,7 @@ Aucun relevé du téléviseur n’isole encore la cause du cas Prime signalé ap
 
 **Diagnostics → Continuer à regarder** affiche par application les titres **sans identité stable, non conservables**. Un nombre non nul pour Prime Video désigne les titres que NOVA ne peut pas garder.
 
-L’historique conserve aussi le titre d’épisode, la date de première observation, le type de reprise et les adresses d’images HTTPS sans paramètre, signature ni jeton, pour que la carte d’une ancienne reprise garde son illustration (sous le consentement habituel). Une adresse expirée laisse le fond neutre. Aucun lien de lecture n’est archivé. La durée, la capacité, l’effacement et l’exclusion des transferts ne changent pas.
+L’historique conserve aussi le titre d’épisode, la date de première observation, le type de reprise et les adresses d’images HTTPS sans paramètre, signature ni jeton, pour que la carte d’une ancienne reprise garde son illustration (sous le consentement habituel). Depuis la 0.9.1, la copie privée prend le relais d’une adresse expirée. Aucun lien de lecture n’est archivé. La durée, la capacité, l’effacement et l’exclusion des transferts ne changent pas.
 
 À vérifier sur le TCL : historique activé et compteurs avant, la séquence A/B/A ci-dessous avec deux profils Prime, puis le nombre de titres sans identité.
 

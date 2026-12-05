@@ -377,7 +377,7 @@ internal class NovaLive(val a:NovaHomeActivity) {
             eligible
         }
         val navigation=k in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_CENTER || k in listOf(KeyEvent.KEYCODE_ENTER,KeyEvent.KEYCODE_BACK,KeyEvent.KEYCODE_HOME)
-        if(tracking && (d!=null || zap || navigation || a.remote.safeKey(k) || k==KeyEvent.KEYCODE_UNKNOWN) && (e.action==KeyEvent.ACTION_DOWN || isUp)) {
+        if(tracking && (d!=null || zap || navigation || a.remote.safeKey(k) || k==KeyEvent.KEYCODE_UNKNOWN || isNumberKey(e)) && (e.action==KeyEvent.ACTION_DOWN || isUp)) {
             if(events.size>=10) events.removeFirst()
             val name=when(k) {
                 in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9->"KEYCODE_"+d

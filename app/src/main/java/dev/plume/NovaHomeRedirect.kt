@@ -48,15 +48,28 @@ class NovaHomeRedirect : AccessibilityService() {
 internal const val assistNoticeDelayMs=2000L
 
 /**
- * On some TVs the system refuses to start NOVA for its assistance after a reboot or an update, while the
+ * On some TVs the system refuses to start NOVA for its assistances after a reboot or an update, while the
  * switch in Accessibility can still look on. It accepts the binding once NOVA runs: say how to restore it.
  */
 internal fun NovaHomeActivity.warnAssistanceOff() {
-    if(NovaHomeRedirect.announced || NovaHomeRedirect.connected || !prefs.getBoolean(NovaHomeRedirect.ACTIVE,false))return
+    val home=prefs.getBoolean(NovaHomeRedirect.ACTIVE,false) && !NovaHomeRedirect.connected
+    val number=prefs.getBoolean(NovaNumberKey.ACTIVE,false) && !NovaNumberKey.connected
+    if(NovaHomeRedirect.announced || !home && !number)return
     NovaHomeRedirect.announced=true
-    menu(words("Assistance Accueil coupée","Home assistance is off"),
-        words("La touche Accueil ne ramène plus à NOVA. Dans Accessibilité, ouvrez Assistance Accueil NOVA, désactivez-la puis réactivez-la, même si elle paraît active.",
-            "The Home button no longer returns to NOVA. In Accessibility, open NOVA Home assistance, turn it off, then turn it on again, even if it looks on."),
+    val title=when {
+        home && number->words("Assistances NOVA coupées","NOVA assistances are off")
+        home->words("Assistance Accueil coupée","Home assistance is off")
+        else->words("Service Touche 123 coupé","123 key service is off")
+    }
+    val body=when {
+        home && number->words("La touche Accueil ne ramène plus à NOVA et TCL affiche de nouveau son message sur 123. Dans Accessibilité, ouvrez Assistance Accueil NOVA puis Touche 123 NOVA : désactivez puis réactivez chacune, même si elle paraît active.",
+            "The Home button no longer returns to NOVA, and TCL shows its message on 123 again. In Accessibility, open NOVA Home assistance and NOVA 123 key: turn each off, then on again, even if it looks on.")
+        home->words("La touche Accueil ne ramène plus à NOVA. Dans Accessibilité, ouvrez Assistance Accueil NOVA, désactivez-la puis réactivez-la, même si elle paraît active.",
+            "The Home button no longer returns to NOVA. In Accessibility, open NOVA Home assistance, turn it off, then turn it on again, even if it looks on.")
+        else->words("La touche 123 ouvre encore le pavé, mais TCL affiche de nouveau son message. Dans Accessibilité, ouvrez Touche 123 NOVA, désactivez-la puis réactivez-la, même si elle paraît active.",
+            "The 123 key still opens the keypad, but TCL shows its message again. In Accessibility, open NOVA 123 key, turn it off, then turn it on again, even if it looks on.")
+    }
+    menu(title,body,
         listOf(words("Ouvrir Accessibilité","Open Accessibility settings") to {
             if(!launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) message(R.string.n_unavailable)
         },getString(R.string.n_close) to {}))

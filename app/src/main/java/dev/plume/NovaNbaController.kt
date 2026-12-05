@@ -72,7 +72,7 @@ internal class NovaNbaController(private val a: NovaHomeActivity,
             .distinctBy { it.service to (if(it.service==NbaService.PRIME) null else it.channel) }
             .sortedByDescending { it.service.name in services }
     }
-    fun enter() { if(!active) { active=true; syncGuide(); load() } }
+    fun enter() { if(!active) { active=true; syncGuide(); load(); a.nbaView?.wantCrests() } }
     fun stop() {
         active=false; guide.stop(); generation++; main.removeCallbacks(refresh)
         cancel?.cancel(); cancel=null; request?.cancel(true); request=null

@@ -24,7 +24,7 @@ class NovaHomeActivity : Activity() {
     internal val prefs by lazy { getSharedPreferences("nova.v1", MODE_PRIVATE) }
     private val main = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
-    internal val history by lazy { ObservedHistory(getSharedPreferences("nova.observed.v1",MODE_PRIVATE)) }
+    internal val history by lazy { ObservedHistory(getSharedPreferences("nova.observed.v1",MODE_PRIVATE),art.stills) }
     internal val hardware by lazy {NovaHardware(this)}
     internal val remote by lazy { NovaRemoteSetup(this) }
     internal val startedAt=SystemClock.elapsedRealtime()
@@ -168,8 +168,10 @@ class NovaHomeActivity : Activity() {
             }
             KeyEvent.KEYCODE_DPAD_DOWN->{
                 if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0){
-                    // Home always enters Continue Watching at its first card: the page's own links say so.
-                    val saved=when(page) {"tv"->"station:"+live.selected;"home"->null;else->pageFocus[page]}
+                    // Home always enters Continue Watching at its first card, and NBA the games at the first one:
+                    // the pages' own links say so.
+                    if(page=="nba") nbaView?.scrollToFirstGame()
+                    val saved=when(page) {"tv"->"station:"+live.selected;"home","nba"->null;else->pageFocus[page]}
                     val target=saved?.let {ui.findViewWithTag<View>(it)}?.takeIf {it.isShown && it.isFocusable}
                     if(target==null || !target.requestFocus()){
                         val next=ui.findFocus()?.nextFocusDownId ?: View.NO_ID
@@ -295,7 +297,7 @@ class NovaHomeActivity : Activity() {
         if (active) read()
     }
     override fun onResume() {
-        super.onResume(); if(packagesChangedSinceLastCheck()) packagesDirty=true; active = true;extra.start(); if (page=="nba") nba.enter(); if (page=="today") enterToday()
+        super.onResume(); NovaNumberKey.front(this); if(packagesChangedSinceLastCheck()) packagesDirty=true; active = true;extra.start(); if (page=="nba") nba.enter(); if (page=="today") enterToday()
         main.removeCallbacks(assistCheck); main.postDelayed(assistCheck,assistNoticeDelayMs)
         homePage?.refreshWelcome()
         if(returnToFirstChannel) {
@@ -409,7 +411,7 @@ class NovaHomeActivity : Activity() {
         }
     }
     override fun onPause() {
-        cancelSectionEntry(null)
+        NovaNumberKey.left(this);cancelSectionEntry(null)
         extra.pause();retirePage?.invoke();hardware.stop();remote.reset(); live.recording=false;live.events.clear()
         main.removeCallbacks(assistCheck)
         active = false; nbaView?.cancelPress();live.pause(); probeSignal?.cancel(); main.removeCallbacks(lateRefresh); nba.stop(); stopToday(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
@@ -788,6 +790,9 @@ class NovaHomeActivity : Activity() {
         // Any other window taking focus (AlertDialog, system panel) receives the pending key releases. Audit B3.
         if(!hasFocus) { live.releaseKeys(); remote.releaseKeys() }
     }
+    /** The 123 key, taken from the system by the optional key filter: only for the focused NOVA window.
+     *  During the key test it goes on to the window, which records it once. */
+    internal fun numberKey(event:KeyEvent):Boolean = hasWindowFocus() && !live.recording && dispatchKeyEvent(event)
     override fun dispatchKeyEvent(event:KeyEvent):Boolean {
         if(active && ::ui.isInitialized && dialog==null) {
             if(event.action==KeyEvent.ACTION_DOWN) rememberContentFocus()

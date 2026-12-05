@@ -2,7 +2,7 @@
 
 ## 0.9.0 : rien n’est encore mesuré sur le TCL
 
-La 0.9.0 n’est pas installée (demande du propriétaire). Aucune des cibles du cahier des charges (moins de 5 % de trames tardives, démarrage à froid d’environ 1,5 s au plus, mémoire bornée) n’est vérifiée pour elle.
+La 0.9.0 est installée depuis le 5 décembre 2026, mais n’a pas été mesurée. Aucune des cibles du cahier des charges (moins de 5 % de trames tardives, démarrage à froid d’environ 1,5 s au plus, mémoire bornée) n’est vérifiée pour elle.
 
 | Mesure possible sur l’hôte | 0.8.7 (`b6d85e1`) | 0.9.0 |
 | --- | ---: | ---: |
@@ -11,11 +11,7 @@ La 0.9.0 n’est pas installée (demande du propriétaire). Aucune des cibles du
 
 **Bornes ajoutées, par construction.** Une seule prévision météo en cache ; vingt feuilles de match en mémoire ; logos limités à 4 Mio par page et libérés sous pression mémoire ; deux tâches au plus pour les données de la nuit NBA ; aucune requête ni minuterie quand la page n’est pas affichée.
 
-**Avant la mise à jour, mesurer la 0.8.7 installée**, puis la 0.9.0 dans les mêmes conditions :
-
-```powershell
-. .\audit\mesure_nova.ps1; Measure-Nova -Label "0.8.7-reference" -SansArretForce
-```
+**La 0.8.7 n’a pas été mesurée avant la mise à jour**, au choix du propriétaire ; elle ne peut plus l’être sans désinstaller NOVA. La dernière référence mesurée reste la 0.8.4 (section suivante). Pour mesurer la 0.9.0 :
 
 ```powershell
 . .\audit\mesure_nova.ps1; Measure-Nova -Label "0.9.0-release" -SansArretForce

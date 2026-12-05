@@ -107,6 +107,24 @@ class NovaHomeFocusTest {
         for(tag in dock) { focusOn(cards[4]);focusOn(tag);press(KeyEvent.KEYCODE_DPAD_UP);assertFirstCardWhole(tag) }
     }
 
+    @Test fun aFavoriteReturnsToRestAsSoonAsTheFocusLeaves()=home {
+        fun assertTile(tag:String,scale:Float,light:Float,context:String) {
+            assertEquals("$context: zoom of $tag",scale,view(tag).scaleX,.001f)
+            assertEquals("$context: glow of $tag",light,view("halo:"+tag.removePrefix("dock:")).alpha,.001f)
+        }
+        press(KeyEvent.KEYCODE_DPAD_DOWN);press(KeyEvent.KEYCODE_DPAD_DOWN)
+        val first=focus!!;assertEquals(dock.first(),first)
+        assertTile(first,1.08f,1f,"coming down from a card")
+        press(KeyEvent.KEYCODE_DPAD_UP);assertFirstCardWhole("up from a favorite");frames(600)
+        assertTile(first,1f,0f,"after going up");snap("favorite-at-rest")
+        press(KeyEvent.KEYCODE_DPAD_DOWN);press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        val second=focus!!;assertEquals(dock[1],second)
+        assertTile(second,1.08f,1f,"moving along the favorites");assertTile(first,1f,0f,"left behind")
+        // A press shorter than the animations must not freeze them either.
+        press(KeyEvent.KEYCODE_DPAD_UP,48);frames(900)
+        assertTile(second,1f,0f,"after a quick move up")
+    }
+
     @Test fun anEmptyRowLinksTheTabAndTheFavorites()=home(entries=0) {
         focusOn("nav:home");press(KeyEvent.KEYCODE_DPAD_DOWN);assertEquals(dock.first(),focus)
         press(KeyEvent.KEYCODE_DPAD_RIGHT);press(KeyEvent.KEYCODE_DPAD_UP);assertEquals("nav:home",focus)

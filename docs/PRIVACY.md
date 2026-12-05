@@ -32,6 +32,14 @@ Les liens vers Molotov, TF1+, M6+, Netflix, Prime Video, la NBA, ESPN ou Open-Me
 
 Pages consultées le 5 décembre 2026 pour la météo : <https://open-meteo.com/en/terms>, <https://open-meteo.com/en/licence>, <https://open-meteo.com/en/pricing>, <https://open-meteo.com/en/docs>, <https://open-meteo.com/en/docs/geocoding-api>. Pour les restrictions d’accès automatisé : les conditions d’utilisation de Disney (<https://disneytermsofuse.com>).
 
+## Touche 123 en 0.9.2 et 0.9.3
+
+Depuis la 0.9.3, la touche ouvre le pavé sans autorisation ; l’assistance ne sert qu’à éviter le message de TCL. L’assistance facultative **Touche 123 NOVA** est désactivée par défaut et s’autorise dans l’Accessibilité d’Android. Android la présente comme un service capable d’observer les touches. NOVA ne demande ce filtrage que lorsque son écran est au premier plan, ne retient que la touche 123 et laisse passer les autres sans les lire, les compter ni les enregistrer. Elle ne lit aucun écran et n’envoie rien. La désactiver dans NOVA ou dans Android arrête le filtrage.
+
+## Copies d’images des reprises en 0.9.1
+
+Quand l’historique facultatif est activé, NOVA enregistre sur le téléviseur une copie des images qu’elle a affichées pour les titres conservés. Les fichiers portent des empreintes, sans titre ni adresse, dans le stockage privé exclu des sauvegardes, avec un plafond de 48 Mio. Retirer un titre, effacer ou désactiver l’historique, ou retirer l’accord des illustrations efface les copies correspondantes. Elles ne quittent jamais le téléviseur et ne figurent dans aucun export. Aucune requête n’est ajoutée.
+
 ## Reprises conservées en 0.9.0
 
 L’historique reste facultatif, local, borné et effaçable. Il conserve désormais le titre d’épisode, la date de première observation, le type de reprise et, lorsqu’elles ne portent ni paramètre, ni signature, ni jeton, les adresses HTTPS des images publiées. L’affichage de ces images demande toujours le consentement des illustrations. Un identifiant de contenu lu dans un lien de l’éditeur n’est gardé que sous forme d’empreinte ; le lien de lecture n’est jamais enregistré.

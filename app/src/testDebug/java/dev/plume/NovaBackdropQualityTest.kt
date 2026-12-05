@@ -69,13 +69,13 @@ class NovaBackdropQualityTest {
         assertEquals(BackdropQuality.LOW,backdropQuality(0,0,1920,1080))
     }
 
-    @Test fun aCardSizedPictureNeverFillsTheScreenButStillMakesACard() {
+    @Test fun aCardSizedPictureFillsTheScreenWhenNothingBetterExists() {
         val art=loader()
         try {
             val small=row("small",thumbnail="uhd-4k-480x270")
             val hero=art.run(small)
-            assertEquals(listOf<Bitmap?>(null),hero.images)
-            assertEquals("low_resolution",hero.trace.result);assertEquals(BackdropQuality.LOW,hero.trace.quality)
+            assertEquals(listOf(480),hero.images.map {it!!.width})
+            assertEquals("ok",hero.trace.result);assertEquals(BackdropQuality.LOW,hero.trace.quality)
             assertEquals("480×270",hero.trace.original);assertEquals("1920×1080",hero.trace.surface)
             assertEquals(4f,hero.trace.enlargement,.01f)
             val card=art.run(small,hero=false,width=560)
@@ -109,6 +109,16 @@ class NovaBackdropQualityTest {
             val nothing=art.run(row("nothing",thumbnail="gone"))
             assertNull(nothing.last);assertEquals("HTTP 404",nothing.trace.result)
             assertEquals("absent",art.run(row("empty")).trace.result)
+        } finally { art.close() }
+    }
+
+    @Test fun theLargestOfTheSmallBackdropsIsShownOnce() {
+        val art=loader()
+        try {
+            val larger=art.run(row("larger",backdrop="a-480x270",thumbnail="b-960x540",poster="c-320x180"))
+            assertEquals(listOf(960),larger.images.map {it!!.width});assertEquals("thumbnail",larger.trace.field)
+            val only=art.run(row("only",backdrop="d-640x360",thumbnail="gone"))
+            assertEquals(listOf(640),only.images.map {it!!.width});assertEquals(BackdropQuality.LOW,only.trace.quality)
         } finally { art.close() }
     }
 

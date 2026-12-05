@@ -53,7 +53,7 @@ internal class PublicationComparison {
     fun clear(){previous=null;latest=emptyMap();lastChange=emptyMap();changedAt=0;refreshedAt=0;hasComparison=false}
 }
 
-internal class ObservedHistory(private val prefs:SharedPreferences) {
+internal class ObservedHistory(private val prefs:SharedPreferences,private val stills:NovaStills?=null) {
     val enabled get()=prefs.getBoolean("enabled",false)
     val days get()=prefs.getInt("days",if(enabled) 14 else 30).takeIf {it in DAYS} ?: 30
     val capacity get()=prefs.getInt("capacity",LIMIT).takeIf {it in CAPACITIES} ?: LIMIT
@@ -92,6 +92,8 @@ internal class ObservedHistory(private val prefs:SharedPreferences) {
     }.getOrDefault(emptyList())
 
     private fun save(entries:Collection<Entry>,now:Long=System.currentTimeMillis(),removed:Boolean=false) {
+        // The picture copies follow the entries: a title that leaves the history leaves no picture behind.
+        stills?.retain(entries.mapTo(HashSet()) {it.key})
         val encoded=if(entries.isEmpty()) null else JSONArray().apply {entries.forEach {put(it.json())}}.toString()
         if(encoded==prefs.getString("entries",null) && !removed) return
         val edit=prefs.edit().putString("entries",encoded).putLong("saved",now)
@@ -104,7 +106,7 @@ internal class ObservedHistory(private val prefs:SharedPreferences) {
     }
     fun enable(on:Boolean) {
         val edit=prefs.edit().putBoolean("enabled",on)
-        if(!on) {confirmedAt=0;edit.remove("entries").remove("saved").remove("removals").remove("removed")}
+        if(!on) {confirmedAt=0;edit.remove("entries").remove("saved").remove("removals").remove("removed");stills?.clear()}
         else if(!enabled && !prefs.contains("days")) edit.putInt("days",30)
         edit.apply()
     }
@@ -124,7 +126,7 @@ internal class ObservedHistory(private val prefs:SharedPreferences) {
         saveRemovals(removals().filter {it.pkg !in absent && !expired(it.at,now)})
         save(entries().filter {it.pkg !in absent && !expired(it.seen,now)},now)
     }
-    fun clear(){prefs.edit().remove("entries").remove("saved").remove("removals").remove("removed").apply();expiredCount=0;confirmedAt=0}
+    fun clear(){prefs.edit().remove("entries").remove("saved").remove("removals").remove("removed").apply();expiredCount=0;confirmedAt=0;stills?.clear()}
     // A publisher may replay the same snapshot. Keep a bounded, expiring deletion marker
     // until it supplies new engagement or a different playback position.
     private data class Removal(val key:String,val pkg:String,val at:Long,val activity:Long,val position:Long?)

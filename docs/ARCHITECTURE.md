@@ -1,5 +1,17 @@
 # Architecture
 
+## Onglet NBA en 0.9.3
+
+`NovaNbaHub` relie le bas des onglets du menu à la première carte de match ; `headerKey` n’y rétablit pas la dernière option utilisée et ramène la liste en haut. Les liens vers le haut restent ceux des rangées : filtres, jours, options, menu. Un appui court passe par `targets` : préférence d’ouverture, puis diffuseurs choisis ; le sélecteur n’apparaît que si deux applications restent en lice. Sans diffuseur identifié, League Pass est proposé. `launch` essaie les liens publiés pour l’état du match, puis l’application. La fiche ne s’ouvre qu’à l’appui long.
+
+## Touche 123 en 0.9.3
+
+`isNumberKey` reconnaît le code matériel 240 de la RC933B, avec le code 4056 de TCL ou sans code Android. La fenêtre la traite dans `NovaRemoteSetup` comme la commande Pavé numérique, ou selon le raccourci enregistré. `NovaNumberKey` est un service d’accessibilité facultatif, distinct de `NovaHomeRedirect`. L’activité se déclare à `onResume` et se retire à `onPause` ; le service pose alors ou retire le drapeau de filtrage des touches. La touche retenue passe par le même `dispatchKeyEvent` de la fenêtre qui a le focus ; si rien ne la prend, ou pendant le test des touches, elle suit son chemin habituel.
+
+## Images en 0.9.1
+
+`NovaArtwork.program` essaie les adresses d’un programme et garde la meilleure source du fond ; à défaut d’une source suffisante, il montre la plus grande obtenue. `NovaStills` tient les copies privées des images des titres que `ObservedHistory` conserve : l’historique déclare les titres à chaque écriture, et les copies des autres sont effacées. Les adresses `still:` sont ajoutées par NOVA aux seules reprises retirées et refusées si un éditeur les publie. La page d’accueil déplace les favorites avec des animateurs distincts de ceux du zoom et du halo.
+
 ## Aujourd’hui en 0.9.0
 
 `NovaTodayPage` est une section conservée comme les autres : elle se met à jour en place, ne reconstruit la zone météo que si une valeur affichée change, et garde le focus et le défilement. `NovaWeather` détient le consentement, la ville, un cache d’une seule prévision et les requêtes : une à la fois, rafraîchissement après 45 minutes, attente doublée après un échec (au plus une heure), délai respecté sur 429 et 503. Un tic à la minute, posé seulement pendant l’affichage, fait avancer la rangée horaire sans réseau. `NovaWeatherData` analyse la réponse Open-Meteo (`timeformat=unixtime`, changements d’heure compris) ; `NovaSkyIcon` dessine les symboles localement, avec la lune la nuit.

@@ -147,10 +147,18 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         for(v in heroText) shiftY(v,-62)
         shiftY(rowLabel,-64);shiftY(rail,-64)
         val shift=if(on)u.px((width*9/16*.18f).toInt()-64).toFloat() else 0f
-        for(v in dockLabels+dock) {
-            v.animate().cancel()
-            if(animate) v.animate().translationY(shift).setDuration(180).start() else v.translationY=shift
-        }
+        for(v in dockLabels+dock) slide(v,shift,animate)
+    }
+    /**
+     * The row of favourites moves with an animator of its own. A tile's zoom and its glow run on the view's
+     * animator, and cancelling that one left a favourite lifted and lit after the focus had gone.
+     */
+    private val slides=mutableMapOf<View,ObjectAnimator>()
+    private fun slide(v:View,y:Float,animate:Boolean) {
+        slides.remove(v)?.cancel()
+        if(animate && v.translationY!=y) slides[v]=ObjectAnimator.ofFloat(v,View.TRANSLATION_Y,y).apply {
+            duration=180;interpolator=NovaDesign.ease;start()
+        } else v.translationY=y
     }
     private lateinit var rowLabel:View
     private val dockLabels=mutableListOf<View>()
@@ -214,7 +222,8 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     }
     override fun leave() { snapshot();cancelRequests();timer.removeCallbacks(greetingTick) }
     override fun release() {
-        dropped=true;cancelRequests();timer.removeCallbacks(greetingTick);glide?.cancel();fades.forEach { it.cancel() };hero.release()
+        dropped=true;cancelRequests();timer.removeCallbacks(greetingTick);glide?.cancel();fades.forEach { it.cancel() }
+        slides.values.forEach { it.cancel() };slides.clear();hero.release()
     }
     /** The greeting may be hours old when NOVA comes back. */
     fun refreshWelcome() { if(heroMedia==false) fillWelcome() }
@@ -392,7 +401,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
             rail.layoutParams=rail.layoutParams.apply {height=u.px((h*1.18f).toInt()+40)}
             for(v in dockLabels+dock) {
                 v.layoutParams=(v.layoutParams as FrameLayout.LayoutParams).apply {topMargin+=u.px(h)-u.px(oldHeight)}
-                if(immersive) v.translationY=u.px((h*.18f).toInt()-64).toFloat()
+                if(immersive) slide(v,u.px((h*.18f).toInt()-64).toFloat(),false)
             }
             cards.clear();cardViews.clear();strip.removeAllViews()
             for((i,p) in next.withIndex()) {

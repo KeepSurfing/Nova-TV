@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="n_number_assist">NOVA 123 key</string>
+    <string name="n_number_assist_description">The 123 key opens the NOVA keypad; TCL adds its refusal message, which this optional service prevents. It filters keys only while NOVA is on screen and keeps the 123 key alone; the others continue unchanged. It reads no screen, records nothing and sends nothing.</string>
+</resources>
