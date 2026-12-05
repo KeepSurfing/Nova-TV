@@ -46,7 +46,7 @@ private class ZapLayer(stage:NovaStage):FrameLayout(stage.context) {
     override fun hasOverlappingRendering()=false
 }
 
-/** A soft patch behind the channel name: a heading of the page behind often sits at that height. */
+/** A soft patch behind the identity line: a heading or a bright badge of the page behind often sits at that height. */
 @SuppressLint("ViewConstructor")
 private class ZapScrim(context:Context,private val centerX:Float,private val centerY:Float,private val reachX:Float,private val reachY:Float):View(context) {
     private val paint=Paint(Paint.DITHER_FLAG).apply {
@@ -122,6 +122,7 @@ internal class NovaZapView(private val a:NovaHomeActivity,val channels:List<Live
         val titles=labels+34
         val titleHeight=if(compact) 48 else 90
         val times=titles+titleHeight+4
+        s.place(content,ZapScrim(a,s.px(580).toFloat(),s.px(90).toFloat(),s.px(500).toFloat(),s.px(80).toFloat()),1120,top-67,800,180)
         identity=text(content,"zap:name",if(compact) 44 else 50,ZapRow.left,top,1060,70,face="sans-serif-medium")
         identity.accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE
         provider=text(content,"zap:provider",24,1180,top+4,644,36,NovaDesign.muted).apply {gravity=Gravity.END or Gravity.CENTER_VERTICAL}

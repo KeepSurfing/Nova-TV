@@ -91,6 +91,28 @@ class NovaZappingTest {
         assertEquals("france3",a.prefs.getString("zap_selected",null))
     }
 
+    @Test fun thePageBehindIsHeldAsOneImageOnlyWhileTheRowIsThere() {
+        run { ctrl,a->
+            val page=a.ui
+            assertEquals(View.LAYER_TYPE_NONE,page.layerType)
+            a.number();assertEquals(View.LAYER_TYPE_HARDWARE,page.layerType)
+            a.back();assertEquals(View.LAYER_TYPE_NONE,page.layerType)
+            a.number();a.number();assertEquals("tv:pad",a.page);assertEquals("the keypad takes the row's place",View.LAYER_TYPE_NONE,page.layerType)
+            a.closeKeypad();settle(400);assertTrue(a.zapping.open);val back=a.ui;assertEquals(View.LAYER_TYPE_HARDWARE,back.layerType)
+            a.go("tv");settle(500);assertEquals(View.LAYER_TYPE_NONE,back.layerType)
+            val tv=a.ui
+            a.number();ctrl.pause();assertEquals(View.LAYER_TYPE_NONE,tv.layerType);ctrl.resume();settle(500)
+            val shown=a.ui
+            a.number();a.ok();assertNull(a.zapping.view);assertEquals(View.LAYER_TYPE_NONE,shown.layerType)
+        }
+        run(reduced=false) { _,a->
+            val page=a.ui
+            a.number();settle(600);a.zapping.close()
+            assertEquals("kept while the row fades away",View.LAYER_TYPE_HARDWARE,page.layerType)
+            settle(600);assertNull(a.zapping.view);assertEquals(View.LAYER_TYPE_NONE,page.layerType)
+        }
+    }
+
     @Test fun everyPageOpensTheRowAndKeepsItsState()=run { _,a->
         for(page in listOf("home","tv","tv:guide","nba","today","apps","settings","settings:zapping","tv:remote","diag:hardware")) {
             a.go(page);settle(700)

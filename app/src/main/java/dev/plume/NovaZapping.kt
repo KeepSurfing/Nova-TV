@@ -24,6 +24,8 @@ internal class NovaZapping(private val a:NovaHomeActivity) {
     val open get()=state==ZapState.OPENING || state==ZapState.OPEN || state==ZapState.FAST_SCROLLING
     val selected:LiveChannel? get()=view?.let {v->v.channels.takeIf {it.isNotEmpty()}?.let {it[zapIndex(v.position,it.size)]}}
     private var returnKey:String?=null
+    /** The page behind, held as one GPU image while the overlay is drawn over it. */
+    private var cached:View?=null
     private var redraw=false
     /** The channel selected when the keypad was opened from the overlay; Back on the keypad returns to it. */
     private var keypadChannel:String?=null
@@ -73,6 +75,7 @@ internal class NovaZapping(private val a:NovaHomeActivity) {
             prefs.getString("zap_info","full")=="compact",jumps)
         view=next
         host.addView(next,FrameLayout.LayoutParams(-1,-1))
+        cache(a.ui)
         a.ui.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         // The row is placed on the selected channel before the first frame.
         next.select(start,false)
@@ -81,10 +84,21 @@ internal class NovaZapping(private val a:NovaHomeActivity) {
         tick()
     }
 
+    /**
+     * Every frame of the row repaints what lies under its translucent shade. Drawing the whole page again each time
+     * made one frame in two late on the TCL. As one image, which costs one window of graphics memory until the
+     * overlay leaves, the page is drawn again only when it changes itself.
+     */
+    private fun cache(page:View?) {
+        cached?.setLayerType(View.LAYER_TYPE_NONE,null)
+        cached=page
+        page?.setLayerType(View.LAYER_TYPE_HARDWARE,null)
+    }
     private fun remember(id:String?) { if(id!=null) a.prefs.edit().putString("zap_selected",id).apply() }
     private fun clear() {
         main.removeCallbacks(minute)
         releaseKeys()
+        cache(null)
         view?.let {it.release();(it.parent as? FrameLayout)?.removeView(it)}
         view=null
     }

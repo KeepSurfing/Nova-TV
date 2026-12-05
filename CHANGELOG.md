@@ -14,6 +14,11 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.10.1
+
+- **NOVA Zapping** moves smoothly on the television. NOVA now keeps the screen behind the row as one image.
+- The application name and the position of the channel are easier to read over a bright screen.
+
 ## 0.10.0
 
 - Press **123** to open **NOVA Zapping**, a row of channels over the screen that you see.
