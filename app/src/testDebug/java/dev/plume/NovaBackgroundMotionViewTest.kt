@@ -61,6 +61,24 @@ class NovaBackgroundMotionViewTest {
         assertEquals("it stays where it ended",held,v.cameraPose);assertEquals(1,v.cameraStarts)
         assertTrue("no callback is left to run",nothingLeft())
     }
+    @Test fun comingBackWithTheSamePictureRestartsTheMovementFromRest() = run {v,wait->
+        v.motion(BackgroundMotionMode.CINEMATIC_ZOOM,{true})
+        v.show(picture(),true,0,1);wait(20_000)
+        assertEquals(1,v.cameraStarts);assertEquals(BackgroundMotion.ZOOM_END,v.cameraPose.scale,.001f)
+        v.still()
+        v.replay();wait(300)
+        assertEquals("rest again, the movement has not begun",CameraPose.REST,v.cameraPose)
+        wait(1_000)
+        assertEquals(2,v.cameraStarts)
+        wait(20_000)
+        assertEquals(BackgroundMotion.ZOOM_END,v.cameraPose.scale,.001f);assertTrue(nothingLeft())
+    }
+    @Test fun replayDoesNothingInTheStaticModeOrWithoutAPicture() = run {v,wait->
+        v.motion(BackgroundMotionMode.NONE,{true});v.show(picture(),true,0,1);v.replay();wait(5_000)
+        assertEquals(0,v.cameraStarts)
+        v.motion(BackgroundMotionMode.CINEMATIC_ZOOM,{true});v.show(null,true,0,2);v.replay();wait(5_000)
+        assertEquals(0,v.cameraStarts)
+    }
     @Test fun theMovementIsGradualAndCanWaitBehindAnotherWindow() = run {v,wait->
         v.motion(BackgroundMotionMode.CINEMATIC_ZOOM,pausingAfter(300))
         v.show(picture(),true,0,1);wait(1_000)

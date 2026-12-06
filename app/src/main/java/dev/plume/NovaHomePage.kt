@@ -326,6 +326,9 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         focusPage()
         returning=false
         wake()
+        // Back from another app or page: the picture is the same and nothing asks for a new one, so the movement is restarted here.
+        hero.motion(backgroundMode(),motionGate)
+        hero.replay()
     }
     private fun t(id: Int) = a.getString(id)
     fun show() {

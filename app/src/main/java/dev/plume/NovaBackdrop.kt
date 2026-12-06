@@ -218,6 +218,11 @@ internal class NovaBackdrop(context:Context):View(context) {
     fun release() { breathe(null);stopCamera(true);living=null;animation?.cancel();animation=null;previous=null;current=null;geometry=null;previousGeometry=null;invalidate() }
     /** The camera waits where it is: NOVA is leaving the screen or the focus left the card. */
     fun still() {stopCamera(false)}
+    /** The page is on screen again with the same picture: the slow movement begins afresh, from rest, once the gate allows it. */
+    fun replay() {
+        if(motionMode==BackgroundMotionMode.NONE || current==null) return
+        stopCamera(true);scheduleCamera()
+    }
     override fun onDraw(canvas:Canvas) {
         if(!covered) {
             if(ribbons && mayMove!=null && living==null) living=NovaLivingWall()
