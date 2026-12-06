@@ -35,3 +35,4 @@ NOVA is a local-first Android TV launcher derived from GPLv3 Plume. Read the mil
 
 - Keep the 123 key service separate, optional and user-authorized in Android Accessibility. Ask for key filtering only while NOVA is in front, keep the RC933B scan code 240 alone, and request no window event or content.
 - Preserve the versioned settings reader and the behavior of imported Plume documents when changing NOVA’s channel backup. The pre-cleanup implementation is archived at `archive/plume-1.8`.
+- Keep NOVA Discover local and optional: two household members as local labels, no provider credential, no unofficial API, no accessibility automation of provider profiles, no viewing history sent to a metadata provider, and no attribution to a member without provider confirmation or an explicit household choice. Read `docs/architecture/NOVA_DISCOVER.md`.
