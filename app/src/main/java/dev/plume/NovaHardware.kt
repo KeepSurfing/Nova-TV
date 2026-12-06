@@ -69,6 +69,12 @@ internal class NovaHardware(private val a:NovaHomeActivity) {
         add(t("Focus → premier dessin du fond","Focus to first backdrop draw"),a.focusToDrawMs?.let {"$it ms"} ?: "—")
         val trace=a.lastBackdropKey?.let {a.art.traces.get(it+"|hero")}
         add(t("Dernière demande de fond aboutie","Last backdrop request"),trace?.let {it.elapsedMs.toString()+" ms · "+it.via} ?: "—")
+        val fx=a.fx;val caps=fx.capabilities
+        add(t("Effets visuels : réglage / niveau","Visual effects: setting / level"),fx.setting.key+" / "+fx.level.name.lowercase())
+        add(t("Effets : plafond de l’appareil / shaders / blur système","Effects: device ceiling / shaders / system blur"),
+            caps.ceiling.name.lowercase()+" / "+(if(caps.runtimeShader) t("disponibles","available") else t("absents","absent"))+" / "+(if(caps.renderEffect) t("disponible, non utilisé","available, unused") else t("absent","absent")))
+        add(t("Mesure automatique : fenêtres / dernière","Automatic measure: windows / last"),fx.windows.toString()+" / "+(fx.last?.let {"%d images, %.0f %% lentes, p95 %.1f ms".format(it.frames,it.jank*100,it.p95Ms)} ?: "—"))
+        add(t("Mouvements : lancés / repris / interrompus / inversés","Motion: started / retargeted / interrupted / reversed"),"${fx.motion.started} / ${fx.motion.retargeted} / ${fx.motion.interrupted} / ${fx.motion.reversed}")
         add(t("Images / au-delà du budget de trame","Frames / over frame budget"),if(!measured)"—" else "$frames / $slow"+if(listener!=null)t(" · en cours"," · measuring") else "")
     }
 }

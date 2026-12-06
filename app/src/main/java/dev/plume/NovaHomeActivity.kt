@@ -26,6 +26,9 @@ class NovaHomeActivity : Activity() {
     private val io = Executors.newSingleThreadExecutor()
     internal val history by lazy { ObservedHistory(getSharedPreferences("nova.observed.v1",MODE_PRIVATE),art.stills) }
     internal val hardware by lazy {NovaHardware(this)}
+    private val fxController=lazy {NovaFx(this)}
+    /** The motion coordinator and the visual quality level, shared by every page. */
+    internal val fx by fxController
     internal val remote by lazy { NovaRemoteSetup(this) }
     internal val zapping by lazy { NovaZapping(this) }
     internal val startedAt=SystemClock.elapsedRealtime()
@@ -454,7 +457,7 @@ class NovaHomeActivity : Activity() {
     }
     override fun onPause() {
         zapping.pause();NovaNumberKey.left(this);cancelSectionEntry(null)
-        extra.pause();retirePage?.invoke();hardware.stop();remote.reset(); live.recording=false;live.events.clear()
+        extra.pause();retirePage?.invoke();hardware.stop();if(fxController.isInitialized()) fx.pause();remote.reset(); live.recording=false;live.events.clear()
         main.removeCallbacks(assistCheck);main.removeCallbacks(prepareData);if(warmController.isInitialized()) warm.stop()
         if(tmdbController.isInitialized()) tmdb.stop()
         active = false; nbaView?.cancelPress();live.pause(); probeSignal?.cancel(); main.removeCallbacks(lateRefresh); nba.stop(); stopToday(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
@@ -853,6 +856,7 @@ class NovaHomeActivity : Activity() {
         private set
     override fun dispatchKeyEvent(event:KeyEvent):Boolean {
         keyAt=android.os.SystemClock.uptimeMillis()
+        if(event.action==KeyEvent.ACTION_DOWN) fx.touch()
         if(active && ::ui.isInitialized && dialog==null) {
             if(zapping.key(event)) return true
             if(event.action==KeyEvent.ACTION_DOWN) rememberContentFocus()

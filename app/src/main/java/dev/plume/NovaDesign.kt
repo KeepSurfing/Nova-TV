@@ -30,7 +30,7 @@ internal object NovaDesign {
     val navInk = Color.rgb(179,188,203)
     const val edge = 76
     const val cardRadius = 19
-    const val focusMs = 160L
+    val focusMs = MotionRole.EMPHASIS.standard
     const val heroMs = 260
     val ease = DecelerateInterpolator()
 }

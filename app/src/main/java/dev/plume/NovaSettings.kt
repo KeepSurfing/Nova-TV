@@ -425,6 +425,10 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
             "quality" to t("Qualité","Quality")),prefs.getString("quality","auto")) {store("quality",it);a.art.clear();a.draw()}
         choice("tile_labels",t("Noms des applications","Application labels"),listOf("focus" to t("Au focus","On focus"),
             "always" to t("Toujours","Always")),prefs.getString("tile_labels","focus")) {store("tile_labels",it);a.art.clear();a.draw()}
+        choice("fx_quality",t("Qualité des effets visuels","Visual effects quality"),listOf("auto" to "Automatique","economy" to t("Économique","Economy"),
+            "balanced" to t("Équilibrée","Balanced"),"immersive" to "Immersive"),prefs.getString("fx_quality","auto"),
+            t("Automatique suit la fluidité mesurée pendant que vous utilisez la télécommande et revient en arrière sans à-coup. Les autres niveaux sont fixes.",
+                "Automatic follows the smoothness measured while you use the remote and steps back gently. The other levels are fixed.")) {store("fx_quality",it);a.fx.finish()}
         toggle("reduced",s(R.string.n_motion),description=t("Coupe les glissements et les agrandissements.","Turns off slides and enlargements."))
         choice("language",s(R.string.n_language),listOf("fr" to "Français","en" to "English"),prefs.getString("language","fr")) {
             store("language",it);a.recreate()
