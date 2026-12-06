@@ -4,6 +4,21 @@
 
 Résultats possibles : `PASS`, `FAIL`, `BLOCKED`, `NOT TESTED`. Distinguer une touche de la télécommande physique d’une touche injectée par ADB : un maintien ne s’injecte pas. La colonne « Hôte » nomme le test automatique (Robolectric) qui couvre l’intention ; il ne prouve rien sur la dalle.
 
+## 0.12.1 sur la dalle (6 décembre 2026)
+
+La 0.12.1 (code 30) est installée vers 20:20 par-dessus la 0.12.0 (`adb install -r --user 0`) ; le SHA-256 du `base.apk` sur le téléviseur est celui de l’artefact signé (`96e5d97c…`). Contrôles faits avec des gestes injectés (toucher long de 900 ms, touche Retour), pas avec la télécommande physique : un appui long de la télécommande reste à essayer.
+
+| Contrôle | Résultat |
+| --- | --- |
+| Appui long sur la tuile Netflix : panneau de verre au centre, voile, « Application favorite de l’accueil », « 2 reprises publiées par cette application », actions habituelles | PASS (capture) |
+| Retour : le panneau se ferme, NOVA reste devant, aucun plantage (`logcat -b crash` vide) | PASS |
+| Appui long sur la carte « Ghosts » : menu porté avec « Plus d’informations », « Ouvrir l’application », « Masquer », « Image de l’éditeur » | PASS (capture) |
+| Mouvement de départ depuis la tuile et retour animé | NOT TESTED : seules des images fixes ont été prises |
+| Détails d’une chaîne (tuile ou ligne du guide) | NOT TESTED sur la dalle |
+| Aperçu de Discover | NOT APPLICABLE : la version release n’en porte pas |
+
+Les mesures de fluidité n’ont pas été refaites pour la 0.12.1 : le changement ne touche que les panneaux ouverts à la demande.
+
 ## Mesures sur la dalle (0.11.1 contre 0.12.0)
 
 Même téléviseur, même protocole, variante release. La 0.12.0 est mesurée deux fois : juste après l’installation (`run-from-apk`) puis après `cmd package compile -m speed-profile -f` sur le seul paquet NOVA, pour comparer à la 0.11.1 qui était en `speed-profile`.
