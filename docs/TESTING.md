@@ -6,7 +6,7 @@
 
 **Tests hôte ajoutés.** `BackgroundMotionPlanTest` (géométrie : zoom, dérive, glissement, images faibles, portrait, recouvrement à chaque fraction), `NovaBackgroundMotionViewTest` (15 : mode statique sans travail, délai de stabilisation, un seul mouvement qui s’arrête sans rappel en attente, attente derrière une autre fenêtre, annulation par un nouveau focus, focus rapide, changement de mode, porte fermée, image trop petite, glissement, sens neutre, inversion, libération de l’image sortante), `NovaCarouselMotionTest` (7 : focus fixe à la première place pour chaque carte, glissement animé et non téléporté, mode selon le choix, mouvement réduit, niveau Économique, sortie de la rangée, page des réglages). Robolectric accélère les images d’animation : le déroulement exact dans le temps n’est pas vérifié par ces tests mais par la procédure sur le téléviseur.
 
-**Sur le téléviseur : non fait.** Le téléviseur était utilisé par le foyer pendant cette étape : rien n’a été installé ni mesuré. La liste de 40 points est dans [architecture/BACKGROUND_MOTION.md](architecture/BACKGROUND_MOTION.md), tous marqués NON TESTÉ.
+**Sur le téléviseur (6 décembre 2026) :** le build 0.13.0 (versionCode 31, APK `artifacts/NOVA-TV-0.13.0-motion-release.apk`) a été installé sur le TCL 65C89L et les quatre modes ont été essayés et mesurés avec des touches injectées par ADB, **pas avec la télécommande RC933B**. Résultats, mesures et points non testés ou bloqués : [architecture/BACKGROUND_MOTION.md](architecture/BACKGROUND_MOTION.md).
 
 ## 0.13.0 : écran NOVA Discover (6 décembre 2026)
 

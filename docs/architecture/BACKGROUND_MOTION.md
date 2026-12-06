@@ -40,7 +40,26 @@ Voir [TESTING.md](../TESTING.md). Ils vérifient la géométrie à chaque fracti
 
 ## Mesures sur le TCL 65C89L
 
-**Non faites.** Le téléviseur était utilisé pendant cette étape. Aucune valeur de temps d’image, de processeur ou de mémoire n’est donc annoncée, et la cible de moins de 5 % d’images lentes n’est pas vérifiée. À mesurer avec la procédure de [TCL_0120_VALIDATION.md](../TCL_0120_VALIDATION.md) pour chacun des quatre modes.
+Faites le 6 décembre 2026 sur le TCL 65C89L (192.168.1.243), build 0.13.0 versionCode 31, **touches injectées par ADB, pas la télécommande RC933B**. Réglages de la TV : Qualité graphique « Qualité », Qualité des effets visuels « Immersive », densité Cinéma, assombrissement Prononcé. Source : `dumpsys gfxinfo dev.novatv.launcher` remis à zéro avant chaque série, `dumpsys meminfo`, `top`.
+
+Série : huit fois DROITE puis GAUCHE (une touche par appel ADB, environ 0,8 s d’écart, soit 16 déplacements de focus dans « Continuer à regarder »), après 22 s de repos sur l’accueil pour laisser finir un zoom éventuel.
+
+| Mode | Images | En retard (gfxinfo) | Temps d’image p50 / p90 / p99 | PSS totale | Mémoire graphique |
+|---|---|---|---|---|---|
+| Désactivée | 288 | 16 (5,56 %) | 31 / 31 / 31 ms | 296 Mio | 97 Mio |
+| Zoom cinématographique | 987 | 17 (1,72 %) | 28 / 31 / 31 ms | 307 Mio | 107 Mio |
+| Cinematic Drift | 934 | 17 (1,82 %) | 28 / 31 / 31 ms | 297 Mio | 107 Mio |
+| Transition directionnelle | 272 | 16 (5,88 %) | 31 / 31 / 32 ms | 309 Mio | 103 Mio |
+
+Lecture, sans extrapolation :
+
+- Le nombre absolu d’images en retard est le même (16 à 17) dans les quatre modes. Le pourcentage baisse en Zoom et en Drift parce que le mouvement ajoute environ 650 images régulières, pas parce que l’interface serait plus fluide. La cible de moins de 5 % d’images lentes est atteinte en Zoom et en Drift et dépassée en Désactivée et en Directionnelle (5,6 à 5,9 %) : ce taux est dû aux changements de focus eux-mêmes, qui existent sans le mouvement.
+- Le temps d’image médian est de 31 ms en Désactivée et de 28 ms en mouvement : le mouvement ne rend pas l’image plus chère. Le temps d’image reste supérieur à 16,7 ms sur cet appareil et ce niveau d’effets, y compris sans mouvement.
+- Le temps GPU par image n’est exploitable qu’en mouvement (50e centile 24 ms) ; les autres centiles GPU de gfxinfo (4 950 ms) sont des valeurs sentinelles, pas des mesures.
+- **Au repos après la fin du mouvement : 0 image en 5 s**, en Désactivée, en Zoom (3 relevés de 5 s : 355, 312, 237 images pendant les 15 s du zoom, puis 0 après 20 s) et en Drift. Aucune image n’est demandée une fois le mouvement terminé.
+- Pendant un Drift en cours, `top` (fenêtre de 5 s) donne 32,6 % d’un cœur pour le processus NOVA. Ce chiffre n’a pas été relevé pour les trois autres modes.
+- PSS : un premier relevé du Drift a donné 403 Mio, après des lancements d’applications de fournisseurs. Un second relevé, dans les mêmes conditions que les trois autres, a donné 297 Mio. La PSS varie de plus de 100 Mio selon l’historique du processus ; la différence entre modes (296 à 309 Mio) est dans ce bruit et n’est pas une mesure du coût des modes. Le processus n’a pas pu être arrêté de force (règle du projet), donc pas de relevé à froid par mode.
+- Sur la barre d’onglets, le fond redevient le mur neutre et animé (126 images en 4 s, soit le mur à rubans existant) ; ce n’est pas le mouvement de la caméra.
 
 ## Limites connues
 
@@ -49,15 +68,23 @@ Voir [TESTING.md](../TESTING.md). Ils vérifient la géométrie à chaque fracti
 - Les mouvements ne sont pas pris en compte par le Quality Lab.
 - Robolectric accélère les animations : seul le résultat final et les états sont testés sur l’hôte.
 
-## Procédure d’acceptation sur le téléviseur (tout NON TESTÉ)
+## Procédure d’acceptation sur le téléviseur
 
-Distinguer la télécommande RC933B et les touches injectées par ADB.
+Tous les essais ci-dessous ont été faits avec des touches injectées par ADB et jugés sur des captures d’écran et des compteurs `gfxinfo`. **Aucun n’a été fait avec la télécommande RC933B**, et aucun jugement de fluidité à l’œil n’a été porté : à refaire par le foyer.
 
 | # | Point | État |
 |---|---|---|
-| 1–4 | Désactivée : fixe, aucune translation ni échelle, fondu seul | NON TESTÉ |
-| 5–11 | Zoom : démarre après stabilisation, lent, sans bord noir, s’arrête, changement de série pendant le zoom | NON TESTÉ |
-| 12–18 | Drift : zoom et déplacement, naturel, plusieurs illustrations, cadrage, bords, arrêt | NON TESTÉ |
-| 19–27 | Directionnelle : droite, gauche, rapide, inversion, image finale juste, image fixe ensuite | NON TESTÉ |
-| 28–40 | Régressions : barre, favoris, zapping, onglets, Netflix/Prime, redémarrage, persistance, CPU/mémoire/temps d’image des quatre modes, rognage du carrousel, rien ne bouge hors accueil | NON TESTÉ |
-| — | Carrousel : le focus reste à la première place et les cartes glissent | NON TESTÉ |
+| 1–4 | Désactivée : défaut, ligne « ● Sélectionné », image fixe, 0 image au repos | PASS (ADB) ; aucune translation ni échelle non mesurée au pixel |
+| 5–11 | Zoom : démarre après stabilisation, agrandit l’image sans bord noir visible, 15 s puis plus aucune image, relance à chaque nouvelle illustration | PASS (ADB) sur captures et compteurs ; lenteur et naturel à juger à l’œil |
+| 12–18 | Drift : mouvement actif ~16,5 s puis 0 image ; cadrage sans bord noir visible | PASS (ADB) ; naturel des trajectoires non jugé, une seule série d’illustrations vue |
+| 19–27 | Directionnelle : capture en plein glissement montrant l’image entrante qui recouvre la précédente, sans bord noir ; 0,8 s d’écart seulement | PARTIEL : droite et gauche vus une fois chacun ; pas de test d’appuis rapides ni d’inversion en cours de glissement sur la TV |
+| 28 | Barre d’onglets : fond neutre, mouvement arrêté | PASS (ADB) |
+| 29–30 | Favoris, NOVA Zapping, changement d’onglet | NON TESTÉ |
+| 31 | Lancer une application de fournisseur et revenir : après le retour (`am start`), l’image reste fixe et 0 image est dessinée ; le mouvement ne reprend qu’au prochain changement de focus | PASS pour l’arrêt ; reprise automatique au retour non prévue par la conception, à confirmer comme voulue |
+| 32 | Persistance du choix : le mode choisi reste coché en quittant et rouvrant les Réglages, et au retour d’une application | PASS (ADB) ; redémarrage complet du processus BLOCKED (arrêt forcé interdit) |
+| 33–36 | CPU, mémoire, temps d’image des quatre modes | Mesuré, voir ci-dessus ; CPU relevé pour le Drift seulement |
+| 37 | Rien ne bouge hors accueil et au repos | PASS pour 0 image au repos ; autres pages NON TESTÉ |
+| 38–40 | Régressions diverses (rognage du carrousel, etc.) | NON TESTÉ |
+| — | Carrousel : le focus reste à la première place et les cartes glissent (18 images pour une pression) | PASS (ADB) |
+
+Incident pendant l’essai : une séquence de touches mal ciblée a désactivé « Afficher la date » dans Réglages → Horloge, puis des OK sur l’accueil ont lancé Canal+ et Prime Video (sans choisir de profil). La date a été réactivée et vérifiée ; le mode d’animation a été remis sur Désactivée (défaut).
