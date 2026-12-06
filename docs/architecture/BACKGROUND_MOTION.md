@@ -80,7 +80,7 @@ Tous les essais ci-dessous ont été faits avec des touches injectées par ADB e
 | 19–27 | Directionnelle : capture en plein glissement montrant l’image entrante qui recouvre la précédente, sans bord noir ; 0,8 s d’écart seulement | PARTIEL : droite et gauche vus une fois chacun ; pas de test d’appuis rapides ni d’inversion en cours de glissement sur la TV |
 | 28 | Barre d’onglets : fond neutre, mouvement arrêté | PASS (ADB) |
 | 29–30 | Favoris, NOVA Zapping, changement d’onglet | NON TESTÉ |
-| 31 | Lancer une application de fournisseur et revenir : après le retour (`am start`), l’image reste fixe et 0 image est dessinée ; le mouvement ne reprend qu’au prochain changement de focus | PASS pour l’arrêt ; reprise automatique au retour non prévue par la conception, à confirmer comme voulue |
+| 31 | Lancer une application de fournisseur et revenir : avec le build corrigé (d4ca5a8, APK `NOVA-TV-0.13.0-motion2-release.apk`), l'image revient au repos, le zoom redémarre (411 images dans les 4 premières secondes), se termine, puis 0 image au repos. Avant la correction, l'image restait fixe après le retour | PASS (ADB, Zoom) ; Drift et Directionnelle non refaits |
 | 32 | Persistance du choix : le mode choisi reste coché en quittant et rouvrant les Réglages, et au retour d’une application | PASS (ADB) ; redémarrage complet du processus BLOCKED (arrêt forcé interdit) |
 | 33–36 | CPU, mémoire, temps d’image des quatre modes | Mesuré, voir ci-dessus ; CPU relevé pour le Drift seulement |
 | 37 | Rien ne bouge hors accueil et au repos | PASS pour 0 image au repos ; autres pages NON TESTÉ |
