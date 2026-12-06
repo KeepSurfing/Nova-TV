@@ -1,5 +1,13 @@
 # Privacy
 
+## NOVA 0.12.0 : étagère, Quality Lab, Discover
+
+**Contenu contextuel des applications favorites.** Désactivé par défaut. Il n’utilise que les reprises que les applications ont publiées ou que l’historique local a observées, déjà présentes sur l’accueil. Rien n’est demandé à un service, rien n’est inventé, aucun nouveau consentement réseau n’est nécessaire ; les images suivent le consentement existant aux illustrations.
+
+**NOVA Quality Lab.** Les motifs et le lecteur de diagnostic s’ouvrent à la demande, au premier plan. Le lecteur lit un fichier que le foyer choisit ; aucune adresse n’est ouverte. Aucune mesure de débit n’envoie quoi que ce soit sur Internet. Le rapport (copié ou écrit dans `Android/data/dev.novatv.launcher/files/nova-quality-lab.txt`) ne contient ni titre, ni adresse, ni identifiant, ni clé : il est nettoyé avant écriture et un test le vérifie. Le fichier n’est pas sauvegardé par NOVA ; l’effacer est à la main.
+
+**NOVA Discover.** Fondation sans écran : aucune donnée n’est lue, stockée ni envoyée. Les règles de séparation sont dans [NOVA_DISCOVER.md](architecture/NOVA_DISCOVER.md).
+
 ## Fonds sans texte TMDB en 0.11.0
 
 Désactivés par défaut, avec leur propre consentement et la clé ou le jeton TMDB du propriétaire, saisi sur le téléviseur (**Réglages → Images et confidentialité**). NOVA envoie alors à `api.themoviedb.org` le titre des films et séries proposés sur l’accueil et la langue de l’interface ; ni numéro d’épisode, ni progression, ni historique, ni identifiant d’application. Les titres des vidéos de YouTube et de Twitch ne sont pas envoyés. TMDB reçoit l’adresse IP et peut relier ces demandes au compte auquel appartient la clé. Les images viennent de `image.tmdb.org`.

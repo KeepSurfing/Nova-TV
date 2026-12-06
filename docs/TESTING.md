@@ -1,5 +1,17 @@
 # Validation and screenshots
 
+## 0.12.0 : mouvement, qualité, verre, étagère, Quality Lab, Discover (6 décembre 2026)
+
+**Hôte.** Construction propre (`clean assembleDebug assembleRelease assembleDebugAndroidTest testDebugUnitTest lintDebug`) : **339 tests dans 50 suites, 0 échec, 0 ignoré** (283 avant, 56 nouveaux). Lint : 0 erreur, 26 avertissements, 6 filtrés par la base. APK release non signé : 934 601 octets (907 629 pour la 0.11.1) ; APK debug : 2 883 645 octets.
+
+**Nouveaux tests.** `DiscoverFoundationTest` (16, données synthétiques), `NovaMotionTest` (6 : durées par rôle, état final sans animation, retour, interruption, reprise), `NovaQualityTest` (9 : hystérésis, plafond, réglage), `NovaSpatialGlassTest` (10 : contraste du verre, profondeur par niveau, penchée du fond, géométrie du transfert), `NovaTopShelfTest` (7 : choix, fraîcheur, délai, défaut désactivé), `NovaLabTest` (8 : percentiles, export nettoyé, motifs, provenance, onglets, mesure).
+
+**Défaut trouvé et corrigé pendant le travail.** `NovaVisualQaTest.theRevealComesOutFromBehindTheResults` a échoué : le panneau de statistiques n’était plus rogné pendant son transfert. Le rognage revient à la fin du mouvement (et pendant le glissement de repli).
+
+**Rendus.** [docs/visual-qa/0.12.0](visual-qa/0.12.0/README.md) : séquence de la transition NBA, verre, étagère, les huit onglets du Lab. Ce sont des rendus hors écran à données fictives.
+
+**Non fait.** Instrumentation (aucun AVD de télévision) ; toute mesure et tout essai sur le TCL (débogage sans fil injoignable) ; télécommande physique. La recette de 34 contrôles est entièrement `NOT TESTED` : [TCL_0120_VALIDATION.md](TCL_0120_VALIDATION.md). Les tests Robolectric ne prouvent ni la fluidité, ni le rendu des durées, ni la lisibilité sur la dalle.
+
 ## 0.11.1 : fond d’écran animé, installée sur le TCL (6 décembre 2026)
 
 **Hôte.** À la demande du propriétaire, la suite complète et lint n’ont pas été relancés. Tests ciblés : `NovaLivingWallTest` (4, nouveaux), `NovaZappingTest` et `NovaSettingsTest`, 37 réussis ; après l’ajout de la pause pendant les appuis, `NovaLivingWallTest` et `NovaZappingTest`, 29 réussis. Les nouveaux tests vérifient que la toile part du fond fixe, ne découvre aucun bord et ne se replie pas ; que le fond bouge sous le menu et s’arrête pendant un appui, sous NOVA Zapping, derrière une autre fenêtre, hors de l’accueil et sous l’image d’un contenu ; que les animations réduites et l’interrupteur le figent. APK release non signé : 907 629 octets.

@@ -1,5 +1,23 @@
 # Cinematic Obsidian
 
+## Mouvement, verre et profondeur (0.12.0)
+
+| Rôle | Plage | Valeur par défaut | Usage |
+| --- | --- | --- | --- |
+| FEEDBACK | 80–120 ms | 100 | fondu de texte de Zapping |
+| EMPHASIS | 100–150 ms | 150 | focus d’une carte ou d’une pastille, lueur |
+| TAB_SWIPE | 160–200 ms | 180 | glissement de page, fermeture de Zapping |
+| GLASS | 180–220 ms | 200 | ouverture et fermeture des panneaux |
+| SHARED | 220–300 ms | 260 | élément partagé, fond du héros |
+
+Un test (`NovaMotionTest`) vérifie que chaque durée utilisée reste dans la plage de son rôle. Les valeurs sont celles d’avant, sauf la mise en valeur (160 → 150 ms) ; **elles ne sont pas réglées sur la dalle du TCL**.
+
+**Verre.** Fumée bleu nuit : haut (32, 45, 66), bas (13, 19, 31), translucidité Light 0xB0, Standard 0xCC, Deep 0xEC. Un test vérifie que le texte perle garde un contraste d’au moins 4,5:1 sur un fond blanc. Essential : une couleur plate ; Balanced : dégradé et liseré ; Spatial : lumière du haut en plus. Pas de flou, pas de capture d’écran.
+
+**Profondeur.** Essential : pas d’ombre portée, échelle appliquée sans animation. Balanced : comme avant (5 px). Spatial : 8 px et reflet doux sur la carte ciblée, fond neutre qui penche de 14 px au plus.
+
+**Étagère.** Sur une application favorite, le héros montre le fournisseur et le type (REPRISE, ÉPISODE SUIVANT, NOUVEL ÉPISODE), le titre, le sous-titre, la provenance (« Publié par … » ou « Observé sur ce téléviseur ») et l’action. Sans contenu publié, l’accueil de bienvenue reste.
+
 ## Fond d’écran animé (0.11.1)
 
 Les rubans des fonds Classique et Aurore ondulent lentement (quelques pixels par seconde) sur l’accueil seulement ; Horizon reste fixe. La toile part du fond fixe, ses bords glissent sans découvrir la fenêtre, et l’image d’un contenu n’est jamais déplacée. Le mouvement se fige pendant l’usage de la télécommande, sous une surcouche, et avec les animations réduites ou l’interrupteur « Fond d’écran animé ».

@@ -61,7 +61,7 @@ internal object Csv {
         var row=mutableListOf<String>();val field=StringBuilder();var quoted=false;var i=0
         fun endField() {if(field.length>maxField) throw ImportRejected("Field too long");row+=field.toString();field.setLength(0)}
         fun endRow() {endField();if(!(row.size==1 && row[0].isEmpty())) rows+=row;row=mutableListOf();if(rows.size>maxRows) throw ImportRejected("Too many rows")}
-        val s=text.removePrefix("﻿")
+        val s=text.removePrefix("\uFEFF")
         while(i<s.length) {
             val c=s[i]
             when {

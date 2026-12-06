@@ -1,0 +1,4 @@
+frame 1: offset -806 px, opacity 0,11
+frame 2: offset -388 px, opacity 0,57
+frame 3: offset -121 px, opacity 0,87
+frame 4: offset 0 px, opacity 1,00

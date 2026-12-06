@@ -39,6 +39,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     private var shelfBitmap=false
     private var shelfRequest:ArtRequest?=null
     private val shelfTask=Runnable {shelfNow()}
+    @android.annotation.SuppressLint("SetTextI18n")
     private fun shelfTexts(c:ShelfContent) {
         timer.removeCallbacks(greetingTick)
         eyebrow.text=(c.providerName+"   /   "+when(c.type) {ShelfType.CONTINUE->a.words("REPRISE","RESUME");ShelfType.NEXT->a.words("ÉPISODE SUIVANT","NEXT EPISODE");ShelfType.NEW->a.words("NOUVEL ÉPISODE","NEW EPISODE")}).uppercase(Locale.ROOT)

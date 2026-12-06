@@ -1,5 +1,9 @@
 # Milestone record
 
+## 0.12.0 · mouvement, verre, étagère, Quality Lab, fondation Discover
+
+Coordinateur de mouvement et politique de qualité des effets, verre NOVA, profondeur au focus, continuité NBA, étagère facultative des applications favorites, NOVA Quality Lab et fondation de NOVA Discover (modèle, attribution, import, recommandations, sans écran). Livrée le 6 décembre 2026 **sans mesure de référence sur le TCL** (voir [PERFORMANCE.md](PERFORMANCE.md)). Hors de cette version : fiches de chaîne et menus en transition partagée (ce sont des boîtes de dialogue), panneau d’information local de la reprise, contexte local d’une application depuis sa bannière, stockage fichier de Discover.
+
 ## 0.10.0 · NOVA Zapping
 
 La touche 123 ouvre une rangée cinématographique des chaînes par-dessus l’écran NOVA affiché, avec les programmes, un défilement accéléré, des sauts de cinq et le pavé en second appui. Livrée le 5 décembre 2026. La 0.10.1 corrige les saccades mesurées sur le TCL pendant la navigation ; elle y est installée. Essais faits avec des touches injectées : **la télécommande physique reste à constater**. La rangée au-dessus des autres applications n’est pas faite. [Fonctionnement](NOVA_ZAPPING.md) · [Recette](TCL_0100_VALIDATION.md) · [Galerie](visual-qa/0.10.0/README.md)

@@ -74,6 +74,7 @@ internal object LabPatterns {
  * foreground, and close with Back or when NOVA leaves the screen. Neither changes the display mode, and neither reads
  * the screen: the pattern is drawn by NOVA into its own buffer, the player plays a file the household chose.
  */
+@android.annotation.SuppressLint("SetTextI18n")
 internal class NovaLabSurface(private val a:NovaHomeActivity) {
     var last:String?=null;private set
     var playerLast:String?=null;private set
@@ -105,7 +106,7 @@ internal class NovaLabSurface(private val a:NovaHomeActivity) {
         surface.holder.addCallback(object:SurfaceHolder.Callback {
             override fun surfaceCreated(holder:SurfaceHolder) {}
             override fun surfaceChanged(holder:SurfaceHolder,format:Int,w:Int,h:Int) {
-                val canvas=runCatching {if(android.os.Build.VERSION.SDK_INT>=26) holder.lockHardwareCanvas() else holder.lockCanvas()}.getOrNull() ?: run {
+                val canvas=runCatching {holder.lockHardwareCanvas()}.getOrNull() ?: run {
                     last=LabPatterns.names[kind].first+" : "+(if(french()) "surface refusée" else "surface refused");return
                 }
                 try {LabPatterns.draw(LabPatterns.names[kind].first,canvas,w,h)} finally {holder.unlockCanvasAndPost(canvas)}

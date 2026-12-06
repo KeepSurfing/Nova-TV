@@ -1,5 +1,23 @@
 # Architecture
 
+## 0.12.0 : mouvement, qualité, verre, étagère, Quality Lab et Discover
+
+**Mouvement.** `NovaMotion` démarre, retarge, inverse et interrompt les transitions d’une vue sous un identifiant stable (`run`, `reverse`, `carryIn`, `cancel`) ; une durée appartient à un `MotionRole` (retour 80–120 ms, mise en valeur 100–150, onglets 160–200, verre 180–220, élément partagé 220–300). Sans animation autorisée, l’état final est appliqué tout de suite. Le coordinateur est `NovaHomeActivity.fx.motion`.
+
+**Qualité.** `FxLevel` (Essential, Balanced, Spatial, Experimental) sort de `FxResolve` à partir du réglage « Qualité des effets visuels » (`fx_quality` : auto, economy, balanced, immersive), de la politique `FxPolicy` et du plafond de l’appareil (`FxCapabilities`). `NovaFx` ne mesure les trames (`FrameMetrics`) que depuis un appui de télécommande jusqu’à 2 s après le dernier : rien au repos ni en arrière-plan. Experimental n’est atteint que par le laboratoire (`fx_lab`).
+
+**Profondeur.** `NovaStage.fxLevel` règle la levée au focus (0, 5, 8 px) et la lumière douce du niveau Spatial ; le fond neutre penche de quelques pixels avec le focus (`NovaBackdrop.parallax`, `wallMesh(lean)`), sur les images que le fond animé dessine déjà. Le fond d’un contenu ne bouge jamais.
+
+**Verre.** `NovaGlass.drawable` (Light, Standard, Deep) : dégradé translucide, liseré et, en Spatial, lumière du haut ; aucun flou, aucune capture. Appliqué à NOVA Zapping, au pavé numérique, aux panneaux NBA, aux menus et au guide TV.
+
+**Continuité.** `NovaCarry` calcule le départ d’une vue sur sa source ; `NovaMotion.carryIn` l’y place et l’anime sans prendre d’image de la source. Branché sur les résultats NBA → statistiques (départ de la ligne choisie, retour inversible). Les fiches de chaîne et les menus sont des boîtes de dialogue : elles gardent leur ouverture.
+
+**Étagère.** `NovaTopShelf` choisit, dans l’ordre de l’accueil, la première reprise, le prochain épisode ou le nouvel épisode d’une application favorite ; `NovaHomePage.shelfFocus` l’affiche après 200 ms de focus si `topshelf` est actif (défaut : non). Il ne touche ni `a.selected` ni le focus.
+
+**Quality Lab.** `NovaLab` (lignes avec provenance), `NovaLabSurface` (motifs 3840 × 2160, lecteur `MediaPlayer`), `NovaLabMeter` (10 s de trames), `LabExport` (rapport sans titre, adresse ni clé), page `diag:lab-*` dans `NovaDiagnostics`.
+
+**Discover.** Voir [NOVA_DISCOVER.md](architecture/NOVA_DISCOVER.md).
+
 ## Réglages et fonds TMDB en 0.11.0
 
 `NovaSettings` dessine toutes les routes `settings*` en deux colonnes : les catégories à gauche, le panneau de la catégorie ciblée à droite, reconstruit sans reconstruire la page. Les anciennes routes (`settings:history`, `settings:homebutton`, `settings:youtube`, `settings:shortcuts`, `settings:zapping`) ouvrent la même page sur leur catégorie ou leur sous-panneau. `NovaPanels` ne garde que la page des applications. Les clés des préférences et le format de sauvegarde ne changent pas.

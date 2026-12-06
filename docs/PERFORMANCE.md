@@ -1,5 +1,15 @@
 # Performance
 
+## 0.12.0 : politique de qualité, mesures du TCL non faites
+
+**État honnête.** Les mesures de référence sur le téléviseur (démarrage à froid et à chaud, processeur au repos, PSS, navigation rapide, transitions de reprise, focus des favoris, Zapping, défilement du guide, statistiques NBA, Aujourd’hui, chargement des images) **n’ont pas été faites** : le débogage sans fil du TCL ne répond plus depuis le dernier redémarrage (le port change à chaque activation) et aucune mesure de la 0.11.1 n’a été prise avant d’installer du nouveau code. La 0.12.0 est donc livrée **sans mesure comparative sur la dalle** ; les effets de profondeur ne s’activent pas seuls au premier lancement (le niveau automatique démarre en Balanced).
+
+**Objectifs, à vérifier sur le TCL :** moins de 5 % de trames en retard pendant la navigation, mémoire bornée, aucune charge permanente en arrière-plan.
+
+**Politique `FxPolicy`.** Fenêtres de trames prises pendant l’usage de la télécommande (au plus 5 s, arrêt 2 s après le dernier appui). Une fenêtre est mauvaise au-delà de 8 % de trames en retard ou d’un 95e centile à 1,5 fois le budget ; bonne en dessous de 2 % et 1,1 fois. Descente d’un niveau après deux mauvaises fenêtres de suite ; remontée après cinq bonnes fenêtres (huit après une descente) et pas avant 30 s. Jamais au-dessus de Spatial en automatique ; plafond Essential sur un appareil à mémoire limitée ou sous 96 Mio de classe mémoire. Neuf tests de politique (`NovaQualityTest`).
+
+**Coût attendu des ajouts.** Verre : un dégradé translucide par panneau, sans passe de flou. Profondeur : un changement de drawable au focus. Penchée du fond : aucune trame de plus, calculée dans les trames du fond animé. Étagère : un `postDelayed` et une demande d’image par focus stable. Moniteur de trames : un écouteur pendant l’usage de la télécommande seulement. Ces coûts sont des **hypothèses de conception**, pas des mesures.
+
 ## 0.11.1 : fond d’écran animé, mesuré sur le TCL (6 décembre 2026)
 
 Le fond est une image à la taille de la fenêtre, dessinée à travers une toile de 32 × 18 cases : une passe texturée, comme le fond fixe, à 30 images par seconde. Compteurs `dumpsys gfxinfo`, mêmes touches injectées (54 appuis dans l’accueil).

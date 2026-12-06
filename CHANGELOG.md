@@ -14,6 +14,18 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.12.0
+
+- Open **NOVA Quality Lab** in **Settings**, **TV and diagnostics**. It shows what the display, the decoders and NOVA report.
+- Each figure shows where it comes from. A figure that only ADB can read says so.
+- The Lab draws 3840 × 2160 test patterns and plays a video file that you choose.
+- NOVA Zapping, the number pad, the NBA statistics and the menus now use NOVA glass.
+- The NBA statistics grow out of the result that you choose. Press Back to send them back.
+- Choose **Visual effects quality** in **Appearance**: Automatic, Economy, Balanced or Immersive.
+- A favorite application can show its own content on Home. The switch is in **Home and resume**. It is off by default.
+- Card focus is 10 ms shorter.
+- NOVA Discover is a foundation only. It has no screen and uses no account.
+
 ## 0.11.1
 
 - The Classic and Aurora wallpapers now drift slowly on Home.
