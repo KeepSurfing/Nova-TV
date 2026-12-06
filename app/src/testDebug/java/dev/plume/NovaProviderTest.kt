@@ -115,7 +115,7 @@ class NovaProviderTest {
             }
             fun option(i:Int) {assertTrue(a.dialog!!.window!!.decorView.findViewWithTag<android.view.View>("menu:"+i).performClick())}
             waitFor {a.loaded && a.feed.items.size==2}
-            a.go("settings");a.ui.findViewWithTag<android.view.View>("home").performClick();option(0);option(2);a.ui.findViewWithTag<android.view.View>("history:enable").performClick()
+            a.go("settings");a.ui.findViewWithTag<android.view.View>("history").performClick();a.ui.findViewWithTag<android.view.View>("history:enable").performClick()
             waitFor {a.history.packages().contains(prime)}
             fake.empty=true;a.read()
             waitFor {a.feed.items.size==2 && a.feed.items.all {it.observedAt!=null}}

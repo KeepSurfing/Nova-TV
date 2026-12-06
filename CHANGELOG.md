@@ -14,6 +14,34 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.11.1
+
+- The Classic and Aurora wallpapers now drift slowly on Home.
+- The movement stops under a content picture, under NOVA Zapping and behind other windows.
+- It also holds still while you use the remote.
+- A switch in Appearance stops it. Reduced animations stop it too.
+
+## 0.11.0
+
+- **Settings** show categories on the left and their options on the right.
+- Press **Right** or **OK** to enter a panel. Press **Back** to return to its category.
+- Switches, sliders and choices replace most pop-up menus. Press **Left** or **Right** to change a value.
+- Home can show TMDB backdrops without a painted title. Allow it and enter your own TMDB key.
+- NOVA then sends TMDB the titles on Home. It never sends episodes, progress or accounts.
+- If a TMDB picture is wrong, hold the card and select **Publisher picture**.
+- To change the history retention, move the slider and then press **OK**.
+- Explanations for each permission appear next to its switch.
+
+## 0.10.3
+
+- NOVA copies the pictures of each title that the history keeps. A title far along the row keeps its picture later.
+- NOVA makes these copies only on its own screen, one picture at a time, after the visible pictures.
+- NOVA makes these copies only when you permit publisher artwork and keep the history.
+- If a picture fails, NOVA waits 15 minutes before it asks for it again.
+- **NOVA Zapping** builds its row before you press **123**. The row opens with less delay.
+- NOVA prepares NBA and **Today** data while it is on screen. It asks only for the sources that you permit.
+- NOVA shows its current version in **Diagnostics** and gives it to each provider.
+
 ## 0.10.2
 
 - The **NBA Extra** card shows the logo of the programme. Behind the card, NOVA shows its studio.

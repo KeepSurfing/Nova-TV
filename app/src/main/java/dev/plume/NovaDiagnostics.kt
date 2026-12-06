@@ -202,7 +202,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
         collect()
         u.setBackgroundColor(NovaDesign.obsidian);val rows=mutableListOf<List<View>>();rows+=novaHeader(a)
         u.place(u,u.label(if(section=="hardware") t("Téléviseur et compatibilité","TV and compatibility") else "Diagnostics",62,NovaDesign.pearl,"sans-serif-light"),76,139,1680,78)
-        val device="NOVA 0.7.0  ·  Android ${Build.VERSION.RELEASE}"+(if(NovaDemo.available) "  ·  "+Build.MODEL else "")+if(a.demo) "  ·  "+t("Démo","Demo") else ""
+        val device="NOVA $novaVersion  ·  Android ${Build.VERSION.RELEASE}"+(if(NovaDemo.available) "  ·  "+Build.MODEL else "")+if(a.demo) "  ·  "+t("Démo","Demo") else ""
         u.place(u,u.label(device,23,NovaDesign.muted),77,222,1750,40)
         val tabs=labels.mapIndexed { i,(key,label)->u.button(label,"diag:"+key,primary=key==section,lift=false) { a.go("diag:"+key) }.also {
             u.place(u,it,76+i*254,285,244,60)

@@ -34,7 +34,7 @@ internal class NovaHardware(private val a:NovaHomeActivity) {
         fun yes(v:Boolean)=if(v)t("Oui","Yes") else t("Non","No")
         val pm=a.packageManager;val memory=a.getSystemService(ActivityManager::class.java)
         add(t("Fabricant / modèle","Manufacturer / model"),Build.MANUFACTURER+" · "+Build.MODEL)
-        add("Android / API / NOVA",Build.VERSION.RELEASE+" / "+Build.VERSION.SDK_INT+" / 0.7.0")
+        add("Android / API / NOVA",Build.VERSION.RELEASE+" / "+Build.VERSION.SDK_INT+" / "+novaVersion)
         add(t("Build / correctif de sécurité","Build / security patch"),Build.DISPLAY+" · "+Build.VERSION.SECURITY_PATCH)
         add(t("Mémoire de classe / mémoire limitée","Memory class / low RAM"),memory.memoryClass.toString()+" MiB / "+yes(memory.isLowRamDevice))
         val features=listOf(PackageManager.FEATURE_LEANBACK,PackageManager.FEATURE_LIVE_TV,PackageManager.FEATURE_TELEVISION)
@@ -52,8 +52,8 @@ internal class NovaHardware(private val a:NovaHomeActivity) {
         add(t("NOVA par défaut / rôle disponible","NOVA default / role available"),yes(a.remote.isHome)+" / "+yes(a.remote.roleAvailable))
         add(t("Assistance Accueil / touche 123 (filtre dans NOVA seulement)","Home assistance / 123 key (filter inside NOVA only)"),yes(NovaHomeRedirect.connected)+" / "+yes(NovaNumberKey.connected))
         add(t("Accès fournisseur TV","TV provider access"),yes(a.checkSelfPermission("android.permission.READ_TV_LISTINGS")==PackageManager.PERMISSION_GRANTED))
-        add(t("Images / guide France / ESPN / statistiques / météo / historique","Artwork / French guide / ESPN / statistics / weather / history"),
-            listOf(a.prefs.getBoolean("publisher_art",false),a.live.french && a.prefs.getBoolean("tv_epg_network",false),a.nba.consent,a.night.boxConsent,a.weather.consent,a.history.enabled).joinToString(" / ",transform=::yes))
+        add(t("Images / guide France / ESPN / statistiques / météo / historique / TMDB","Artwork / French guide / ESPN / statistics / weather / history / TMDB"),
+            listOf(a.prefs.getBoolean("publisher_art",false),a.live.french && a.prefs.getBoolean("tv_epg_network",false),a.nba.consent,a.night.boxConsent,a.weather.consent,a.history.enabled,a.tmdb.consent).joinToString(" / ",transform=::yes))
         for((name,pkg) in listOf("Netflix" to preferredPackages[0],"Prime Video" to preferredPackages[1],"Disney+" to "com.disney.disneyplus",
             "TF1+" to TvOutlet.TF1.pkg!!,"M6+" to TvOutlet.M6.pkg!!,"Molotov" to TvOutlet.MOLOTOV.pkg!!,
             "CANAL+" to preferredPackages[2],"NBA" to NbaService.NBA.pkg,"YouTube" to NovaRemoteSetup.YOUTUBE)){

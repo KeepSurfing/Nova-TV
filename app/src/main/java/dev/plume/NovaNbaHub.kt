@@ -284,8 +284,8 @@ internal class NovaNbaHub(private val a: NovaHomeActivity):NovaSectionPage {
         return if(confirmed.all { it.service==NbaService.PASS }) confirmed+listOfNotNull(passAlternative(g)) else confirmed
     }
     private fun guideConsent() {
-        a.menu("TV Sports",t("Synchroniser le calendrier NBA des diffusions françaises toutes les six heures lorsque NBA est ouvert.",
-            "Sync the French NBA broadcast calendar every six hours while NBA is open."),listOf(t("Activer","Enable") to {
+        a.menu("TV Sports",t("Synchroniser le calendrier NBA des diffusions françaises, au plus toutes les six heures, quand NOVA est à l’écran.",
+            "Sync the French NBA broadcast calendar, at most every six hours, while NOVA is on screen."),listOf(t("Activer","Enable") to {
                 a.prefs.edit().putBoolean("nba_guide",true).apply(); n.changed()
             },a.getString(R.string.n_close) to {}))
     }
@@ -297,8 +297,8 @@ internal class NovaNbaHub(private val a: NovaHomeActivity):NovaSectionPage {
             if(a.demo) { a.toggleDemo("real"); a.go("nba") } else n.changed()
         }
         a.menu(t("Données NBA","NBA data"),(if(a.demo) t("Passer aux données du téléviseur. ","Switch to TV data. ") else "")+
-            t("ESPN fournit les matchs et les logos. TV Sports fournit les diffusions françaises.",
-              "ESPN provides games and logos. TV Sports provides French listings."),listOf(
+            t("ESPN fournit les matchs et les logos. TV Sports fournit les diffusions françaises. NOVA les prépare quand il est à l’écran.",
+              "ESPN provides games and logos. TV Sports provides French listings. NOVA prepares them while it is on screen."),listOf(
             t("Activer ESPN et le guide TV","Enable ESPN and TV guide") to { enable(true) },
             t("Activer ESPN","Enable ESPN") to { enable(false) },
             a.getString(R.string.n_close) to {}))

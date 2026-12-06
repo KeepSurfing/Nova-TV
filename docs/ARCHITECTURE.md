@@ -1,5 +1,11 @@
 # Architecture
 
+## Réglages et fonds TMDB en 0.11.0
+
+`NovaSettings` dessine toutes les routes `settings*` en deux colonnes : les catégories à gauche, le panneau de la catégorie ciblée à droite, reconstruit sans reconstruire la page. Les anciennes routes (`settings:history`, `settings:homebutton`, `settings:youtube`, `settings:shortcuts`, `settings:zapping`) ouvrent la même page sur leur catégorie ou leur sous-panneau. `NovaPanels` ne garde que la page des applications. Les clés des préférences et le format de sauvegarde ne changent pas.
+
+`NovaTmdb` demande les fonds sans texte après la lecture de l’accueil et ajoute `textlessHero`/`textlessCard` aux programmes après la fusion avec l’historique ; `NovaProgram.images` les place en tête, `plain()` rend le programme tel que l’éditeur le publie. `NovaArtwork` range les images TMDB dans un cache à part et n’en fait jamais de copie d’historique.
+
 ## NOVA Zapping en 0.10.0
 
 `NovaZapping` tient les états et les touches ; `dispatchKeyEvent` le consulte avant tout le reste tant que la rangée est ouverte. `NovaZapView` est ajoutée par `overlayHost()` au-dessus de la scène : la page garde sa vue et son focus, `present()` reporte sa reconstruction, `go()`, les menus, la pause et un changement de taille retirent la rangée. Tant que la rangée est là, la page est dessinée depuis une couche graphique matérielle (0.10.1) : sans elle, la page entière était redessinée sous le voile à chaque trame. `NovaZapModel` porte les règles sans vue. La rangée lit les chaînes, le guide et les logos de `NovaLive` (`prepareGuide` ne lit que le cache) et ouvre par `NovaLive.open`, avec un retour possible depuis ses menus d’échec. [Fonctionnement et limites](NOVA_ZAPPING.md)
@@ -14,7 +20,7 @@
 
 ## Images en 0.9.1
 
-`NovaArtwork.program` essaie les adresses d’un programme et garde la meilleure source du fond ; à défaut d’une source suffisante, il montre la plus grande obtenue. `NovaStills` tient les copies privées des images des titres que `ObservedHistory` conserve : l’historique déclare les titres à chaque écriture, et les copies des autres sont effacées. Les adresses `still:` sont ajoutées par NOVA aux seules reprises retirées et refusées si un éditeur les publie. La page d’accueil déplace les favorites avec des animateurs distincts de ceux du zoom et du halo.
+`NovaArtwork.program` essaie les adresses d’un programme et garde la meilleure source du fond ; à défaut d’une source suffisante, il montre la plus grande obtenue. `NovaStills` tient les copies privées des images des titres que `ObservedHistory` conserve : l’historique déclare les titres à chaque écriture, et les copies des autres sont effacées. Les adresses `still:` sont ajoutées par NOVA aux seules reprises retirées et refusées si un éditeur les publie. La page d’accueil déplace les favorites avec des animateurs distincts de ceux du zoom et du halo. Depuis la 0.10.3, `NovaKeeper` reçoit la liste après chaque lecture et fait copier, une image à la fois, les titres conservés qui n’ont pas encore de copie ; l’activité l’arrête en pause. `NovaWarm` met à jour une fois par retour à l’écran les fichiers que lisent les pages NBA et Aujourd’hui ; `NovaWeather.prefetch` fait de même pour la prévision. `NovaZapping` garde hors de la fenêtre la rangée de la prochaine ouverture.
 
 ## Aujourd’hui en 0.9.0
 

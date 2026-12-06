@@ -1,5 +1,13 @@
 # Cinematic Obsidian
 
+## Fond d’écran animé (0.11.1)
+
+Les rubans des fonds Classique et Aurore ondulent lentement (quelques pixels par seconde) sur l’accueil seulement ; Horizon reste fixe. La toile part du fond fixe, ses bords glissent sans découvrir la fenêtre, et l’image d’un contenu n’est jamais déplacée. Le mouvement se fige pendant l’usage de la télécommande, sous une surcouche, et avec les animations réduites ou l’interrupteur « Fond d’écran animé ».
+
+## Réglages en deux colonnes (0.11.0)
+
+Catégories de 468 × 76 à gauche ; un repère ambre marque celle dont le panneau est affiché. Panneau de 1272 de large : titre, phrase d’explication, rangées de 1200 dont le texte explicatif tient sous le nom, ligne d’aide des touches en bas. Trois contrôles : interrupteur ambre, choix en segments (segment retenu clair), curseur à crans. Sur un curseur ou un choix, Gauche et Droite changent la valeur ; une touche maintenue depuis la catégorie ne la change pas. La durée et le nombre de reprises conservées ne s’appliquent qu’avec OK, car les réduire efface des titres. Les confirmations ne restent que pour ce qui efface ou ouvre l’Accessibilité.
+
 ## Aujourd’hui en 0.9.0
 
 Fond bleu nuit dégradé, cartes `#172130` translucides aux coins de 20 à 22, sans bordure : seul le focus pose le contour clair. La carte « maintenant » domine (température en 118), la rangée « Heure par heure » montre huit heures entières et défile jusqu’à vingt-quatre ; le premier créneau du lendemain porte « DEMAIN » en ambre. Sept cartes de jour tiennent sur une ligne. Aucun graphique. Une mesure absente s’écrit « — ». La source, sa licence et l’heure de la mise à jour restent sur la ligne de la date. L’onglet « Aujourd’hui » prend place entre NBA et Applications ; la pastille d’état se resserre entre le menu et l’horloge.

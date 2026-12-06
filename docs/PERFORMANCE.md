@@ -1,5 +1,30 @@
 # Performance
 
+## 0.11.1 : fond d’écran animé, mesuré sur le TCL (6 décembre 2026)
+
+Le fond est une image à la taille de la fenêtre, dessinée à travers une toile de 32 × 18 cases : une passe texturée, comme le fond fixe, à 30 images par seconde. Compteurs `dumpsys gfxinfo`, mêmes touches injectées (54 appuis dans l’accueil).
+
+| Version, état | Trames | En retard | 99e centile |
+| --- | --- | --- | --- |
+| 0.10.2, avant | 603 | 43 (7,1 %) | 42 ms |
+| 0.11.1, interrupteur coupé (avant la pause) | 599 | 40 (6,7 %) | 34 ms |
+| 0.11.1, animé sans pause, deux passes | 1241 et 1243 | 43 et 41 | 46 ms |
+| 0.11.1 livrée, animé avec pause, deux passes | 688 et 701 | 44 et 43 | 42 et 34 ms |
+
+Sans la pause, le pourcentage baissait seulement parce que les trames du fond s’ajoutaient ; le 99e centile montait. La version livrée fige donc le fond 0,7 s après chaque appui. La première passe suit de peu l’installation.
+
+Au repos sur l’accueil, 20 s : 606 et 607 trames, 0 et 4 en retard, 15 ms par trame dont 12 ms de GPU ; fil de rendu environ 10 % d’un cœur et fil principal environ 3,5 %. Sans animation, aucune trame n’est dessinée au repos : ce coût est celui de l’effet. Le fond s’arrête sous l’image d’un contenu, sous NOVA Zapping, derrière un dialogue ou une autre application. La consommation électrique et la température n’ont pas été mesurées.
+
+## 0.10.3 : rangée construite à l’avance, non mesurée
+
+**Diagnostic, sur les traces de la 0.10.1.** Dans les cinq ouvertures tracées, le fil principal restait 38 à 41 ms dans le traitement de la touche avant la première image : c’est la construction de la rangée (vues, textes, vérification des applications de chaque chaîne). Les traces ne détaillent pas la part de chacune.
+
+**Changement.** La rangée est construite 1,5 s après la dernière touche, hors de la fenêtre ; l’appui l’attache et la place. Deux sections de trace (`NovaZap:prepare`, `NovaZap:show`) permettront d’attribuer le temps restant.
+
+**Non mesuré.** Aucun relevé sur le TCL : ni le taux de trames tardives à l’ouverture (8,9 % en 0.10.1), ni la première image (57 ms), ni la mémoire de la rangée gardée en réserve. Le dessin de la deuxième image (environ 12 ms de rendu) n’est pas modifié.
+
+**Bornes.** Une tâche différée unique après le calme du clavier, et une mise à jour des données quatre secondes après le retour à l’écran. Rien de répété, rien en arrière-plan. La borne de la 0.9.0 « aucune requête quand la page n’est pas affichée » ne vaut plus pour NBA et Aujourd’hui.
+
 ## 0.10.0 et 0.10.1 : NOVA Zapping mesurée sur le TCL (5 décembre 2026)
 
 TCL 65C89L, interface en 1920 × 1080, 20 paquets désactivés, releases signées par la clé du projet. Trois cycles par version, touches injectées par ADB (234 ouvre, 4 ferme). Une trame « tardive » est celle que `gfxinfo` compte comme janky.

@@ -34,7 +34,7 @@ internal object HttpsWeather:WeatherSource {
         val conn=URL(url).openConnection() as HttpsURLConnection
         try {
             conn.instanceFollowRedirects=false;conn.useCaches=false;conn.connectTimeout=5000;conn.readTimeout=5000
-            conn.setRequestProperty("User-Agent","NOVA-TV/0.9.0")
+            conn.setRequestProperty("User-Agent",novaAgent)
             val code=conn.responseCode
             if(code!=200) throw WeatherHttp(code,retryDelay(conn.getHeaderField("Retry-After"),System.currentTimeMillis()))
             require(conn.contentLengthLong<=weatherLimit)
@@ -69,7 +69,8 @@ internal class WeatherCache(private val file:File) {
 internal data class WeatherState(val forecast:Forecast?=null,val saved:Long=0,val loading:Boolean=false,val failed:Boolean=false)
 
 /**
- * Weather of one chosen city, only after consent, and only while the Today page is on screen.
+ * Weather of one chosen city, only after consent, and only while NOVA is on screen: for the Today page while it is
+ * shown, or once before it is asked for.
  * There is no service and no wake lock: a minute tick moves the hourly window and asks again when the data is old.
  */
 internal class NovaWeather(private val a:NovaHomeActivity,private val cache:WeatherCache=WeatherCache(File(a.cacheDir,"weather/forecast"))) {
@@ -83,6 +84,8 @@ internal class NovaWeather(private val a:NovaHomeActivity,private val cache:Weat
     private val main=Handler(Looper.getMainLooper())
     private val worker=Executors.newSingleThreadExecutor()
     private var active=false
+    /** Set while one forecast is prepared for a page that is not shown yet. */
+    private var warming=false
     private var busy=false
     /** Changes when the consent or the city changes: an answer asked before that is dropped. */
     private var epoch=0
@@ -99,13 +102,15 @@ internal class NovaWeather(private val a:NovaHomeActivity,private val cache:Weat
     }
     private fun t(fr:String,en:String)=a.words(fr,en)
 
-    fun enter() { if(!active) { active=true;load();schedule() } }
-    fun stop() { active=false;searches++;main.removeCallbacks(tick) }
+    fun enter() { if(!active) { active=true;warming=false;load();schedule() } }
+    fun stop() { active=false;warming=false;searches++;main.removeCallbacks(tick) }
+    /** Reads the kept forecast and renews it when old, once: no tick follows. */
+    fun prefetch() { if(!active && !a.demo && consent) { warming=true;load() } }
     fun close() { stop();main.removeCallbacksAndMessages(null);worker.shutdownNow() }
     /** The connectivity changed while the page is shown. */
     fun changed() { if(active) { emit();request() } }
     private fun schedule() { main.removeCallbacks(tick);main.postDelayed(tick,60_000-Math.floorMod(now(),60_000L)+50) }
-    private fun emit() { a.todayView?.weatherChanged() }
+    private fun emit() { if(active) a.todayView?.weatherChanged() }
 
     private fun load() {
         if(a.demo) { state=WeatherState(NovaDemo.weather(Instant.ofEpochMilli(now()),place),now());emit();return }
@@ -120,14 +125,14 @@ internal class NovaWeather(private val a:NovaHomeActivity,private val cache:Weat
                 if(token!=epoch) return@post
                 readFor=chosen.key
                 if(saved!=null && state.forecast==null) state=state.copy(forecast=saved,saved=entry.saved)
-                if(active) { emit();request() }
+                if(active || warming) { emit();request() }
             }
         }
     }
 
     /** Asks the provider when the forecast is missing or old. Never twice at once, never against a requested delay. */
     private fun request(manual:Boolean=false) {
-        if(!active || busy || a.demo || !consent || !connected()) return
+        if(!(active || warming) || busy || a.demo || !consent || !connected()) return
         val chosen=place
         if(readFor!=chosen.key) return
         val stamp=now()
@@ -141,7 +146,7 @@ internal class NovaWeather(private val a:NovaHomeActivity,private val cache:Weat
                 bytes to parseForecast(bytes.toString(Charsets.UTF_8),chosen.zoneId)
             }
             main.post {
-                busy=false
+                busy=false;warming=false
                 if(token!=epoch) { if(active) load();return@post }
                 answer.onSuccess {(bytes,forecast)->
                     failures=0;retryAt=0;serverUntil=0
@@ -190,10 +195,15 @@ internal class NovaWeather(private val a:NovaHomeActivity,private val cache:Weat
         }
     }
 
+    /** What enabling the weather sends, shown next to the switch and in the consent dialog. */
+    fun consentText()=t(
+        "NOVA interroge Open-Meteo quand NOVA est à l’écran, pour la page Aujourd’hui. Le service reçoit votre adresse IP et les coordonnées de la ville choisie, et peut les garder 90 jours dans ses journaux. Sans compte, sans clé, sans localisation du téléviseur. Ville actuelle : "+place.name+".",
+        "NOVA asks Open-Meteo while NOVA is on screen, for the Today page. The service receives your IP address and the coordinates of the chosen city, and may keep them in its logs for 90 days. No account, no key, no TV location. Current city: "+place.name+".")
+    fun openSource() {
+        if(!a.launch(Intent(Intent.ACTION_VIEW,Uri.parse(WEATHER_SOURCE)))) a.message(R.string.n_unavailable)
+    }
     fun consentMenu() {
-        a.menu(t("Météo · Open-Meteo","Weather · Open-Meteo"),t(
-            "NOVA interroge Open-Meteo quand la page Aujourd’hui est affichée. Le service reçoit votre adresse IP et les coordonnées de la ville choisie, et peut les garder 90 jours dans ses journaux. Sans compte, sans clé, sans localisation du téléviseur. Ville actuelle : "+place.name+".",
-            "NOVA asks Open-Meteo while the Today page is shown. The service receives your IP address and the coordinates of the chosen city, and may keep them in its logs for 90 days. No account, no key, no TV location. Current city: "+place.name+"."),
+        a.menu(t("Météo · Open-Meteo","Weather · Open-Meteo"),consentText(),
             listOf(t("Activer la météo","Enable weather") to {enable()},a.getString(R.string.n_close) to {}),bodyLines=8)
     }
     fun menu() {
@@ -204,16 +214,14 @@ internal class NovaWeather(private val a:NovaHomeActivity,private val cache:Weat
             actions+=t("Actualiser","Refresh") to {refresh()}
         }
         if(a.demo) actions+=t("Activer la météo réelle","Enable live weather") to {consentMenu()}
-        actions+=t("Ouvrir open-meteo.com","Open open-meteo.com") to {
-            if(!a.launch(Intent(Intent.ACTION_VIEW,Uri.parse(WEATHER_SOURCE)))) a.message(R.string.n_unavailable)
-        }
+        actions+=t("Ouvrir open-meteo.com","Open open-meteo.com") to {openSource()}
         if(consent) actions+=t("Désactiver la météo","Disable weather") to {disable()}
         actions+=a.getString(R.string.n_close) to {}
         a.menu(t("Météo · ","Weather · ")+place.name,t(
             "Données : Open-Meteo.com, licence CC BY 4.0, mises en forme par NOVA. Villes : base GeoNames (geonames.org).",
             "Data: Open-Meteo.com, CC BY 4.0 licence, formatted by NOVA. Cities: GeoNames database (geonames.org)."),actions)
     }
-    private fun cityDialog() {
+    fun cityDialog() {
         val input=EditText(a).apply {setSingleLine();hint=t("Nom de la ville","City name")}
         AlertDialog.Builder(a).setTitle(t("Changer de ville","Change city")).setView(input).setPositiveButton("OK") {_,_->
             val query=input.text.toString().trim()

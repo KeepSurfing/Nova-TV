@@ -6,7 +6,8 @@ import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Private compressed HTTPS artwork. Keys never contain titles, packages or source URLs on disk. */
-internal class NovaArtDisk(private val directory:File) {
+internal class NovaArtDisk(private val directory:File,private val maxAge:Long=86400000L,private val maxFiles:Int=72,
+    private val maxBytes:Long=32L*1024*1024) {
     private val stripes=Array(8){Any()}
     private val revision=AtomicInteger()
     private var measured=false
@@ -18,7 +19,7 @@ internal class NovaArtDisk(private val directory:File) {
     private fun clean(now:Long){
         var bytes=0L
         directory.listFiles().orEmpty().filter {it.name.length==64}.sortedByDescending {it.lastModified()}.forEachIndexed {i,f->
-            if(i>=72 || now-f.lastModified() !in 0..86400000L || bytes+f.length()>32L*1024*1024) f.delete() else bytes+=f.length()
+            if(i>=maxFiles || now-f.lastModified() !in 0..maxAge || bytes+f.length()>maxBytes) f.delete() else bytes+=f.length()
         }
         occupancy=bytes;measured=true
     }
@@ -27,7 +28,7 @@ internal class NovaArtDisk(private val directory:File) {
         synchronized(stripes[(name.hashCode() and Int.MAX_VALUE)%stripes.size]) {
             val now=System.currentTimeMillis()
             synchronized(this){if(!measured) clean(now)}
-            if(file.isFile && now-file.lastModified() in 0..86400000L && file.length() in 1..6L*1024*1024) {
+            if(file.isFile && now-file.lastModified() in 0..maxAge && file.length() in 1..6L*1024*1024) {
                 val cached=runCatching {file.inputStream().use(::readArt)}.getOrNull()
                 if(cached!=null) try{return decode(cached) to "disk"}catch(_:Exception){file.delete()}
             }

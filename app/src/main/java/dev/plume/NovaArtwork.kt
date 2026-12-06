@@ -81,6 +81,8 @@ internal class NovaArtwork(private val context: Context,
     private val remoteBytes: (String)->ByteArray = ::remoteArt) {
     private val io=ThreadPoolExecutor(2,2,0L,TimeUnit.MILLISECONDS,ArrayBlockingQueue(24))
     val disk=NovaArtDisk(File(context.cacheDir,"nova-stills-v1"))
+    /** TMDB pictures are large and do not change: they are kept a month, in a space of their own. */
+    val tmdbDisk=NovaArtDisk(File(context.cacheDir,"nova-tmdb-art"),30L*86400000,96,96L*1024*1024)
     /** Copies kept for the titles of the optional history, outside the cache and outside any backup. */
     val stills=NovaStills(File(context.noBackupFilesDir,"nova-history-art"))
     val memoryBytes get()=cache.size()
@@ -92,6 +94,8 @@ internal class NovaArtwork(private val context: Context,
     private class Pending {
         val clients=mutableListOf<(ArtResult)->Unit>()
         var work: Future<*>?=null
+        /** Whether the decoded picture stays in memory: not when it is only wanted for a copy. */
+        var memory=false
     }
     private val pending=mutableMapOf<String,Pending>()
     private val failures=LruCache<String,Pair<Long,String>>(48)
@@ -106,7 +110,7 @@ internal class NovaArtwork(private val context: Context,
             apply(result.image)
         } else apply(null)
     }
-    fun program(p:NovaProgram,hero:Boolean,online:Boolean,width:Int,preload:Boolean=false,apply:(Bitmap?)->Unit):ArtRequest {
+    fun program(p:NovaProgram,hero:Boolean,online:Boolean,width:Int,preload:Boolean=false,memory:Boolean=true,apply:(Bitmap?)->Unit):ArtRequest {
         val ticket=ArtRequest()
         val begin=SystemClock.elapsedRealtime()
         val role=if(hero) "hero" else "card"
@@ -116,8 +120,10 @@ internal class NovaArtwork(private val context: Context,
         val keys=p.images(hero)+copies
         val height=width*9/16
         fun done(r:ArtResult,key:String?,shown:Boolean=true) {
-            val field=when(key) { null->"—";in copies->STILL;p.backdrop->"backdrop";p.thumbnail->"thumbnail";p.poster->"poster";else->"artwork" }
-            if(title!=null && p.observedAt==null && key!=null && r.image!=null) stills.save(title,hero,r.image,key)
+            val textless=key!=null && (key==p.textlessHero || key==p.textlessCard)
+            val field=when(key) { null->"—";in copies->STILL;p.textlessHero,p.textlessCard->"tmdb";p.backdrop->"backdrop";p.thumbnail->"thumbnail";p.poster->"poster";else->"artwork" }
+            // The history keeps the publisher's pictures only.
+            if(title!=null && p.observedAt==null && key!=null && !textless && r.image!=null) stills.save(title,hero,r.image,key)
             val judged=hero && r.width>0
             traces.put(p.stableKey+"|"+role,ArtTrace(p.pkg,role,r.result,r.scheme,r.image?.let { "${it.width}×${it.height}" } ?: "—",r.cache,r.previous,r.original,field,r.via,r.fetchMs,r.decodeMs,SystemClock.elapsedRealtime()-begin,preload,
                 if(hero) "$width×$height" else "—",if(judged) backdropQuality(r.width,r.height,width,height) else null,
@@ -138,7 +144,9 @@ internal class NovaArtwork(private val context: Context,
             if(ticket.cancelled) return
             if(i>=keys.size) { finish(ArtResult(null,prior ?: "absent","—",previous=prior)); return }
             val key=keys[i]
-            val cancel=request(key,p.pkg,online,width,p.source==NovaProgram.Source.DEMO || key in copies) { r ->
+            // A textless picture is only there once the viewer agreed to TMDB, whatever was said of publisher pictures.
+            val allowed=online || key==p.textlessHero || key==p.textlessCard
+            val cancel=request(key,p.pkg,allowed,width,p.source==NovaProgram.Source.DEMO || key in copies,memory) { r ->
                 if(!ticket.cancelled) {
                     val found=r.copy(previous=prior)
                     if(r.image==null) {
@@ -162,7 +170,7 @@ internal class NovaArtwork(private val context: Context,
         attempt(0,null)
         return ticket
     }
-    private fun request(key:String,pkg:String,online:Boolean,target:Int,internal:Boolean,apply:(ArtResult)->Unit): (() -> Unit)? {
+    private fun request(key:String,pkg:String,online:Boolean,target:Int,internal:Boolean,memory:Boolean=true,apply:(ArtResult)->Unit): (() -> Unit)? {
         val uri=Uri.parse(key); val scheme=uri.scheme?.lowercase().orEmpty()
         // The "resource", "picked" and "still" addresses are NOVA's own: a publisher cannot name one.
         if(key.length>8192 || scheme !in listOf("https","content","android.resource") && !(internal && scheme in listOf("resource","picked",STILL))) {
@@ -185,7 +193,7 @@ internal class NovaArtwork(private val context: Context,
                         return decodedArt(bytes,width,cache.maxSize()).also {decodeMs=(System.nanoTime()-at)/1000000}
                     }
                     val image=if(scheme=="https") {
-                        val result=disk.load(pkg,key,{
+                        val result=(if(key.startsWith(TMDB_IMAGES)) tmdbDisk else disk).load(pkg,key,{
                             val at=System.nanoTime();remoteBytes(key).also {fetchMs=(System.nanoTime()-at)/1000000}
                         },::decode)
                         via=result.second;result.first
@@ -219,13 +227,15 @@ internal class NovaArtwork(private val context: Context,
                 main.post {
                     if(pending[id]===fresh) {
                         pending.remove(id)
-                        if(r.image!=null) cache.put(id,DecodedArt(r.image,r.width,r.height)) else failures.put(id,(SystemClock.elapsedRealtime()+30000) to r.result)
+                        if(r.image==null) failures.put(id,(SystemClock.elapsedRealtime()+30000) to r.result)
+                        else if(fresh.memory) cache.put(id,DecodedArt(r.image,r.width,r.height))
                         fresh.clients.toList().forEach { it(r) }
                     }
                 }
             } } catch(_:RejectedExecutionException) { pending.remove(id); apply(ArtResult(null,"busy",scheme)); return null }
         }
         task.clients+=apply
+        if(memory) task.memory=true
         return {
             task.clients.remove(apply)
             if(task.clients.isEmpty() && pending[id]===task) { pending.remove(id); task.work?.cancel(true); io.purge() }
@@ -236,7 +246,8 @@ internal class NovaArtwork(private val context: Context,
     fun cancelPending():Boolean {
         val had=pending.isNotEmpty(); pending.values.forEach { it.work?.cancel(true); it.clients.clear() }; pending.clear(); io.purge(); return had
     }
-    fun clearPersistent(){disk.invalidate();stills.clear();io.execute {disk.purge()}}
+    fun clearPersistent(){disk.invalidate();stills.clear();io.execute {disk.purge()};clearTmdb()}
+    fun clearTmdb(){tmdbDisk.invalidate();clear();io.execute {tmdbDisk.purge()}}
     fun clear() { cancelPending(); cache.evictAll(); failures.evictAll(); traces.evictAll(); stationLoads.evictAll() }
     /** Background memory release (audit P8): keep a quarter of the decoded images, or none when [full]. */
     fun trim(full:Boolean) { if(full) cache.evictAll() else cache.trimToSize(cache.maxSize()/4) }

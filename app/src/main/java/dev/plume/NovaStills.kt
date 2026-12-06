@@ -25,7 +25,11 @@ internal class NovaStills(private val directory:File,private val budget:Long=48L
         held=keys
         writer.execute {sweep()}
     }
-    fun clear() { held=emptySet();written.clear();writer.execute {directory.listFiles()?.forEach {it.delete()}} }
+    /** How many times every copy was erased: what had been copied is then wanted again. */
+    var erasures=0
+        private set
+    fun clear() { erasures++;held=emptySet();written.clear();writer.execute {directory.listFiles()?.forEach {it.delete()}} }
+    fun holds(key:String)=key in held
 
     /** [source] tells one address from another. It is only compared, never stored. */
     fun save(key:String,hero:Boolean,image:Bitmap,source:String) {

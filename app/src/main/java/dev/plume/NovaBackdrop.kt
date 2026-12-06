@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.*
 import android.graphics.drawable.Drawable
+import android.os.SystemClock
 import android.view.View
 import java.util.Locale
 
@@ -42,6 +43,35 @@ internal class NovaBackdrop(context:Context):View(context) {
     private val matrix=Matrix()
     private var geometry:BackdropGeometry?=null
     private var previousGeometry:BackdropGeometry?=null
+    /** Answers whether the wall may move now. Null while this backdrop is not the Home on screen. */
+    private var mayMove:(()->Boolean)?=null
+    private var living:NovaLivingWall?=null
+    private var waiting=false
+    private var movedAt=0L
+    private val step=Runnable { waiting=false;advance() }
+    private val covered get()=current!=null && geometry?.fit==false && fraction>=1f
+    /** Only the walls made of ribbons move: the mountains of Horizon stay where they are. */
+    private val ribbons get()=wallKey==R.drawable.nova_wall || wallKey==R.drawable.nova_wall_aurora
+    /** The neutral wall moves slowly while [allowed] answers yes and no picture covers it. Null keeps it still. */
+    fun breathe(allowed:(()->Boolean)?) {
+        removeCallbacks(step);waiting=false;movedAt=0;mayMove=allowed
+        next(wallStartMs)
+    }
+    /** NOVA is off screen: the picture of the moving wall is given back. */
+    fun rest() { living=null;invalidate() }
+    private fun next(delay:Long) { if(!waiting && mayMove!=null) {waiting=true;postOnAnimationDelayed(step,delay)} }
+    private fun advance() {
+        val allowed=mayMove ?: return
+        // Under a picture, or behind another window, nothing is asked for. A drawing or the focus starts it again.
+        if(covered || !ribbons || !isShown || !hasWindowFocus()) {movedAt=0;return}
+        if(!allowed()) {movedAt=0;next(wallRestMs);return}
+        val now=SystemClock.uptimeMillis()
+        if(movedAt!=0L) wallTime+=(now-movedAt).coerceIn(0,100)
+        movedAt=now;invalidate()
+        // Asked a little early: the frame then falls on the second refresh, not the third.
+        next(wallFrameMs-8)
+    }
+    override fun onWindowFocusChanged(hasWindowFocus:Boolean) { super.onWindowFocusChanged(hasWindowFocus);if(hasWindowFocus) next(wallRestMs) }
     init { wall(neutralWall(context)); importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO }
     /** Neutral wall drawn under the image. The drawable is created once per resource. */
     fun wall(res:Int) { programme=null;ground(res) {context.getDrawable(res)} }
@@ -49,7 +79,7 @@ internal class NovaBackdrop(context:Context):View(context) {
     fun programmeWall(key:String,create:()->Drawable) { programme=create;ground(key,create) }
     private fun ground(key:Any,create:()->Drawable?) {
         if(key==wallKey) return
-        wallKey=key;wall=create()?.apply { setBounds(0,0,width,height) };invalidate()
+        wallKey=key;living=null;wall=create()?.apply { setBounds(0,0,width,height) };invalidate()
     }
     private fun geometryOf(b:Bitmap?)=if(b!=null && width>0 && height>0) backdropGeometry(b.width,b.height,width,height) else null
     private fun measureImages() { geometry=geometryOf(current);previousGeometry=geometryOf(previous) }
@@ -79,10 +109,16 @@ internal class NovaBackdrop(context:Context):View(context) {
         geometry=geometryOf(current) ?: other.geometry
         invalidate()
     }
-    fun release() { animation?.cancel();animation=null;previous=null;current=null;geometry=null;previousGeometry=null;invalidate() }
+    fun release() { breathe(null);living=null;animation?.cancel();animation=null;previous=null;current=null;geometry=null;previousGeometry=null;invalidate() }
     override fun onDraw(canvas:Canvas) {
-        val covered=current!=null && geometry?.fit==false && fraction>=1f
-        if(!covered) wall?.draw(canvas)
+        if(!covered) {
+            if(ribbons && mayMove!=null && living==null) living=NovaLivingWall()
+            val still=wall
+            val cloth=living
+            // A page that is leaving keeps the shape its wall had: it does not jump back to the still one.
+            if(cloth!=null && still!=null && ribbons) cloth.draw(canvas,still,width,height) else still?.draw(canvas)
+            if(ribbons) next(wallFrameMs-8)
+        }
         fun layer(b:Bitmap?,g:BackdropGeometry?,alpha:Float) {
             if(b==null || g==null || alpha<=0) return
             matrix.setScale(g.scale,g.scale);matrix.postTranslate(g.dx,g.dy)

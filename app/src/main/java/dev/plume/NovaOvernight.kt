@@ -173,8 +173,8 @@ internal class NovaOvernight(private val a:NovaHomeActivity,
     }
     fun consentMenu() {
         a.menu(t("Résultats NBA · ESPN","NBA results · ESPN"),t(
-            "NOVA demande à ESPN le calendrier, les scores et les logos quand la page NBA ou Aujourd’hui est affichée. ESPN reçoit votre adresse IP.",
-            "NOVA asks ESPN for the schedule, scores and logos while the NBA or Today page is shown. ESPN receives your IP address."),
+            "NOVA demande à ESPN le calendrier et les scores quand NOVA est à l’écran, et les logos sur les pages NBA et Aujourd’hui. ESPN reçoit votre adresse IP.",
+            "NOVA asks ESPN for the schedule and scores while NOVA is on screen, and for logos on the NBA and Today pages. ESPN receives your IP address."),
             listOf(t("Activer ESPN","Enable ESPN") to {
                 a.prefs.edit().putBoolean("nba_network",true).apply()
                 if(a.demo) {a.toggleDemo("real");a.go("today")} else {changed();emit()}

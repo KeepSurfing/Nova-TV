@@ -13,8 +13,8 @@ android {
         applicationId = "dev.novatv.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 25
-        versionName = "0.10.2"
+        versionCode = 28
+        versionName = "0.11.1"
         testInstrumentationRunner = "dev.plume.NovaHomeTest"
         // What's new: only this version's section of CHANGELOG.md ships, one entry per line, ** marks kept for bold.
         // A ### heading ships as a line that starts with #. A fix release (1.7.1) ships its x.y section after its own,
@@ -31,6 +31,8 @@ android {
 
     buildFeatures {
         resValues = true
+        // The version NOVA shows and announces to providers is the one of the build.
+        buildConfig = true
     }
 
     testOptions.unitTests.isIncludeAndroidResources = true

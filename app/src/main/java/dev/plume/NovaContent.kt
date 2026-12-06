@@ -29,7 +29,11 @@ internal data class NovaProgram(
     val observedAt: Long? = null, val observedOffer:Boolean=false,
     /** Content identifier read from the publisher's own link, for a row published without a content ID. */
     val linkId: String? = null,
+    /** Textless pictures found on TMDB after the viewer agreed. Added for display only: never kept in the history. */
+    val textlessHero: String? = null, val textlessCard: String? = null,
 ) {
+    /** The programme as its publisher describes it. */
+    fun plain()=if(textlessHero==null && textlessCard==null) this else copy(textlessHero=null,textlessCard=null)
     enum class Source { WATCH_NEXT, CHANNEL, DEMO, SHORTCUT }
     enum class State { IN_PROGRESS, NEXT_EPISODE, NEW_EPISODE, COMPLETED, WATCHLIST, UNKNOWN }
     val stableKey: String get() = pkg + "/" + (contentId ?: source.name + ":" + rowId.ifBlank { listOf(title, season, episode).joinToString("|") })
@@ -46,6 +50,7 @@ internal data class NovaProgram(
         if(source==Source.SHORTCUT) return listOfNotNull(if(hero) backdrop else thumbnail)
         fun landscape(aspect: Int?) = aspect != null && aspect in 0..2
         return buildList {
+            (if(hero) textlessHero else textlessCard)?.let(::add)
             if(hero) backdrop?.let(::add)
             if(landscape(thumbAspect) || thumbAspect==null) thumbnail?.let(::add)
             if(landscape(posterAspect)) poster?.let(::add)

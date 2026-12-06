@@ -99,6 +99,8 @@ L’affichage est actualisé au changement de minute et quand le cache ou le tun
 
 **Navigation.** La sélection est dessinée par la rangée ; le focus Android de la page ne bouge pas. Les cartes proches de la fenêtre sont les seules construites, avec une réserve de 24 cartes réutilisées. Un seul animateur de glissement, redirigé à chaque déplacement.
 
+**Construction à l’avance (0.10.3).** Après 1,5 s sans touche, NOVA construit la rangée de la prochaine ouverture hors de la fenêtre ; l’appui ne fait plus que l’afficher. Elle est reconstruite après un changement de réglage, de chaînes, d’applications, de tuner ou de taille, et abandonnée dès que NOVA quitte l’écran. Si l’appui arrive avant, la rangée est construite comme auparavant.
+
 **Fermeture, interruptions.** Un changement de page, un menu, la mise en pause de NOVA, une recréation ou un changement de taille retirent la rangée immédiatement et arrêtent sa minuterie.
 
 ## Réglages

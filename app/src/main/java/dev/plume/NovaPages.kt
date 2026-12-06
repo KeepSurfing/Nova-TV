@@ -27,7 +27,7 @@ internal fun NovaHomeActivity.pageStamp(section:String,unit:Float,motion:Boolean
         key=="had_listings_grant" || key.startsWith("extra_") -> false
         key=="recent_apps" -> section=="apps"
         key=="nba_extra" -> true
-        key.startsWith("nba_") -> section=="nba"
+        key.startsWith("nba_") -> section=="nba" || section=="settings"
         // The Today page updates in place; Settings shows whether the weather is on.
         key.startsWith("weather_") -> section=="settings"
         key.startsWith("tv_") -> section=="tv"
@@ -46,6 +46,6 @@ internal fun NovaHomeActivity.pageStamp(section:String,unit:Float,motion:Boolean
         "nba" -> listOf(installed,nba.day,nba.nowDay,nba.filter,offline)
         "today" -> emptyList()
         "apps" -> listOf(installed,libraryFilter,libraryQuery)
-        else -> listOf(history.enabled,checkSelfPermission("android.permission.READ_TV_LISTINGS"))
+        else -> listOf(history.enabled,checkSelfPermission("android.permission.READ_TV_LISTINGS"),tmdb.hasKey)
     }
 }

@@ -1,12 +1,20 @@
 # Continuer à regarder
 
+## 0.10.3 · les copies ne dépendent plus de l’affichage
+
+Cause établie sur le TCL en 0.10.1 : une reprise Prime Video restée sans visuel n’avait ni adresse d’image ni copie. NOVA ne gardait les adresses que depuis la 0.9.0, et les copies de la 0.9.1 ne se faisaient qu’à l’affichage : un titre loin dans la rangée pouvait quitter les publications sans avoir été montré.
+
+Après chaque lecture des publications, `NovaKeeper` demande désormais la carte et le fond de chaque titre publié que l’historique conserve et qui n’a pas encore de copie. Il attend 1,5 s, ne demande qu’une image à la fois, laisse passer toute image attendue par la page, ne garde rien de décodé en mémoire et s’arrête dès que NOVA quitte l’écran. Il ne fait rien sans l’accord des illustrations, sans historique ou sans réseau. Une image impossible à obtenir n’est redemandée qu’après 15 min, à la lecture suivante : aucune minuterie ni tâche de fond n’est ajoutée.
+
+**Limites.** Une reprise déjà retirée des publications sans adresse ni copie ne peut pas être retrouvée : repasser par le profil du titre, puis ouvrir NOVA, suffit. Le plafond des copies reste de 48 Mio ; au-delà, les plus anciennes sont effacées. Un éditeur qui ne publie que le dernier profil utilisé ne laisse lire un titre que tant que ce profil est actif et que NOVA est revenu à l’écran.
+
 ## 0.9.1 · images d’une reprise d’un autre profil
 
 Retour du propriétaire sur la 0.9.0 : un film commencé sur un autre profil Prime Video reste dans la rangée, sans image sur la carte ni en fond. Le fournisseur TV ne laisse lire ses lignes qu’aux applications autorisées : la forme des adresses publiées par Prime n’a pas pu être relevée depuis le PC, et la cause exacte n’est donc pas établie. Trois causes sont possibles : une adresse que l’historique n’archive pas (`content://`, paramètre, signature), une adresse devenue illisible, ou une reprise enregistrée avant la 0.9.0, qui ne gardait aucune image.
 
 Quand l’historique est activé, NOVA garde désormais **une copie privée de l’image qu’elle a affichée** pour un titre conservé (carte et fond). La copie sert quand le titre n’est plus publié et qu’aucune adresse gardée ne répond. Les copies sont rangées sous des empreintes, hors du cache et hors des sauvegardes, limitées à 48 Mio, effacées avec le titre, avec l’historique ou avec l’accord des illustrations. Aucune adresse et aucun lien de lecture ne sont ajoutés à ce qui est archivé.
 
-**Limite.** Une image jamais affichée par NOVA 0.9.1 ne peut pas être retrouvée : repasser une fois par le profil du titre, puis ouvrir NOVA, suffit à créer la copie. **Diagnostics → Illustrations** compte les copies et indique « copie de NOVA » comme origine.
+**Limite (levée en partie par la 0.10.3, ci-dessus).** Une image jamais affichée par NOVA 0.9.1 ne peut pas être retrouvée : repasser une fois par le profil du titre, puis ouvrir NOVA, suffit à créer la copie. **Diagnostics → Illustrations** compte les copies et indique « copie de NOVA » comme origine.
 
 ## 0.9.0 · pourquoi des reprises disparaissaient
 

@@ -157,6 +157,7 @@ class NovaLibraryTest {
         val menu=view("nav:settings")
         menu.requestFocus();settle()
         down()
+        view("set:appearance").requestFocus();settle()
         fun titleBand():IntArray {
             val bitmap=render();val top=a.ui.px(150);val height=a.ui.px(120)
             val pixels=IntArray(bitmap.width*height)
@@ -164,7 +165,7 @@ class NovaLibraryTest {
             return pixels
         }
         val before=titleBand()
-        view("system").requestFocus();repeat(12) { settle(50);render().recycle() }
+        view("language").requestFocus();repeat(12) { settle(50);render().recycle() }
         assertTrue("the settings scrolled",scroller().scrollY>0)
         write("settings-scrolled")
         assertArrayEquals("rows painted over the title",before,titleBand())

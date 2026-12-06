@@ -228,7 +228,11 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         // A backdrop that had not arrived is asked for again on the next focus.
         if(backgroundState=="loading") { requested=null;hero.tag=null;backgroundState="neutral" }
     }
-    override fun leave() { snapshot();cancelRequests();timer.removeCallbacks(greetingTick) }
+    override fun leave() { snapshot();cancelRequests();timer.removeCallbacks(greetingTick);hero.breathe(null) }
+    private fun wake() {
+        hero.breathe(if(u.motion && a.prefs.getBoolean("wall_motion",true))
+            ({a.active && !a.zapping.covering && android.os.SystemClock.uptimeMillis()-a.keyAt>=wallAfterKeyMs}) else null)
+    }
     override fun release() {
         dropped=true;cancelRequests();timer.removeCallbacks(greetingTick);glide?.cancel();fades.forEach { it.cancel() }
         slides.values.forEach { it.cancel() };slides.clear();hero.release()
@@ -237,6 +241,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     fun refreshWelcome() { if(heroMedia==false) fillWelcome() }
     /** NOVA is off screen: the cards outside the visible window give their picture back. */
     override fun trim() {
+        hero.rest()
         for(i in cards.indices) if(i !in first until first+count && items[i].source!=NovaProgram.Source.SHORTCUT)
             cardViews[items[i].stableKey]?.image?.setImageResource(R.drawable.nova_wall)
     }
@@ -254,12 +259,14 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         }
         focusPage()
         returning=false
+        wake()
     }
     private fun t(id: Int) = a.getString(id)
     fun show() {
         u.clipChildren = false
         u.setBackgroundColor(NovaDesign.obsidian)
         u.addView(hero,FrameLayout.LayoutParams(-1,-1))
+        wake()
         hero.addOnLayoutChangeListener { _,_,_,_,_,_,_,_,_->snapshot() }
         if(!NovaDemo.available || !a.rawBackdrop) {
             NovaCinema(u,u).apply(preset,a.prefs.getInt("cinema_effect",-1))

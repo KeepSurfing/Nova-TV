@@ -65,7 +65,7 @@ internal fun extraReplays(html:String,today:LocalDate):ExtraReplay? {
 
 internal class NovaExtra(private val a:NovaHomeActivity) {
     val enabled get()=a.prefs.getBoolean("nba_extra",false)
-    private val catalog get()=a.prefs.getBoolean("nba_extra_catalog",false)
+    val catalog get()=a.prefs.getBoolean("nba_extra_catalog",false)
     private val handler=Handler(Looper.getMainLooper())
     private val worker=Executors.newSingleThreadExecutor()
     private var running=false
@@ -97,20 +97,22 @@ internal class NovaExtra(private val a:NovaHomeActivity) {
         if(request.resolveActivity(a.packageManager)?.packageName==item.pkg && a.launch(request)) return
         a.message(R.string.n_fallback);a.launchApp(item.pkg)
     }
+    fun showCard(value:Boolean) {
+        a.prefs.edit().putBoolean("nba_extra",value).apply()
+        if(value)start() else pause()
+        a.draw()
+    }
+    /** Either way, what the catalogue had answered is forgotten. */
+    fun allowCatalog(value:Boolean) {
+        a.prefs.edit().putBoolean("nba_extra_catalog",value).remove("extra_episode").remove("extra_date").remove("extra_updated").apply()
+        ++generation;job?.cancel(true);attempted=0
+        if(value && enabled)refresh()
+        a.draw()
+    }
     fun settings(){
         val actions=listOf(
-            (if(enabled)t("Retirer la carte","Hide card") else t("Afficher en première position","Show as the first card")) to {
-                a.prefs.edit().putBoolean("nba_extra",!enabled).apply()
-                if(enabled)start() else pause()
-                a.draw()
-            },
-            (if(catalog)t("Déconnecter le catalogue CANAL+","Disconnect CANAL+ catalogue") else t("Autoriser le catalogue CANAL+","Allow CANAL+ catalogue")) to {
-                val next=!catalog
-                a.prefs.edit().putBoolean("nba_extra_catalog",next).remove("extra_episode").remove("extra_date").remove("extra_updated").apply()
-                ++generation;job?.cancel(true);attempted=0
-                if(next && enabled)refresh()
-                a.draw()
-            })
+            (if(enabled)t("Retirer la carte","Hide card") else t("Afficher en première position","Show as the first card")) to {showCard(!enabled)},
+            (if(catalog)t("Déconnecter le catalogue CANAL+","Disconnect CANAL+ catalogue") else t("Autoriser le catalogue CANAL+","Allow CANAL+ catalogue")) to {allowCatalog(!catalog)})
         a.menu("NBA Extra",t("Le guide français autorisé confirme le direct. Le catalogue facultatif consulte la page publique CANAL+ au premier plan. CANAL+ reçoit votre adresse IP.",
             "The authorized French guide confirms broadcasts. The optional catalogue reads the public CANAL+ page in the foreground. CANAL+ receives your IP address."),actions)
     }
@@ -136,7 +138,7 @@ internal class NovaExtra(private val a:NovaHomeActivity) {
                 val connection=URL(EXTRA_PAGE).openConnection() as HttpsURLConnection
                 try {
                     connection.instanceFollowRedirects=false;connection.connectTimeout=5000;connection.readTimeout=5000
-                    connection.setRequestProperty("User-Agent","NOVA-TV/0.7.0")
+                    connection.setRequestProperty("User-Agent",novaAgent)
                     require(connection.responseCode==200)
                     val html=connection.inputStream.use {boundedTvBytes(it,1024*1024)}.toString(Charsets.UTF_8)
                     extraReplays(html,Instant.ofEpochMilli(stamp).atZone(extraZone).toLocalDate())

@@ -1,5 +1,39 @@
 # Validation and screenshots
 
+## 0.11.1 : fond d’écran animé, installée sur le TCL (6 décembre 2026)
+
+**Hôte.** À la demande du propriétaire, la suite complète et lint n’ont pas été relancés. Tests ciblés : `NovaLivingWallTest` (4, nouveaux), `NovaZappingTest` et `NovaSettingsTest`, 37 réussis ; après l’ajout de la pause pendant les appuis, `NovaLivingWallTest` et `NovaZappingTest`, 29 réussis. Les nouveaux tests vérifient que la toile part du fond fixe, ne découvre aucun bord et ne se replie pas ; que le fond bouge sous le menu et s’arrête pendant un appui, sous NOVA Zapping, derrière une autre fenêtre, hors de l’accueil et sous l’image d’un contenu ; que les animations réduites et l’interrupteur le figent. APK release non signé : 907 629 octets.
+
+**Rendus.** Trois instants de l’accueil de démonstration relus (`app\build\reports\nova-wall`) : les rubans ondulent, aucun bord n’apparaît.
+
+**TCL.** 0.11.1 (code 28) installée par-dessus la 0.10.2 le 6 décembre vers 00:19 (APK signé 920 388 octets, SHA-256 `d575fd13…`, identique au `base.apk`) : date de première installation inchangée, mêmes 20 paquets désactivés, NOVA titulaire du rôle Accueil, assistances déliées par la mise à jour, aucune ligne dans le journal des plantages. Deux captures à 8 s d’intervalle diffèrent sur le fond ; interrupteur coupé, elles sont identiques ; derrière le message « Assistances coupées », elles le sont aussi. L’interrupteur a été coupé pour la mesure puis remis sur « Activé ». Mesures : `docs\PERFORMANCE.md`. Touches injectées seulement. Le propriétaire approuve ensuite le mouvement (6 décembre).
+
+**Instrumentation.** Non exécutée : aucun AVD de télévision.
+
+## 0.11.0 : réglages en deux colonnes, fonds sans texte TMDB (6 décembre 2026)
+
+**Hôte.** Construction propre : 278 tests dans 43 suites, sans échec ni test ignoré ; lint : 0 erreur, 26 avertissements, 6 filtrés. APK release non signé : 906 129 octets. APK de debug et d’instrumentation compilés. Quinze tests nouveaux. `NovaSettingsTest` (8) : une seule catégorie affichée à la fois, Droite entre dans le panneau et Retour en sort, chaque panneau retient sa ligne, interrupteurs et choix s’appliquent sans dialogue, une touche tenue depuis la catégorie ne change aucune valeur, une durée de conservation plus courte attend OK, les sous-pages rendent le focus à leur ligne, le texte d’accord météo est à côté de son interrupteur. `NovaTmdbTest` (7) : rien ne part sans accord ni clé ; seul un titre égal et sans ambiguïté est retenu ; seule une image sans langue est prise ; ni épisode ni progression ne sont envoyés ; la clé reste hors des réglages et du fichier de transfert ; les réponses gardées ne contiennent ni titre ni clé et s’effacent avec l’accord ; une clé refusée arrête les demandes ; l’image TMDB n’est jamais copiée dans l’historique. Les réponses TMDB de ces tests sont fabriquées et la clé est inventée : aucun fournisseur n’est contacté.
+
+**Défauts trouvés et corrigés.** Les titres proposés pendant l’essai d’une clé étaient oubliés ; ils sont maintenant demandés après la réponse. Le test de `NovaKeeper` créait sa première image sur un fil de chargement, ce que le moteur graphique de Robolectric refuse : l’image est créée sur le fil du test.
+
+**Rendus.** Captures de `app\build\reports\nova-settings` relues : catégories et panneaux, curseurs, interrupteurs, choix, durée en attente de OK, sous-page de la touche Accueil, thème verre, section TMDB et sa mention d’attribution. La page Applications et l’accueil de démonstration de `nova-views` ont été relus. Le dialogue de saisie de la clé n’a pas été rendu à part.
+
+**TCL.** Non installée. TMDB n’a jamais été contacté : la qualité des correspondances sur les titres réellement publiés, le poids et le temps de chargement des fonds en pleine définition, et la navigation des réglages à la vraie télécommande (dont le clavier à l’écran pour la clé) restent à observer. Aucune clé réelle n’a été saisie ni écrite dans le dépôt ou dans l’APK.
+
+**Instrumentation.** APK compilé, non exécutée : aucun AVD de télévision.
+
+## 0.10.3 : copies des images, données préparées, rangée construite à l’avance (5 décembre 2026)
+
+**Hôte.** Construction propre : 263 tests dans 41 suites, sans échec ni test ignoré ; lint : 0 erreur, 26 avertissements, 6 filtrés. APK release non signé : 889 469 octets. Quatre tests nouveaux pour les données et la rangée (`NovaWarmTest`, `NovaZappingTest`) : rien n’est préparé sans accord ni quand la fenêtre n’a pas le focus, chaque fichier est demandé une fois puis laissé tant qu’il est récent, le guide TV a son propre accord ; la rangée construite à l’avance est celle que la touche affiche, elle est abandonnée après un changement de réglage et quand NOVA quitte l’écran. Les tests ne contactent aucun fournisseur. Deux tests nouveaux (`NovaKeeperTest`) : chaque titre conservé obtient carte et fond sans avoir été affiché, rien ne reste décodé en mémoire, une image indisponible n’est redemandée qu’après 15 minutes, rien n’est demandé sans accord, après l’arrêt ni avant le délai.
+
+**Défaut trouvé et corrigé.** La première construction a échoué sur deux tests de `NovaZappingTest` : une lecture des publications arrivée avant la première mise en page faisait planter l’activité en calculant la taille des images. Les tailles viennent désormais de la fenêtre, ou à défaut de l’écran.
+
+**Rendus.** Le rendu hors écran de la rangée construite à l’avance (`1080p-01-over-home-first`) a été comparé à celui de la 0.10.0 : mêmes éléments aux mêmes places, seules les heures fictives diffèrent. Les textes d’accord ESPN, guide TV et météo ont changé ; les dialogues n’ont pas été rendus à part.
+
+**TCL.** Non installée, à la demande du propriétaire. Le gain à l’ouverture du zapping, le volume demandé et la mémoire au retour sur NOVA, et la tenue des copies après un changement de profil Prime restent à mesurer.
+
+**Instrumentation.** Non exécutée : aucun AVD de télévision.
+
 ## 0.10.2 : images de NBA Extra (5 décembre 2026)
 
 **Hôte.** Construction propre : 257 tests dans 39 suites, sans échec ni test ignoré ; lint : 0 erreur, 26 avertissements, 6 filtrés. APK release non signé : 886 029 octets. Deux tests nouveaux (`NovaExtraPicturesTest`) : une adresse par usage (logo pour la carte, plateau pour le fond), et le prolongement du logo carré sur une carte large, sans ses couleurs sur les côtés ni son pied.

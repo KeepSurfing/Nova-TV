@@ -1,8 +1,10 @@
 package dev.plume
 
+import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.os.Trace
 import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
@@ -11,6 +13,8 @@ internal enum class ZapState { CLOSED, OPENING, OPEN, FAST_SCROLLING, NUMERIC_KE
 
 /** After a launch, a second OK press would reach the page before the other application takes the screen. */
 internal const val zapLaunchGuardMs=1000L
+/** The quiet time after which the row of the next opening is built. */
+internal const val zapPrepareMs=1500L
 
 /**
  * NOVA Zapping: a row of channels over the page that stays behind it. The page keeps its Android focus; while
@@ -22,6 +26,8 @@ internal class NovaZapping(private val a:NovaHomeActivity) {
     var view:NovaZapView?=null
         private set
     val open get()=state==ZapState.OPENING || state==ZapState.OPEN || state==ZapState.FAST_SCROLLING
+    /** True while the row lies over the page, its closing included: the page below is then kept as one image. */
+    val covering get()=view!=null
     val selected:LiveChannel? get()=view?.let {v->v.channels.takeIf {it.isNotEmpty()}?.let {it[zapIndex(v.position,it.size)]}}
     private var returnKey:String?=null
     /** The page behind, held as one GPU image while the overlay is drawn over it. */
@@ -47,6 +53,41 @@ internal class NovaZapping(private val a:NovaHomeActivity) {
     }
     private val jumps get()=a.prefs.getBoolean("zap_jump",true)
 
+    /**
+     * The row of the next opening, built while nothing happens: building it when the key arrived held the first
+     * frame back by some 40 ms on the TCL. It exists only while NOVA is on screen, outside the window.
+     */
+    private var spare:NovaZapView?=null
+    private var spareFor:List<Any?>?=null
+    internal val prepared get()=spare
+    private var front=false
+    private val ahead=Runnable {prepare()}
+    /** Any setting may change what a card says: the row built ahead is then built again. */
+    private val settings=SharedPreferences.OnSharedPreferenceChangeListener {_,_->discard()}
+    fun resume() { front=true;a.prefs.registerOnSharedPreferenceChangeListener(settings);prepareSoon() }
+    /** Builds the row ahead after [zapPrepareMs] without a further call. */
+    fun prepareSoon() { main.removeCallbacks(ahead);if(front) main.postDelayed(ahead,zapPrepareMs) }
+    private fun drop() { spare?.release();spare=null;spareFor=null }
+    fun discard() { drop();prepareSoon() }
+    /** What a built row depends on, besides the settings. */
+    private fun basis(list:List<LiveChannel>)=listOf<Any?>(list,a.pageUnit(),a.motionAllowed(),a.demo,
+        a.resources.configuration.locales[0],a.apps.map {it.pkg to it.updated},a.live.tuner)
+    private fun build(list:List<LiveChannel>)=NovaZapView(a,list,a.pageUnit(),a.motionAllowed(),
+        zapLoops(list.size,a.prefs.getBoolean("zap_wrap",false)),a.prefs.getString("zap_info","full")=="compact",jumps)
+    // NOVA cannot tell what another application plays, so no channel counts as "playing" here.
+    private fun startOf(list:List<LiveChannel>)=zapStart(list,null,a.prefs.getString("tv_opened",null),
+        a.prefs.getString("zap_selected",null),a.prefs.getString("zap_start","recent")=="first")
+    private fun prepare() {
+        if(!front || view!=null || !a.loaded || a.dialog?.isShowing==true || a.live.recording || a.overlayHost()==null) return
+        val list=zapChannels(a.live.channels)
+        if(list.isEmpty()) return
+        val now=basis(list)
+        if(spare!=null && spareFor==now) return
+        drop()
+        Trace.beginSection("NovaZap:prepare")
+        try { spare=build(list).also {it.select(startOf(list),false)};spareFor=now } finally { Trace.endSection() }
+    }
+
     /** The key that opens the overlay: closes the keypad when it is shown, else opens the row. */
     fun toggle() {
         if(open) return
@@ -61,18 +102,21 @@ internal class NovaZapping(private val a:NovaHomeActivity) {
     fun show(selection:String?=null) {
         if(open || a.dialog?.isShowing==true || a.live.recording) return
         val host=a.overlayHost() ?: return
+        Trace.beginSection("NovaZap:show")
+        try { show(host,selection) } finally { Trace.endSection() }
+    }
+    private fun show(host:FrameLayout,selection:String?) {
+        // Taken before anything else may change a setting and have it built again.
+        val ready=spare;val readyFor=spareFor
+        spare=null;spareFor=null
         clear()
-        val prefs=a.prefs
         val list=zapChannels(a.live.channels)
         a.live.cancelNumber();a.nbaView?.cancelPress()
         returnKey=a.focusedTag()
         val kept=list.indexOfFirst {it.id==selection}
-        // NOVA cannot tell what another application plays, so no channel counts as "playing" here.
-        val start=if(kept>=0) kept else zapStart(list,null,prefs.getString("tv_opened",null),prefs.getString("zap_selected",null),
-            prefs.getString("zap_start","recent")=="first")
+        val start=if(kept>=0) kept else startOf(list)
         a.live.prepareGuide()
-        val next=NovaZapView(a,list,a.pageUnit(),a.motionAllowed(),zapLoops(list.size,prefs.getBoolean("zap_wrap",false)),
-            prefs.getString("zap_info","full")=="compact",jumps)
+        val next=ready?.takeIf {readyFor==basis(list)} ?: run {ready?.release();build(list)}
         view=next
         host.addView(next,FrameLayout.LayoutParams(-1,-1))
         cache(a.ui)
@@ -101,6 +145,7 @@ internal class NovaZapping(private val a:NovaHomeActivity) {
         cache(null)
         view?.let {it.release();(it.parent as? FrameLayout)?.removeView(it)}
         view=null
+        prepareSoon()
     }
     /** Gives the page back as it was: its focus, and the rebuild it asked for meanwhile. */
     private fun restore(flush:Boolean) {
@@ -184,7 +229,10 @@ internal class NovaZapping(private val a:NovaHomeActivity) {
         if(state==ZapState.FAST_SCROLLING) state=ZapState.OPEN
     }
     fun pause() {
+        front=false
+        a.prefs.unregisterOnSharedPreferenceChangeListener(settings)
         dismiss()
+        main.removeCallbacks(ahead);drop()
         swallowed=null;guard=0
     }
 
@@ -203,7 +251,8 @@ internal class NovaZapping(private val a:NovaHomeActivity) {
         val down=e.action==KeyEvent.ACTION_DOWN
         swallowed?.let {(key,since)->if(key==code && since==e.downTime) {if(!down) swallowed=null;return true}}
         if(SystemClock.uptimeMillis()<guard && confirmKey(code)) return true
-        if(!open) return false
+        // A viewer who is moving through a page is not interrupted: the row is built once the keys rest.
+        if(!open) { if(spare==null && down) prepareSoon();return false }
         if(a.remote.opensZapping(e)) {
             // Only a press that starts here counts: the release of the opening press never arrives.
             if(down) { if(e.repeatCount==0) numberKey=true }

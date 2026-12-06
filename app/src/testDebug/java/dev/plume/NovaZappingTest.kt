@@ -75,6 +75,26 @@ class NovaZappingTest {
         return ChannelBook.encode(defaults+extra)
     }
 
+    @Test fun theRowIsBuiltAheadAndShownByTheKey()=run { ctrl,a->
+        settle(zapPrepareMs+200)
+        val ahead=a.zapping.prepared
+        assertNotNull("built while nothing happens",ahead)
+        assertNull("outside the window",ahead!!.parent)
+        a.number()
+        assertSame("the key shows the row already built",ahead,a.zapping.view)
+        assertNull(a.zapping.prepared)
+        a.back();settle(zapPrepareMs+600)
+        val next=a.zapping.prepared
+        assertNotNull(next);assertNotSame(ahead,next)
+        a.prefs.edit().putString("zap_info","compact").commit()
+        assertNull("a changed setting drops the row built before it",a.zapping.prepared)
+        settle(zapPrepareMs+200);assertNotNull(a.zapping.prepared)
+        ctrl.pause();settle(zapPrepareMs+600)
+        assertNull("nothing is kept once NOVA leaves the screen",a.zapping.prepared)
+        ctrl.resume();settle(zapPrepareMs+600)
+        assertNotNull(a.zapping.prepared)
+    }
+
     @Test fun theNumberKeyOpensTheRowOverThePageAndBackGivesItBack()=run { _,a->
         a.ui.findViewWithTag<View>("dock:"+a.favoriteApps()[1].pkg).requestFocus();settle(400)
         val focus=a.focused();val page=a.ui
@@ -361,8 +381,7 @@ class NovaZappingTest {
         for(tag in listOf("zap_key","zap_start","zap_accel","zap_jump","zap_wrap","zap_info","zap:open")) assertNotNull(tag,a.ui.findViewWithTag<View>(tag))
         a.ui.findViewWithTag<View>("zap_wrap").performClick();settle();assertTrue(a.prefs.getBoolean("zap_wrap",false))
         a.ui.findViewWithTag<View>("zap_key").performClick();settle()
-        a.dialog!!.window!!.decorView.findViewWithTag<View>("menu:1").performClick();settle()
-        assertEquals("pad",a.prefs.getString("zap_key",null))
+        assertEquals("pad",a.prefs.getString("zap_key",null));assertNull("no dialog",a.dialog)
         a.go("home");settle(500);a.number();assertEquals("tv:pad",a.page);assertNull(a.zapping.view)
     }
 
