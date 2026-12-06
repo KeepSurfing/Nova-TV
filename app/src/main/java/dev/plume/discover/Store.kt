@@ -34,7 +34,17 @@ internal interface DiscoverStore {
     /** Corrects an event wrongly given to a member: to the other member, to the household, or back to nobody. */
     fun correct(eventId:String,from:MemberId,to:MemberId?,shared:Boolean=false):Boolean
     fun deleteMember(member:MemberId)
+    /** The household chooses to ignore an event nobody owns: it leaves the list. */
+    fun discard(eventId:String):Boolean
+    /** True when the event is held anywhere: apart or in a member's data. */
+    fun knows(eventId:String):Boolean
+    fun dump():StoreDump
+    fun restore(dump:StoreDump)
 }
+
+internal class MemberDump(val events:List<ViewingEvent>,val ratings:Map<ContentId,Int>,val watchlist:Set<ContentId>,val excluded:Set<ContentId>)
+/** The whole content of a store, for writing it down and reading it back. */
+internal class StoreDump(val members:Map<MemberId,MemberDump>,val apart:List<ViewingEvent>)
 
 /** Events are the same viewing when they name the same content, provider and day. */
 internal fun dedupeKey(e:ViewingEvent)=listOf(e.content.toString(),e.provider?.value ?: "-",(e.at/86_400_000L).toString()).joinToString("|")
@@ -83,4 +93,12 @@ internal class MemoryDiscoverStore:DiscoverStore {
         return true
     }
     override fun deleteMember(member:MemberId) {partitions.remove(member)?.deleteAll()}
+    override fun discard(eventId:String)=apart.removeAll {it.id==eventId}
+    override fun knows(eventId:String)=apart.any {it.id==eventId} || partitions.values.any {p->p.log.any {it.id==eventId}}
+    override fun dump()=StoreDump(partitions.mapValues {(_,p)->MemberDump(p.log.toList(),p.stars.toMap(),p.wanted.toSet(),p.barred.toSet())},apart.toList())
+    override fun restore(dump:StoreDump) {
+        partitions.clear();apart.clear()
+        for((member,x) in dump.members) partitions[member]=Partition(member).also {p->p.log+=x.events;p.stars+=x.ratings;p.wanted+=x.watchlist;p.barred+=x.excluded}
+        apart+=dump.apart
+    }
 }

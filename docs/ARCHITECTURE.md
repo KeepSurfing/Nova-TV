@@ -1,5 +1,17 @@
 # Architecture
 
+## 0.13.0 : écran NOVA Discover
+
+**Entrée.** Ligne « NOVA Discover » de Réglages → Accueil, route `settings:discover`, interrupteur `discover` (désactivé par défaut, absent de `SettingsTransfer.keys`). Retour revient à la ligne de Réglages. `NovaDiscover` (activité) tient l’état ; `NovaDiscoverPage` dessine : présentation (désactivé), formulaire du foyer, puis l’écran à quatre boutons (une personne, l’autre, Ensemble, À attribuer).
+
+**Foyer saisi, jamais écrit dans le code.** `HouseholdSetup.build` produit deux membres (`member-1`, `member-2`), un compte par fournisseur (Prime Video, Netflix) et une liaison par membre et par fournisseur, `Verification.USER_ASSERTED`, sans identifiant de profil : une étiquette ne désigne personne (`identifiesOneMember` reste faux). Un profil vide prend le prénom. Modifier un prénom garde les identifiants.
+
+**Observation et attribution.** À chaque lecture de Home, si Discover est actif et le foyer défini, `observe` range les reprises Netflix et Prime Video dans « À attribuer » (`Attributor.observe` → `UNKNOWN`), une fois par contenu, 200 au plus. Le foyer choisit : une personne (`EXPLICIT_USER_ASSIGNMENT`), « regardé ensemble » (`SHARED_HOUSEHOLD`) ou ignorer (l’identifiant est retenu pour ne pas revenir). Une correction rend un titre à l’autre personne ou à la boîte. Aucun événement n’entre dans les données d’une personne sans ce choix.
+
+**Séparation.** La page d’une personne lit `store.open(id)` de cette personne seule. Ensemble lit les deux, un à la fois, et ne montre que l’intersection des contenus et les titres partagés : aucun historique fusionné. Les recommandations restent vides, avec la raison.
+
+**Fichier.** `noBackupFilesDir/discover.json` (`DiscoverFile`, version 1) : foyer, titres, données de chaque personne, boîte, ignorés, sélection. Écriture dans un fichier voisin puis renommage. Un fichier absent, illisible ou plus récent donne un état vide. « Tout effacer et désactiver » supprime le fichier. Rien dans la sauvegarde ni dans le transfert, rien d’envoyé.
+
 ## 0.12.1 : continuité des menus et aperçu de Discover
 
 **Menus portés.** `NovaHomeActivity.menu(…, carry=true)` ouvre le panneau dans une fenêtre aussi grande que l’écran, transparente, assombrie à 45 %. `NovaCarry.between` mesure alors source et cible sur l’écran (`getLocationOnScreen`), ce qui permet de passer d’une fenêtre à l’autre. Le panneau sort de la vue qui avait le focus (`dialogReturn`) par `NovaMotion.carryIn` (identifiant `menu`, rôle SHARED) ; Retour le ramène par `reverse`, puis ferme la fenêtre ; sans source ou sans géométrie, il apparaît en fondu (rôle GLASS). Le focus revient sur la vue d’origine. Branché sur : détails d’une chaîne (tuile ou ligne du guide), menu et détails d’une carte de reprise, menu d’une application (avec son contexte local : favorite ou bibliothèque, nombre de reprises publiées). Un appui court sur une carte de reprise reprend toujours la lecture ; l’appui long garde son menu. Aucune image de la source, aucune capture : la vue d’origine reste visible sous le voile.

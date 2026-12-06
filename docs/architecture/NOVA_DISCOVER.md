@@ -49,7 +49,7 @@ L’utilisateur choisit un fichier qu’il a lui-même téléchargé ; le fichie
 
 ## Stockage et séparation
 
-`DiscoverStore.open(member)` est la seule porte vers les données d’un membre ; aucun appel ne renvoie les données de deux membres. `deleteMember` n’efface que ce membre. Cette version garde les données en mémoire ; le stockage fichier, hors sauvegarde et hors transfert de réglages, est l’étape suivante. L’accueil, la reprise de lecture, les favoris, la TV, la NBA, la météo et les réglages d’appareil restent **partagés**.
+`DiscoverStore.open(member)` est la seule porte vers les données d’un membre ; aucun appel ne renvoie les données de deux membres. `deleteMember` n’efface que ce membre. Depuis la 0.13.0, `DiscoverFile` écrit les données dans un fichier hors sauvegarde et hors transfert de réglages ; `MemoryDiscoverStore` reste le moteur en mémoire. L’accueil, la reprise de lecture, les favoris, la TV, la NBA, la météo et les réglages d’appareil restent **partagés**.
 
 ## Catalogue et disponibilité
 
@@ -64,6 +64,10 @@ Moteur déterministe et explicable (`DeterministicEngine`) : composantes `genre`
 ## NOVA Core (TrueNAS) — documenté seulement
 
 Une future « NOVA Core » sur le serveur du foyer pourrait héberger le catalogue, des importeurs plus lourds et un calcul sémantique. Elle n’est ni écrite ni requise : le moteur de ce document fonctionne sans serveur ni réseau (test `recommendationsNeedNoServerAndNoNetwork`). Toute synchronisation devra rester locale au foyer, chiffrée, révocable et sans identifiant de streaming.
+
+## Écran (0.13.0)
+
+L’écran existe : facultatif, désactivé par défaut, sous Réglages → Accueil. Le foyer saisit deux prénoms et, pour chacun, un profil Prime Video et un profil Netflix (étiquettes déclarées). Chaque personne a une page scindée par fournisseur ; Ensemble montre l’intersection et les titres partagés ; « À attribuer » reçoit les reprises publiées. Le stockage est un fichier hors sauvegarde (`noBackupFilesDir/discover.json`). Détails dans [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 ## Aperçu de développement
 

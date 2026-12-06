@@ -385,6 +385,8 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
                 "When the focus rests on a favorite application, Home shows what that application published for you: a resume, the next episode or a new episode. Nothing is offered that does not come from it or from this TV."))
         opens("history",historyTitle(),"settings:history",onOff(a.history.enabled),
             t("Garde sur ce téléviseur les reprises que les applications ont publiées.","Keeps on this TV the entries apps have published."))
+        opens("discover","NOVA Discover","settings:discover",onOff(a.prefs.getBoolean("discover",false)),
+            t("Sépare, pour deux personnes du foyer, les reprises de Netflix et de Prime Video. Facultatif, local, rien n’est envoyé.","Keeps apart, for two household members, the Netflix and Prime Video resumes. Optional, local, nothing is sent."))
         action("restore",s(R.string.n_restore)) {
             val k=if(a.demo) "demo_hidden" else "hidden";prefs.edit().remove(k).remove(hiddenOrderKey(k)).apply();a.read();a.message(R.string.n_restored)
         }

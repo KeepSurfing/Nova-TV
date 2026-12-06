@@ -1,5 +1,11 @@
 # Validation and screenshots
 
+## 0.13.0 : écran NOVA Discover (6 décembre 2026)
+
+**Tests ajoutés.** `DiscoverPersistTest` (7, Robolectric pour `org.json`) : profils déclarés par personne et non vérifiés, profil vide, validation des prénoms, identifiants conservés à l’édition, aller-retour du fichier, fichier absent, corrompu ou plus récent, événement connu ou ignoré. `NovaDiscoverPageTest` (6) : désactivé par défaut et rien n’est lu, formulaire après activation, une reprise reste à attribuer jusqu’au choix et ne fuit pas vers l’autre personne, fichier et effacement, Réglages ↔ page, et le rendu des sept écrans.
+
+**Rendus.** [discover-*.webp](visual-qa/0.13.0/) : désactivé, formulaire vide et rempli, À attribuer, une personne, l’autre, Ensemble. Noms de test : Alice et Bruno.
+
 ## 0.12.1 : continuité des menus et aperçu de Discover (6 décembre 2026)
 
 **Hôte.** Construction propre (`clean assembleDebug assembleRelease assembleDebugAndroidTest testDebugUnitTest lintDebug`) : **345 tests dans 52 suites, 0 échec, 0 ignoré** (339 avant, 6 nouveaux). Lint : 0 erreur, 26 avertissements, 6 filtrés par la base. APK release non signé : 935 421 octets.

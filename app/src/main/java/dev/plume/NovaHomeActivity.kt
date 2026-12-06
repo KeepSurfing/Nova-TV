@@ -24,6 +24,7 @@ class NovaHomeActivity : Activity() {
     internal val prefs by lazy { getSharedPreferences("nova.v1", MODE_PRIVATE) }
     private val main = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
+    internal val discover by lazy { NovaDiscover(this) }
     internal val history by lazy { ObservedHistory(getSharedPreferences("nova.observed.v1",MODE_PRIVATE),art.stills) }
     internal val hardware by lazy {NovaHardware(this)}
     private val fxController=lazy {NovaFx(this)}
@@ -444,6 +445,7 @@ class NovaHomeActivity : Activity() {
                         val feedChanged = feed.copy(checked=result.checked) != result
                         val offlineBadgeChanged = (feed.status==ListingStatus.OFFLINE) != (result.status==ListingStatus.OFFLINE)
                         feed = result; apps = available; loaded = true
+                        runCatching {if(discover.enabled) discover.observe(result.items)}
                         if (!wasLoaded || appsChanged || offlineBadgeChanged || page.startsWith("diag") || page=="settings:history") draw(remember=wasLoaded)
                         // The other section pages do not show the feed, and Home compares it on its next visit.
                         else if (feedChanged && (page=="home" && !updateHome(options) || page !in novaSections && !page.startsWith("tv"))) draw()
@@ -619,6 +621,7 @@ class NovaHomeActivity : Activity() {
                 host.addView(ui,FrameLayout.LayoutParams(-1,-1))
             } else host.addView(ui,FrameLayout.LayoutParams(ui.px(1920),ui.px(1080),Gravity.CENTER))
             when(page) {
+                "settings:discover" -> NovaDiscoverPage(this).show()
                 "settings:walls" -> wallpaperSettings(this)
                 "settings:cinema" -> cinemaSettings(this)
                 "settings","settings:history","settings:homebutton","settings:youtube","settings:shortcuts","settings:zapping" ->
@@ -894,7 +897,7 @@ class NovaHomeActivity : Activity() {
         if(page=="home" && homePage?.immersive==true) homePage?.restoreMenu() else if(page=="tv:pad") closeKeypad() else if(page in setOf("settings:homebutton","settings:youtube","settings:shortcuts")) {
             // Opened from the settings panel, or from the television remote page: Back returns where it came from.
             if(settingsOpened==page) {settingsOpened=null;go("settings",restore="open:"+page.substringAfter(':'))} else go("tv:remote")
-        } else if(page in setOf("settings:history","settings:walls","settings:cinema")) go("settings",restore=page.substringAfter(':')) else if(page=="settings:zapping") go("home") else if(page=="tv:test") go("tv:status") else if(page in setOf("tv:guide","tv:manage")) go("tv") else if(page in setOf("tv:status","tv:remote","tv:settings")) go("settings") else if(page.startsWith("diag:")) go("settings") else if (page != "home") go("home") else if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+        } else if(page in setOf("settings:history","settings:walls","settings:cinema","settings:discover")) go("settings",restore=page.substringAfter(':')) else if(page=="settings:zapping") go("home") else if(page=="tv:test") go("tv:status") else if(page in setOf("tv:guide","tv:manage")) go("tv") else if(page in setOf("tv:status","tv:remote","tv:settings")) go("settings") else if(page.startsWith("diag:")) go("settings") else if (page != "home") go("home") else if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             ui.findViewWithTag<View>("nav:home")?.requestFocus()
         } else super.onBackPressed()
     }

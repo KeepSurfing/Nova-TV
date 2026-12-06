@@ -1,5 +1,9 @@
 # Milestone record
 
+## 0.13.0 · écran NOVA Discover
+
+Écran Discover facultatif (Réglages → Accueil), désactivé par défaut : deux personnes saisies par le foyer, un profil Prime Video et un profil Netflix déclarés pour chacune, une page par personne scindée par fournisseur, une page Ensemble et une boîte « À attribuer ». Stockage fichier hors sauvegarde. Restent : panneaux de reprise propres à chaque fournisseur, import d’un export Netflix par l’écran, source de métadonnées pour les recommandations, vérification d’un fournisseur sur le téléviseur.
+
 ## 0.12.1 · continuité des menus, aperçu de Discover
 
 Les menus et fiches (détails de chaîne, reprise, application) sortent de la vue choisie et y reviennent avec Retour ; le menu d’une application montre son contexte local ; aperçu synthétique de NOVA Discover dans le build de développement. Livrée le 6 décembre 2026 (voir CHANGELOG). Restent : stockage fichier de Discover, écran Discover, panneaux de reprise propres à chaque fournisseur.

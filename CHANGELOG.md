@@ -14,6 +14,15 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.13.0
+
+- NOVA Discover has a screen. Open **Settings**, then **Home**, then **NOVA Discover**. It is off until you turn it on.
+- Type two names. Give each person a Prime Video profile and a Netflix profile. Each person has a page with two columns.
+- Each resume that Netflix or Prime Video publishes goes to **To assign**. A resume does not say who watches.
+- Choose who a title is for, or mark it as watched together. NOVA never guesses.
+- **Together** shows only what both people saw and what you marked as shared. The two histories stay apart.
+- Erase one person, the pending titles or everything. The data stays in a file that no backup or transfer carries.
+
 ## 0.12.1
 
 - A menu now grows out of the card, tile or channel that you chose. Press Back to send it back.
