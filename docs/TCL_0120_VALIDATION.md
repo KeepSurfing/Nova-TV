@@ -22,11 +22,22 @@ Même téléviseur, même protocole, variante release. La 0.12.0 est mesurée de
 | Nuit NBA | 7,75 % (p99 57 ms) | 8,23 % | 7,71 % (p99 69 à 97 ms) |
 | Retour sur NOVA | 152 ms | 168 ms | 180 ms |
 
-Lecture honnête : aucun scénario n’atteint l’objectif de l’audit (moins de 5 % de trames tardives), ni en 0.11.1 ni en 0.12.0, hors la touche maintenue. Le PSS au repos est plus bas en 0.12.0 (151 à 154 Mio contre 193 Mio), mais la 0.11.1 a été mesurée sans démarrage à froid : ce chiffre ne se compare pas. Les p99 des onglets et de la Nuit NBA sont plus hauts en 0.12.0 (69 à 77 ms contre 40 et 57 ms) : c’est une régression à surveiller, dont la cause n’est pas isolée (profondeur et lumière du focus, verre, ou bruit). Le palier de qualité de départ est Équilibré ; ces mesures ne disent pas quel palier le moteur a choisi. Le retour sur NOVA est plus lent de 16 à 28 ms. Touches injectées, pas la télécommande physique ; l’écart entre cycles atteint 2 à 4 points, donc une différence plus faible ne prouve rien.
+Lecture honnête : aucun scénario n’atteint l’objectif de l’audit (moins de 5 % de trames tardives), ni en 0.11.1 ni en 0.12.0, hors la touche maintenue. Le PSS au repos est plus bas en 0.12.0 (151 à 154 Mio contre 193 Mio), mais la 0.11.1 a été mesurée sans démarrage à froid : ce chiffre ne se compare pas. Les p99 des onglets et de la Nuit NBA sont plus hauts dans la campagne (69 à 77 ms contre 40 et 57 ms), mais l’enquête du même jour ne retrouve pas cet écart : voir la section suivante. Le retour sur NOVA est plus lent de 16 à 28 ms. Touches injectées, pas la télécommande physique ; l’écart entre cycles atteint 2 à 4 points, donc une différence plus faible ne prouve rien.
 
 Écran : mode physique 3840 × 2160 à 60 Hz (HDR 1 à 4), fenêtre de l’application à 1920 × 1080 (`wm size` surchargé, déjà le cas avant l’installation). Le tampon 3840 × 2160 du Quality Lab n’a pas été vérifié : il faut ouvrir les motifs depuis le Quality Lab, à la télécommande.
 
 Capture de l’Accueil après installation : onglets, Continuer à regarder et applications favorites affichés ; `logcat -b crash` vide.
+
+## Enquête sur le p99 des onglets (6 décembre 2026)
+
+Hypothèse : la profondeur du focus (élévation, lumière) ou le verre alourdit le RenderThread. Test : même parcours des onglets (Droite et Gauche, 600 ms entre deux appuis, NOVA déjà lancé), 500 trames par passage, `dumpsys gfxinfo framestats`.
+
+| Réglage des effets | Passages | Trames tardives | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: |
+| Économique (aucune élévation, aucune échelle) | 2 | 5,77 % et 5,87 % | 29 et 30 ms | 36 et 36 ms |
+| Automatique (palier de départ Équilibré) | 2 | 5,94 % et 5,77 % | 31 et 30 ms | 40 et 36 ms |
+
+Conclusion : la profondeur du focus ne coûte rien de mesurable, et le p99 en régime établi (36 à 40 ms) égale celui de la 0.11.1 (40 ms). L’écart de la campagne vient de ses conditions : les trois cycles de la 0.12.0 partent d’un démarrage à froid (`COLD`), ceux de la 0.11.1 d’un démarrage à chaud (`HOT`), et sur une fenêtre de 130 trames le p99 est la deuxième plus lente, donc la première trame après le lancement (jusqu’à 80 ms, 40 à 48 ms d’attente avant la saisie, de la compilation et du décodage). Les autres trames lentes sont des trames de l’affichage final (`swap` ou `issue draw commands` de 15 à 43 ms au moment du changement d’onglet), identiques dans les deux réglages. Limite : la 0.11.1 n’a pas été remesurée dans les mêmes conditions (retour en arrière impossible sans désinstaller), et les trames tardives restent autour de 5,8 %, au-dessus de l’objectif de 5 % de l’audit.
 
 ## Installation prévue
 
