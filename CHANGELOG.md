@@ -16,6 +16,12 @@ Put changes that are not released under `## Unreleased`. Rename that heading to 
 
 ## 0.13.0
 
+- Choose how the Home background moves. Open **Settings**, **Appearance**, **Background animation**. Four modes exist: **Off**, **Cinematic zoom**, **Cinematic Drift** and **Directional transition**.
+- **Cinematic zoom** pushes slowly into the picture of the focused card. It stops at the end and keeps its place.
+- **Cinematic Drift** adds a small travel to the zoom. The same picture always drifts the same way.
+- **Directional transition** moves the new picture in from the side that the carousel moves toward.
+- The mode is off by default. Reduced motion and the Economy level pause it. Your choice stays saved.
+- In Continue Watching, the focus now stays on the first place. The cards slide under it, and the slide is animated.
 - NOVA Discover has a screen. Open **Settings**, then **Home**, then **NOVA Discover**. It is off until you turn it on.
 - Type two names. Give each person a Prime Video profile and a Netflix profile. Each person has a page with two columns.
 - Each resume that Netflix or Prime Video publishes goes to **To assign**. A resume does not say who watches.

@@ -54,7 +54,7 @@ class NovaVisualQaTest {
         }
         /** Pictures are decoded on worker threads: give them real time as well as test time. */
         fun quiet() { repeat(60) {Thread.sleep(10);settle(20)} }
-        fun artwork()=until("artwork") {a.feed.items.all {p->p.artwork==null || find("art:"+p.stableKey)?.let {(it as ImageView).drawable is BitmapDrawable}!=false}}
+        fun artwork()=until("artwork") {a.feed.items.all {p->p.artwork==null || find("art:"+p.stableKey)?.let {!it.getGlobalVisibleRect(android.graphics.Rect()) || (it as ImageView).drawable is BitmapDrawable}!=false}}
         fun snap(name:String) {
             val root=a.window.decorView
             val bitmap=Bitmap.createBitmap(root.width,root.height,Bitmap.Config.ARGB_8888)

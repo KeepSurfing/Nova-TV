@@ -1,0 +1,112 @@
+package dev.plume
+
+import android.os.Looper
+import android.view.View
+import android.widget.HorizontalScrollView
+import java.time.Duration
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The Continue Watching row keeps the focus on its first place and slides under it; the background mode follows the household's choice. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk=[34],qualifiers="fr-w960dp-h540dp-land-television-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class NovaCarouselMotionTest {
+    private fun home(reduced:Boolean,mode:String?=null,block:(NovaHomeActivity,(String)->Unit,(Long)->Unit)->Unit) {
+        val ctrl=Robolectric.buildActivity(NovaHomeActivity::class.java).setup()
+        try {
+            val a=ctrl.get();val clock=shadowOf(Looper.getMainLooper())
+            clock.idleFor(Duration.ofMillis(500))
+            val edit=a.prefs.edit().putBoolean("reduced",reduced).putString("visible_cards","3").putString("fx_quality","balanced")
+            if(mode!=null) edit.putString(BackgroundMotionMode.PREF,mode)
+            edit.commit()
+            val examples=NovaDemo.feed(a,"cinema",emptySet()).items
+            val favorite=a.favoriteApps().first().pkg
+            a.feed=NovaFeed((0 until 7).map {examples[it%examples.size].copy(pkg=favorite,contentId="c-$it",rowId="$it",title="Titre $it",continueType=0,position=100,duration=1000,engaged=a.wallClock()-1000*it)})
+            a.selected=null;a.focusKey=null;a.carouselFirst=0;a.draw(false);clock.idleFor(Duration.ofMillis(500))
+            block(a,{tag->assertTrue(tag,requireNotNull(a.ui.findViewWithTag<View>(tag)).requestFocus())},{clock.idleFor(Duration.ofMillis(it))})
+        } finally {ctrl.pause().stop().destroy()}
+    }
+    private fun cards(a:NovaHomeActivity):List<View> {
+        val out=mutableListOf<View>()
+        fun walk(v:View) {if((v.tag as? String)?.startsWith("card:")==true) out+=v;if(v is android.view.ViewGroup) for(i in 0 until v.childCount) walk(v.getChildAt(i))}
+        walk(a.ui);return out
+    }
+    private fun rail(card:View)=generateSequence(card.parent) {it.parent}.filterIsInstance<HorizontalScrollView>().first()
+    private fun left(v:View)=IntArray(2).also(v::getLocationInWindow)[0]
+
+    @Test fun theFocusStaysOnTheFirstPlaceAndTheCardsSlideUnderIt() = home(true) {a,focus,wait->
+        val all=cards(a);assertTrue(all.size>=7)
+        focus(all[0].tag as String);wait(300)
+        val first=left(all[0])
+        for(i in 1..6) {
+            focus(all[i].tag as String);wait(300)
+            assertEquals("card $i has the focus at the first place",first.toFloat(),left(all[i]).toFloat(),3f)
+            assertTrue(all[i].isFocused)
+        }
+        focus(all[3].tag as String);wait(300)
+        assertEquals("and back: card 3 at the first place",first.toFloat(),left(all[3]).toFloat(),3f)
+        focus(all[0].tag as String);wait(300)
+        assertEquals(0,rail(all[0]).scrollX)
+    }
+    @Test fun aKeyPressMovesTheFocusToTheNextCardAndTheRowMovesWithAnAnimation() = home(false) {a,focus,wait->
+        val all=cards(a);focus(all[0].tag as String);wait(600)
+        val rail=rail(all[0]);assertEquals(0,rail.scrollX);val first=left(all[0])
+        focus(all[1].tag as String)
+        val target=(all[1].layoutParams as android.widget.FrameLayout.LayoutParams).leftMargin
+        assertTrue("it has not jumped: scrollX ${rail.scrollX} of ~$target",rail.scrollX<target-20)
+        wait(600)
+        assertTrue("and it arrived: ${rail.scrollX}",rail.scrollX>0)
+        assertEquals("card 1 is where card 0 was",first.toFloat(),left(all[1]).toFloat(),3f)
+    }
+    @Test fun theBackgroundModeIsStaticUntilTheHouseholdChoosesAndFollowsTheChoice() {
+        for((choice,expected) in listOf(null to BackgroundMotionMode.NONE,"garbage" to BackgroundMotionMode.NONE,"CINEMATIC_ZOOM" to BackgroundMotionMode.CINEMATIC_ZOOM,
+            "CINEMATIC_DRIFT" to BackgroundMotionMode.CINEMATIC_DRIFT,"DIRECTIONAL_TRANSITION" to BackgroundMotionMode.DIRECTIONAL_TRANSITION))
+            home(false,choice) {a,focus,wait->
+                val all=cards(a);focus(all[0].tag as String);wait(500)
+                assertEquals(choice.toString(),expected,hero(a).motionMode)
+            }
+    }
+    @Test fun reducedMotionKeepsTheChoiceButSuspendsTheMovement() = home(true,"CINEMATIC_DRIFT") {a,focus,wait->
+        val all=cards(a);focus(all[0].tag as String);wait(500)
+        assertEquals(BackgroundMotionMode.NONE,hero(a).motionMode)
+        assertEquals("the choice itself stays","CINEMATIC_DRIFT",a.prefs.getString(BackgroundMotionMode.PREF,null))
+    }
+    @Test fun theEconomyLevelSuspendsTheMovementWithoutChangingTheChoice() = home(false,"CINEMATIC_ZOOM") {a,focus,wait->
+        a.prefs.edit().putString("fx_quality","economy").commit();a.draw(false);wait(500)
+        val all=cards(a);focus(all[0].tag as String);wait(500)
+        assertEquals(BackgroundMotionMode.NONE,hero(a).motionMode)
+        assertEquals("CINEMATIC_ZOOM",a.prefs.getString(BackgroundMotionMode.PREF,null))
+    }
+    @Test fun leavingTheRowStopsTheCameraAndForgetsTheDirection() = home(false,"CINEMATIC_ZOOM") {a,focus,wait->
+        val all=cards(a);focus(all[0].tag as String);wait(300);focus(all[1].tag as String);wait(300)
+        assertEquals(1,lastIndex(a))
+        focus("dock:"+a.favoriteApps().first().pkg);wait(300)
+        assertNull(lastIndex(a));assertTrue(!hero(a).cameraRunning)
+        assertEquals(CameraPose.REST,hero(a).cameraPose)
+    }
+    @Test fun theSettingsPageOffersTheFourModesAndKeepsTheChoice() = home(false) {a,_,wait->
+        a.go("settings");wait(500)
+        val tag=BackgroundMotionMode.PREF+":"
+        a.settingsCategory="appearance";a.draw(false);wait(500)
+        for(mode in BackgroundMotionMode.entries) assertTrue(mode.name,a.ui.findViewWithTag<View>(tag+mode.name)!=null)
+        a.ui.findViewWithTag<View>(tag+"CINEMATIC_DRIFT").performClick();wait(300)
+        assertEquals("CINEMATIC_DRIFT",a.prefs.getString(BackgroundMotionMode.PREF,null))
+    }
+    private fun hero(a:NovaHomeActivity):NovaBackdrop {
+        val page=a.javaClass.getDeclaredField("homePage").apply {isAccessible=true}.get(a)!!
+        return page.javaClass.getDeclaredField("hero").apply {isAccessible=true}.get(page) as NovaBackdrop
+    }
+    private fun lastIndex(a:NovaHomeActivity):Int? {
+        val page=a.javaClass.getDeclaredField("homePage").apply {isAccessible=true}.get(a)!!
+        return page.javaClass.getDeclaredField("lastCardIndex").apply {isAccessible=true}.get(page) as Int?
+    }
+}

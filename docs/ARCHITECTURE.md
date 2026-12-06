@@ -1,5 +1,9 @@
 # Architecture
 
+## 0.13.0 : mouvement des arrière-plans et carrousel à focus fixe
+
+Voir [architecture/BACKGROUND_MOTION.md](architecture/BACKGROUND_MOTION.md). `NovaBackdrop` reçoit une caméra (pose d’échelle et de translation) pilotée par `BackgroundMotion` ; `NovaHomePage` choisit le mode, la direction et la porte du cycle de vie. Le carrousel de reprise garde le focus à la première place : `loadWindow(index)` place la carte au bord gauche de la rangée et la rangée glisse toujours (`scrollRow`), avec un espace après la dernière carte (`spanWidth`).
+
 ## 0.13.0 : écran NOVA Discover
 
 **Entrée.** Ligne « NOVA Discover » de Réglages → Accueil, route `settings:discover`, interrupteur `discover` (désactivé par défaut, absent de `SettingsTransfer.keys`). Retour revient à la ligne de Réglages. `NovaDiscover` (activité) tient l’état ; `NovaDiscoverPage` dessine : présentation (désactivé), formulaire du foyer, puis l’écran à quatre boutons (une personne, l’autre, Ensemble, À attribuer).

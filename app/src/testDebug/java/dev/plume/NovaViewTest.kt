@@ -164,7 +164,8 @@ class NovaViewTest {
         }
         fun snap(name: String) {
             if (a.page == "home") settle { a.feed.items.all { p ->
-                p.artwork == null || a.ui.findViewWithTag<ImageView>("art:"+p.stableKey)?.drawable is BitmapDrawable
+                // A card the row has slid out of sight gives its picture back: only the cards that can be seen are asked for theirs.
+                p.artwork == null || a.ui.findViewWithTag<ImageView>("art:"+p.stableKey)?.let {!it.getGlobalVisibleRect(android.graphics.Rect()) || it.drawable is BitmapDrawable} != false
             } }
             layout(a.ui,1920,1080); write(a.ui,name)
         }

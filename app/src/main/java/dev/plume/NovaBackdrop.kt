@@ -20,7 +20,7 @@ internal fun backdropGeometry(sw:Int,sh:Int,w:Int,h:Int):BackdropGeometry {
     val src=RectF((dest.left-dx)/scale,(dest.top-dy)/scale,(dest.right-dx)/scale,(dest.bottom-dy)/scale)
     return BackdropGeometry(src,dest,scale,dx,dy,fit)
 }
-internal data class BackdropInfo(val focus:String,val state:String,val preset:String,val size:String,val source:String,val transform:String,val rects:String,val covers:Boolean)
+internal data class BackdropInfo(val focus:String,val state:String,val preset:String,val size:String,val source:String,val transform:String,val rects:String,val covers:Boolean,val motion:String="")
 /**
  * A plain View, not an ImageView (audit P11): the bitmap is drawn by onDraw only, so setImageDrawable() no longer
  * requests a layout of the whole page each time the backdrop switches between an image and none.
@@ -51,6 +51,79 @@ internal class NovaBackdrop(context:Context):View(context) {
     private var lean=0f
     private var movedAt=0L
     private val step=Runnable { waiting=false;advance() }
+    // The camera: a slow movement over the picture, or a short slide from one picture to the next. One mode at a time.
+    var motionMode=BackgroundMotionMode.NONE
+        private set
+    private var motionGate:(()->Boolean)?=null
+    private var camera=CameraPose.REST
+    private var cameraOn=false
+    private var cameraBegan=0L
+    private var cameraPausedAt=0L
+    private val cameraFrame=Runnable {stepCamera()}
+    private var cameraPlan:CameraPlan?=null
+    private val cameraStart=Runnable {startCamera()}
+    private var curFrom=CameraPose.REST
+    private var curTo=CameraPose.REST
+    private var prevFrom=CameraPose.REST
+    private var prevTo=CameraPose.REST
+    private var seed=0
+    private var slideDirection=0
+    private var fadeMs=280L
+    /** How many slow movements have begun. Read by the tests and the Quality Lab. */
+    var cameraStarts=0
+        private set
+    val cameraRunning:Boolean get()=cameraOn
+    val cameraPose:CameraPose get()=currentPose()
+    /** True while a slide between two pictures runs. */
+    val sliding:Boolean get()=fraction<1f && slideDirection!=0
+    /** The mode that applies now, and the question that must still be answered yes for it to move. Stopping or changing the mode stops the movement at once. */
+    fun motion(mode:BackgroundMotionMode,gate:(()->Boolean)?) {
+        val changed=mode!=motionMode
+        motionMode=mode;motionGate=gate
+        if(changed || mode==BackgroundMotionMode.NONE) stopCamera(true)
+    }
+    private fun layoutOf(b:Bitmap?,g:BackdropGeometry?)=if(b!=null && g!=null && width>0 && height>0) BackgroundMotion.Layout(g,b.width,b.height,width,height) else null
+    private fun currentPose()=if(current==null) CameraPose.REST else if(fraction<1f) curFrom.mix(curTo,fraction) else camera
+    private fun previousPose()=prevFrom.mix(prevTo,fraction)
+    private fun stopCamera(reset:Boolean) {
+        removeCallbacks(cameraStart);removeCallbacks(cameraFrame)
+        cameraOn=false;cameraPausedAt=0;cameraPlan=null
+        if(reset && camera!=CameraPose.REST) {camera=CameraPose.REST;invalidate()}
+    }
+    private fun scheduleCamera() {
+        removeCallbacks(cameraStart)
+        val l=layoutOf(current,geometry) ?: return
+        val plan=when(motionMode) {
+            BackgroundMotionMode.CINEMATIC_ZOOM->BackgroundMotion.zoom(l)
+            BackgroundMotionMode.CINEMATIC_DRIFT->BackgroundMotion.drift(l,seed)
+            else->null
+        } ?: return
+        cameraPlan=plan
+        postDelayed(cameraStart,plan.delayMs)
+    }
+    private fun startCamera() {
+        val plan=cameraPlan ?: return
+        if(current==null) return
+        if(fraction<1f) {postDelayed(cameraStart,100);return}
+        if(motionGate?.invoke()==false || !isShown || !hasWindowFocus() || !ValueAnimator.areAnimatorsEnabled()) {cameraPlan=null;return}
+        cameraOn=true;cameraBegan=SystemClock.uptimeMillis();cameraStarts++
+        postOnAnimation(cameraFrame)
+    }
+    /** One frame of the slow movement, asked for only while it runs. At its end nothing is asked for any more. */
+    private fun stepCamera() {
+        val plan=cameraPlan
+        val l=layoutOf(current,geometry)
+        if(!cameraOn || plan==null || l==null) {stopCamera(false);return}
+        // An overlay, another page: the picture stays where it is and nothing is asked for.
+        if(motionGate?.invoke()==false) {stopCamera(false);return}
+        // Behind another window it waits; the window coming back takes it on.
+        if(!hasWindowFocus()) {cameraPausedAt=SystemClock.uptimeMillis();return}
+        val f=((SystemClock.uptimeMillis()-cameraBegan).toFloat()/plan.durationMs).coerceIn(0f,1f)
+        camera=BackgroundMotion.clamp(l,plan.from.mix(plan.to,BackgroundMotion.ease.getInterpolation(f)));invalidate()
+        if(f>=1f) {cameraOn=false;cameraPlan=null;return}
+        postOnAnimation(cameraFrame)
+    }
+    override fun onDetachedFromWindow() {stopCamera(false);super.onDetachedFromWindow()}
     private val covered get()=current!=null && geometry?.fit==false && fraction>=1f
     /** Only the walls made of ribbons move: the mountains of Horizon stay where they are. */
     private val ribbons get()=wallKey==R.drawable.nova_wall || wallKey==R.drawable.nova_wall_aurora
@@ -80,7 +153,12 @@ internal class NovaBackdrop(context:Context):View(context) {
         // Asked a little early: the frame then falls on the second refresh, not the third.
         next(wallFrameMs-8)
     }
-    override fun onWindowFocusChanged(hasWindowFocus:Boolean) { super.onWindowFocusChanged(hasWindowFocus);if(hasWindowFocus) next(wallRestMs) }
+    override fun onWindowFocusChanged(hasWindowFocus:Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        // Behind another window the camera waits where it is.
+        if(hasWindowFocus && cameraOn && cameraPausedAt!=0L) {cameraBegan+=SystemClock.uptimeMillis()-cameraPausedAt;cameraPausedAt=0;postOnAnimation(cameraFrame)}
+        if(hasWindowFocus) next(wallRestMs)
+    }
     init { wall(neutralWall(context)); importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO }
     /** Neutral wall drawn under the image. The drawable is created once per resource. */
     fun wall(res:Int) { programme=null;ground(res) {context.getDrawable(res)} }
@@ -92,19 +170,37 @@ internal class NovaBackdrop(context:Context):View(context) {
     }
     private fun geometryOf(b:Bitmap?)=if(b!=null && width>0 && height>0) backdropGeometry(b.width,b.height,width,height) else null
     private fun measureImages() { geometry=geometryOf(current);previousGeometry=geometryOf(previous) }
-    override fun onSizeChanged(w:Int,h:Int,ow:Int,oh:Int) { super.onSizeChanged(w,h,ow,oh);wall?.setBounds(0,0,w,h);measureImages() }
-    fun show(b:Bitmap?,motion:Boolean) {
+    override fun onSizeChanged(w:Int,h:Int,ow:Int,oh:Int) { super.onSizeChanged(w,h,ow,oh);wall?.setBounds(0,0,w,h);measureImages();stopCamera(true) }
+    /**
+     * [direction] is the way the carousel moved, -1 to the left, 1 to the right, 0 when the change has no horizontal sense: then, as for a
+     * picture shown without a neighbour, the pictures only cross. [seed] names the picture, so that its drift is always the same.
+     */
+    fun show(b:Bitmap?,motion:Boolean,direction:Int=0,seed:Int=0) {
         if(current===b) return
         animation?.cancel()
+        // The picture that leaves goes on from where it is on screen, even in the middle of a slide.
+        val leavingPose=if(current!=null) currentPose() else if(previous!=null) previousPose() else CameraPose.REST
+        stopCamera(false)
         val outgoing=if(current!=null) current else previous
         previousAlpha=if(current!=null) fraction else previousAlpha*(1-fraction)
         previous=outgoing;current=b
+        this.seed=seed;slideDirection=0;camera=CameraPose.REST
         measureImages()
         if(motion && ValueAnimator.areAnimatorsEnabled() && (previous?.byteCount ?: 0).toLong()+(b?.byteCount ?: 0)<=32L*1024*1024) {
             fraction=0f
-            animation=ValueAnimator.ofFloat(0f,1f).apply { duration=280
-                addUpdateListener { fraction=it.animatedValue as Float; if(fraction>=1f) {previous=null;previousGeometry=null};invalidate() };start() }
+            val incoming=layoutOf(b,geometry);val leaving=layoutOf(previous,previousGeometry)
+            val slide=if(motionMode==BackgroundMotionMode.DIRECTIONAL_TRANSITION && direction!=0 && incoming?.usable==true && leaving?.usable==true) direction.coerceIn(-1,1) else 0
+            if(slide!=0) {
+                slideDirection=slide;fadeMs=BackgroundMotion.SLIDE_MS
+                curFrom=BackgroundMotion.slidePose(incoming!!,slide,BackgroundMotion.slideOffset(incoming));curTo=CameraPose.REST
+                prevFrom=leavingPose;prevTo=BackgroundMotion.slidePose(leaving!!,-slide,BackgroundMotion.slideOffset(leaving))
+            } else {
+                fadeMs=280L;curFrom=CameraPose.REST;curTo=CameraPose.REST;prevFrom=leavingPose;prevTo=leavingPose
+            }
+            animation=ValueAnimator.ofFloat(0f,1f).apply { duration=fadeMs
+                addUpdateListener { fraction=it.animatedValue as Float; if(fraction>=1f) {previous=null;previousGeometry=null;slideDirection=0};invalidate() };start() }
         } else { previous=null;previousGeometry=null;fraction=1f;invalidate() }
+        scheduleCamera()
     }
     /** Takes over the image of the backdrop this one replaces, opaque on its first frame. */
     fun adopt(other:NovaBackdrop) {
@@ -113,12 +209,15 @@ internal class NovaBackdrop(context:Context):View(context) {
             // The factory holds nothing of the page it came from.
             is String->other.programme?.let {programme=it;ground(key,it)}
         }
+        stopCamera(true)
         current=other.current
         fraction=1f
         geometry=geometryOf(current) ?: other.geometry
         invalidate()
     }
-    fun release() { breathe(null);living=null;animation?.cancel();animation=null;previous=null;current=null;geometry=null;previousGeometry=null;invalidate() }
+    fun release() { breathe(null);stopCamera(true);living=null;animation?.cancel();animation=null;previous=null;current=null;geometry=null;previousGeometry=null;invalidate() }
+    /** The camera waits where it is: NOVA is leaving the screen or the focus left the card. */
+    fun still() {stopCamera(false)}
     override fun onDraw(canvas:Canvas) {
         if(!covered) {
             if(ribbons && mayMove!=null && living==null) living=NovaLivingWall()
@@ -128,14 +227,20 @@ internal class NovaBackdrop(context:Context):View(context) {
             if(cloth!=null && still!=null && ribbons) cloth.draw(canvas,still,width,height,lean*wallParallaxReach) else still?.draw(canvas)
             if(ribbons) next(wallFrameMs-8)
         }
-        fun layer(b:Bitmap?,g:BackdropGeometry?,alpha:Float) {
+        fun layer(b:Bitmap?,g:BackdropGeometry?,alpha:Float,pose:CameraPose) {
             if(b==null || g==null || alpha<=0) return
             matrix.setScale(g.scale,g.scale);matrix.postTranslate(g.dx,g.dy)
+            if(pose!=CameraPose.REST) {
+                // Whatever the pose, the picture covers the view: the limits are applied where it is drawn.
+                val p=layoutOf(b,g)?.takeIf {it.usable}?.let {BackgroundMotion.clamp(it,pose)} ?: CameraPose.REST
+                matrix.postScale(p.scale,p.scale,0f,0f);matrix.postTranslate(p.x,p.y)
+            }
             paint.alpha=(255*alpha).toInt();canvas.drawBitmap(b,matrix,paint)
         }
         val save=canvas.save();canvas.clipRect(0,0,width,height)
-        layer(previous,previousGeometry,previousAlpha*(if(current==null || geometry?.fit==true) 1-fraction else 1f))
-        layer(current,geometry,fraction);canvas.restoreToCount(save)
+        // In a slide the leaving picture fades as the new one comes; otherwise the new one fades over it.
+        layer(previous,previousGeometry,previousAlpha*(if(current==null || geometry?.fit==true || slideDirection!=0) 1-fraction else 1f),previousPose())
+        layer(current,geometry,fraction,currentPose());canvas.restoreToCount(save)
     }
     fun info(focus:String,state:String,preset:String):BackdropInfo {
         val g=geometry;val b=current
@@ -143,6 +248,7 @@ internal class NovaBackdrop(context:Context):View(context) {
         fun rect(r:RectF)=listOf(r.left,r.top,r.right,r.bottom).joinToString(","){n(it)}
         return BackdropInfo(focus,state,preset,"${width} × ${height}",if(b==null) "—" else "${b.width} × ${b.height} · "+n(b.width.toFloat()/b.height),
             if(g==null) "—" else (if(g.fit) "FIT_END" else "CENTER_CROP")+" · ×"+n(g.scale)+" · Δ "+n(g.dx)+", "+n(g.dy),
-            if(g==null) "—" else rect(g.source)+" → "+rect(g.destination),g!=null && !g.fit)
+            if(g==null) "—" else rect(g.source)+" → "+rect(g.destination),g!=null && !g.fit,
+            motionMode.name+(if(cameraRunning) " · en cours" else "")+" · ×"+n(currentPose().scale))
     }
 }

@@ -22,6 +22,13 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     private var contextFocus="—"
     private var backgroundState="neutral"
     private var requested:String?=null
+    private var lastCardIndex:Int?=null
+    /** The mode the household chose, unless motion is reduced or the quality level leaves no room for it: the choice itself is kept. */
+    private fun backgroundMode():BackgroundMotionMode {
+        if(returning || !u.motion || !ValueAnimator.areAnimatorsEnabled() || a.fx.level==FxLevel.ESSENTIAL) return BackgroundMotionMode.NONE
+        return BackgroundMotionMode.of(a.prefs.getString(BackgroundMotionMode.PREF,null))
+    }
+    private val motionGate:()->Boolean={a.active && a.ui===u && !a.zapping.covering && a.dialog==null && contextFocus=="card"}
     private val preset=a.prefs.getString("cinema_dim","balanced") ?: "balanced"
     private val behavior=a.prefs.getString("cinema_behavior","focus")
     private fun snapshot() {
@@ -94,6 +101,12 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         val p=a.selected
         showHero(media)
         if(media && p!=null) a.lastBackdropKey=p.stableKey
+        // The way the carousel moved. A focus that is restored, or that comes from elsewhere, has none.
+        val index=if(media && p!=null) items.indexOfFirst {it.stableKey==p.stableKey} else -1
+        val before=lastCardIndex
+        val direction=if(index>=0 && before!=null && !returning) Integer.signum(index-before) else 0
+        lastCardIndex=index.takeIf {it>=0}
+        hero.motion(backgroundMode(),motionGate)
         val show=p!=null && behavior!="wall" && media
         val key=if(show) p?.stableKey else null
         if(requested==key) { snapshot();return }
@@ -124,7 +137,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
                 // Audit B2: an image already in memory when this page is built appears at once. A rebuilt Home
                 // (return from an app, new data) no longer fades its backdrop in again from the neutral wall.
                 if(bitmap==null && shortcut) drawnWall()
-                hero.show(bitmap,motion && !(resolving && firstBackdrop));firstBackdrop=false;snapshot()
+                hero.show(bitmap,motion && !(resolving && firstBackdrop),direction,p.stableKey.hashCode());firstBackdrop=false;snapshot()
             }
         }
         resolving=false
@@ -179,8 +192,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         if(immersive==on || !::rail.isInitialized)return
         immersive=on
         val scale=if(on)1.18f else 1f
-        val total=items.size*(width+gap)-gap
-        span.minimumWidth=u.px((total*scale).toInt()+40)
+        span.minimumWidth=spanWidth(scale)
         if(!on) {
             val index=items.indexOfFirst {it.stableKey==a.selected?.stableKey}
             if(index>=0)loadWindow(index)
@@ -224,21 +236,21 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         cinema(false)
         u.findViewWithTag<View>("nav:home")?.requestFocus()
     }
+    /** Room after the last card, so that the row can bring any card to its first place. */
+    private fun spanWidth(scale:Float):Int {
+        val total=items.size*(width+gap)-gap
+        val reach=((items.size-1).coerceAtLeast(0)*(width+gap)*scale).toInt()+(1920-2*left+40)
+        return u.px(maxOf((total*scale).toInt()+40,reach))
+    }
     private fun loadWindow(index:Int) {
         val scale=if(immersive)1.18f else 1f
-        val usable=1920-2*left
-        val slots=if(immersive)((usable/scale+gap)/(width+gap)).toInt().coerceIn(1,count) else count
-        first=when { index<first -> index; index>=first+slots -> index-slots+1; else -> first }.coerceIn(0,(cards.size-slots).coerceAtLeast(0))
+        // The focus stays on the first place of the row: the cards move under it.
+        first=index.coerceIn(0,(cards.size-1).coerceAtLeast(0))
         a.carouselFirst=first
-        val last=((items.size*(width+gap)-gap)*scale-usable).toInt().coerceAtLeast(0)
-        val x=u.px(if(first>0 && first==items.size-slots) last else minOf((first*(width+gap)*scale).toInt(),last))
+        val x=u.px((first*(width+gap)*scale).toInt())
         val ticket=++rowTicket
-        fun place() {
-            val leftEdge=u.px((index*(width+gap)*scale).toInt())
-            val rightEdge=leftEdge+u.px((width*scale).toInt())
-            // A card that is not whole on screen is brought there at once. Otherwise the row glides.
-            scrollRow(x,u.motion && !returning && leftEdge>=rail.scrollX && rightEdge<=rail.scrollX+rail.width)
-        }
+        // The row always glides, from wherever it is: a quick second key takes it on from there.
+        fun place() = scrollRow(x,u.motion && !returning)
         if(rail.width==0) rail.post { if(ticket==rowTicket) scrollRow(x,false) } else {
             place()
             // The cinema mode widens the row at the next layout. A scroll asked before it is cut to the old width,
@@ -282,7 +294,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         // A backdrop that had not arrived is asked for again on the next focus.
         if(backgroundState=="loading") { requested=null;hero.tag=null;backgroundState="neutral" }
     }
-    override fun leave() { snapshot();cancelRequests();timer.removeCallbacks(shelfTask);timer.removeCallbacks(greetingTick);hero.breathe(null) }
+    override fun leave() { snapshot();hero.still();cancelRequests();timer.removeCallbacks(shelfTask);timer.removeCallbacks(greetingTick);hero.breathe(null) }
     private fun wake() {
         hero.breathe(if(u.motion && a.prefs.getBoolean("wall_motion",true))
             ({a.active && !a.zapping.covering && android.os.SystemClock.uptimeMillis()-a.keyAt>=wallAfterKeyMs}) else null)
@@ -295,7 +307,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     fun refreshWelcome() { if(heroMedia==false) fillWelcome() }
     /** NOVA is off screen: the cards outside the visible window give their picture back. */
     override fun trim() {
-        hero.rest()
+        hero.still();hero.rest()
         for(i in cards.indices) if(i !in first until first+count && items[i].source!=NovaProgram.Source.SHORTCUT)
             cardViews[items[i].stableKey]?.image?.setImageResource(R.drawable.nova_wall)
     }
@@ -356,6 +368,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
             span=u.frame()
             val total=items.size*(width+gap)-gap+40
             strip.minimumWidth=u.px(total)
+            span.minimumWidth=spanWidth(1f)
             span.addView(strip,FrameLayout.LayoutParams(u.px(total),u.px(width*9/16+36)))
             rail.addView(span,FrameLayout.LayoutParams(-2,-1))
             u.place(u,rail,left-20,542,1920-2*left+40,(width*9/16*1.18f).toInt()+40)
@@ -466,7 +479,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
             val total=items.size*(width+gap)-gap
             strip.minimumWidth=u.px(total+40)
             strip.layoutParams=strip.layoutParams.apply {this.width=u.px(total+40);height=u.px(h+36)}
-            span.minimumWidth=u.px((total*(if(immersive)1.18f else 1f)).toInt()+40)
+            span.minimumWidth=spanWidth(if(immersive)1.18f else 1f)
             rail.layoutParams=rail.layoutParams.apply {height=u.px((h*1.18f).toInt()+40)}
             for(v in dockLabels+dock) {
                 v.layoutParams=(v.layoutParams as FrameLayout.LayoutParams).apply {topMargin+=u.px(h)-u.px(oldHeight)}

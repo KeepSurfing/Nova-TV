@@ -1,5 +1,13 @@
 # Validation and screenshots
 
+## 0.13.0 : mouvement des arrière-plans (6 décembre 2026)
+
+**Hôte.** Construction propre (`clean assembleDebug assembleRelease assembleDebugAndroidTest testDebugUnitTest lintDebug`) : **390 tests dans 57 suites, 0 échec, 0 ignoré**. Lint : 0 erreur, 26 avertissements, 6 filtrés par la base. APK release non signé : 962 081 octets. `NovaViewTest` et `NovaVisualQaTest` n’attendent plus que les cartes visibles : la rangée rend l’image des cartes qui sortent de l’écran.
+
+**Tests hôte ajoutés.** `BackgroundMotionPlanTest` (géométrie : zoom, dérive, glissement, images faibles, portrait, recouvrement à chaque fraction), `NovaBackgroundMotionViewTest` (15 : mode statique sans travail, délai de stabilisation, un seul mouvement qui s’arrête sans rappel en attente, attente derrière une autre fenêtre, annulation par un nouveau focus, focus rapide, changement de mode, porte fermée, image trop petite, glissement, sens neutre, inversion, libération de l’image sortante), `NovaCarouselMotionTest` (7 : focus fixe à la première place pour chaque carte, glissement animé et non téléporté, mode selon le choix, mouvement réduit, niveau Économique, sortie de la rangée, page des réglages). Robolectric accélère les images d’animation : le déroulement exact dans le temps n’est pas vérifié par ces tests mais par la procédure sur le téléviseur.
+
+**Sur le téléviseur : non fait.** Le téléviseur était utilisé par le foyer pendant cette étape : rien n’a été installé ni mesuré. La liste de 40 points est dans [architecture/BACKGROUND_MOTION.md](architecture/BACKGROUND_MOTION.md), tous marqués NON TESTÉ.
+
 ## 0.13.0 : écran NOVA Discover (6 décembre 2026)
 
 **Tests ajoutés.** `DiscoverPersistTest` (7, Robolectric pour `org.json`) : profils déclarés par personne et non vérifiés, profil vide, validation des prénoms, identifiants conservés à l’édition, aller-retour du fichier, fichier absent, corrompu ou plus récent, événement connu ou ignoré. `NovaDiscoverPageTest` (6) : désactivé par défaut et rien n’est lu, formulaire après activation, une reprise reste à attribuer jusqu’au choix et ne fuit pas vers l’autre personne, fichier et effacement, Réglages ↔ page, et le rendu des sept écrans.

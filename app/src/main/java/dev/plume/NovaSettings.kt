@@ -395,6 +395,21 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
             action("permission",s(R.string.n_permission)) {a.requestPermissions(arrayOf("android.permission.READ_TV_LISTINGS"),1)}
     }
 
+    /** One of four modes, as four rows: each says what it does. The choice is kept as it is, even where motion is reduced. */
+    private fun backgroundMotion() {
+        section(t("Animation des arrière-plans","Background animation"))
+        val chosen=BackgroundMotionMode.of(prefs.getString(BackgroundMotionMode.PREF,null))
+        val modes=listOf(
+            Triple(BackgroundMotionMode.NONE,t("Désactivée","Off"),t("Les illustrations restent fixes, sans mouvement.","Pictures stay still, with no movement.")),
+            Triple(BackgroundMotionMode.CINEMATIC_ZOOM,t("Zoom cinématographique","Cinematic zoom"),t("Un zoom lent et progressif donne vie aux illustrations.","A slow, gradual zoom brings the pictures to life.")),
+            Triple(BackgroundMotionMode.CINEMATIC_DRIFT,"Cinematic Drift",t("Un mouvement subtil de caméra combine zoom et déplacement dans le décor.","A subtle camera movement combines zoom and travel through the scene.")),
+            Triple(BackgroundMotionMode.DIRECTIONAL_TRANSITION,t("Transition directionnelle","Directional transition"),t("Les arrière-plans accompagnent les déplacements dans le carrousel.","Backgrounds follow the moves in the carousel.")))
+        for((mode,name,description) in modes)
+            action(BackgroundMotionMode.PREF+":"+mode.name,name,if(mode==chosen) t("● Sélectionné","● Selected") else "",description) {
+                store(BackgroundMotionMode.PREF,mode.name);a.draw()
+            }
+    }
+
     private fun appearance() {
         val frame=u.frame()
         val preview=u.roundedFrame(14)
@@ -421,6 +436,7 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
             t("Les rubans des fonds Classique et Aurore ondulent lentement sur l’accueil. Sans effet quand les animations sont réduites.",
                 "The ribbons of the Classic and Aurora wallpapers drift slowly on Home. No effect when animations are reduced."))
         opens("cinema",t("Fond cinématographique, en grand","Cinematic background, full screen"),"settings:cinema")
+        backgroundMotion()
         section(t("Interface","Interface"))
         choice("theme",s(R.string.n_theme),listOf("false" to s(R.string.n_obsidian),"true" to s(R.string.n_glass)),
             prefs.getBoolean("glass",false).toString()) {prefs.edit().putBoolean("glass",it=="true").apply();a.draw()}
