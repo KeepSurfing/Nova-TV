@@ -1,8 +1,32 @@
 # NOVA TV 0.12.0 : recette sur le TCL 65C89L
 
-**Bilan au 6 décembre 2026 : 0 PASS, 0 FAIL, 0 BLOCKED, 34 NOT TESTED sur la dalle.** La 0.12.0 n’est pas installée : le débogage sans fil du téléviseur ne répond plus (port changé après un redémarrage ou une veille), et aucune mesure de référence de la 0.11.1 n’a été prise.
+**Bilan au 6 décembre 2026 : 0 PASS, 0 FAIL, 0 BLOCKED, 34 NOT TESTED sur la dalle (la checklist n’a pas été déroulée).** La 0.12.0 (code 29) est installée depuis 18:46 par-dessus la 0.11.1 (`adb install -r --user 0`, cible `192.168.1.243:46737`) ; le SHA-256 du `base.apk` sur le téléviseur est celui de l’artefact signé (`4d4d1ff4…`). Mesures ci-dessous, relevées avec `audit\mesure_nova.ps1` (3 cycles, touches injectées, assistances non réactivées).
 
 Résultats possibles : `PASS`, `FAIL`, `BLOCKED`, `NOT TESTED`. Distinguer une touche de la télécommande physique d’une touche injectée par ADB : un maintien ne s’injecte pas. La colonne « Hôte » nomme le test automatique (Robolectric) qui couvre l’intention ; il ne prouve rien sur la dalle.
+
+## Mesures sur la dalle (0.11.1 contre 0.12.0)
+
+Même téléviseur, même protocole, variante release. La 0.12.0 est mesurée deux fois : juste après l’installation (`run-from-apk`) puis après `cmd package compile -m speed-profile -f` sur le seul paquet NOVA, pour comparer à la 0.11.1 qui était en `speed-profile`.
+
+| Mesure (moyennes de 3 cycles) | 0.11.1 | 0.12.0 `run-from-apk` | 0.12.0 `speed-profile` |
+| --- | ---: | ---: | ---: |
+| Démarrage à froid | non mesuré (HOT) | 444 ms (médiane) | 329 ms |
+| PSS au repos | 193 Mio | 153,8 Mio | 150,9 Mio |
+| PSS en arrière-plan | 165,4 Mio | 165,8 Mio | 163,6 Mio |
+| Onglets, trames tardives | 6,59 % (p99 40 ms) | 8,94 % (p99 77 ms) | 7,67 % (p99 69 ms) |
+| Onglets conservés | 5,87 % | 7,33 % | 4,92 % |
+| Droite maintenue | 5,38 % | 4,8 % | 4,5 % |
+| Reprises | 6,51 % | 5,87 % | 5,87 % |
+| Favoris | 7,38 % | 6,58 % | 6,33 % |
+| Aujourd’hui | 5,78 % | 5,37 % | 5,85 % |
+| Nuit NBA | 7,75 % (p99 57 ms) | 8,23 % | 7,71 % (p99 69 à 97 ms) |
+| Retour sur NOVA | 152 ms | 168 ms | 180 ms |
+
+Lecture honnête : aucun scénario n’atteint l’objectif de l’audit (moins de 5 % de trames tardives), ni en 0.11.1 ni en 0.12.0, hors la touche maintenue. Le PSS au repos est plus bas en 0.12.0 (151 à 154 Mio contre 193 Mio), mais la 0.11.1 a été mesurée sans démarrage à froid : ce chiffre ne se compare pas. Les p99 des onglets et de la Nuit NBA sont plus hauts en 0.12.0 (69 à 77 ms contre 40 et 57 ms) : c’est une régression à surveiller, dont la cause n’est pas isolée (profondeur et lumière du focus, verre, ou bruit). Le palier de qualité de départ est Équilibré ; ces mesures ne disent pas quel palier le moteur a choisi. Le retour sur NOVA est plus lent de 16 à 28 ms. Touches injectées, pas la télécommande physique ; l’écart entre cycles atteint 2 à 4 points, donc une différence plus faible ne prouve rien.
+
+Écran : mode physique 3840 × 2160 à 60 Hz (HDR 1 à 4), fenêtre de l’application à 1920 × 1080 (`wm size` surchargé, déjà le cas avant l’installation). Le tampon 3840 × 2160 du Quality Lab n’a pas été vérifié : il faut ouvrir les motifs depuis le Quality Lab, à la télécommande.
+
+Capture de l’Accueil après installation : onglets, Continuer à regarder et applications favorites affichés ; `logcat -b crash` vide.
 
 ## Installation prévue
 
