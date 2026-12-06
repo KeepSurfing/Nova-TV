@@ -15,11 +15,11 @@ internal object NovaCarry {
         return Carry((sx+sw/2f)-(tx+tw/2f),(sy+sh/2f)-(ty+th/2f),min(sw/tw,sh/th).coerceIn(smallest,1f))
     }
 
-    /** Both views are measured in the window, [target] without any transform of its own. */
+    /** Both views are measured on the screen, so that they may live in two windows (a dialog opened over a page). [target] has no transform of its own. */
     fun between(source:View,target:View):Carry? {
         if(!source.isAttachedToWindow || !target.isAttachedToWindow || source.width<=0 || target.width<=0) return null
         val s=IntArray(2);val t=IntArray(2)
-        source.getLocationInWindow(s);target.getLocationInWindow(t)
+        source.getLocationOnScreen(s);target.getLocationOnScreen(t)
         return between(s[0].toFloat(),s[1].toFloat(),source.width*source.scaleX,source.height*source.scaleY,t[0].toFloat(),t[1].toFloat(),target.width.toFloat(),target.height.toFloat())
     }
 }

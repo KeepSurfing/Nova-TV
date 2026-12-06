@@ -187,7 +187,7 @@ internal class NovaLivePage(private val a:NovaHomeActivity):NovaSectionPage {
         acts+=t("Modifier la chaîne","Edit channel") to {edit(c)}
         acts+=(if(c.favorite)t("Retirer des favoris","Remove favorite") else t("Ajouter aux favoris","Add favorite")) to {live.update(c.copy(favorite=!c.favorite))}
         if(!a.demo && prefs.getString("tv_opened",null)==c.id) acts+=t("J’ai vu cette chaîne","I saw this channel") to {prefs.edit().putString("tv_confirmed",c.id).apply();a.draw()}
-        a.menu(c.name,body,acts,station=c)
+        a.menu(c.name,body,acts,station=c,carry=true)
     }
     private fun keypad() {
         head(t("Pavé numérique","Number pad"),t("Composez le numéro de la chaîne avec les flèches et OK.","Enter a channel number with the arrows and OK."))

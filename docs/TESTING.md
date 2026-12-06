@@ -1,5 +1,13 @@
 # Validation and screenshots
 
+## 0.12.1 : continuité des menus et aperçu de Discover (6 décembre 2026)
+
+**Hôte.** Construction propre (`clean assembleDebug assembleRelease assembleDebugAndroidTest testDebugUnitTest lintDebug`) : **345 tests dans 52 suites, 0 échec, 0 ignoré** (339 avant, 6 nouveaux). Lint : 0 erreur, 26 avertissements, 6 filtrés par la base. APK release non signé : 935 421 octets.
+
+**Nouveaux tests.** `NovaContinuityTest` (4 : un panneau porté sort de la vue qui avait le focus et revient par Retour en rendant le focus ; un menu simple n’est pas porté ; le menu d’une application montre son contexte local ; l’appui long d’une carte de reprise ouvre le menu porté et l’appui court reste branché), `NovaDiscoverPreviewTest` (2 : données synthétiques, chaque membre à son propre goût, onglet absent tant que l’interrupteur est éteint).
+
+**Rendu.** [continuity-app-context.webp](visual-qa/0.12.0/continuity-app-context.webp) : le panneau d’une application favorite, hors écran, sans le voile ni la vue d’origine. Le mouvement lui-même (départ sur la tuile, retour) n’est vérifié que par les compteurs de `NovaMotion` ; le mode « animations réduites » des tests l’applique d’un coup.
+
 ## 0.12.0 : mouvement, qualité, verre, étagère, Quality Lab, Discover (6 décembre 2026)
 
 **Hôte.** Construction propre (`clean assembleDebug assembleRelease assembleDebugAndroidTest testDebugUnitTest lintDebug`) : **339 tests dans 50 suites, 0 échec, 0 ignoré** (283 avant, 56 nouveaux). Lint : 0 erreur, 26 avertissements, 6 filtrés par la base. APK release non signé : 934 601 octets (907 629 pour la 0.11.1) ; APK debug : 2 883 645 octets.

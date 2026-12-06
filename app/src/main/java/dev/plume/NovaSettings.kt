@@ -561,6 +561,10 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
         opens("lab","NOVA Quality Lab","diag:lab-screen",description=t("Écran, rendu, vidéo, performances, réseau et images, avec la provenance de chaque mesure. Motifs 3840 × 2160 et lecteur de diagnostic.",
             "Display, rendering, video, performance, network and images, with the source of every measure. 3840 × 2160 patterns and a diagnostic player."))
         opens("diagnostics","Diagnostics","diag:watch")
+        if(DiscoverPreview.available) {
+            toggle("discover_preview",t("Aperçu de NOVA Discover (développement)","NOVA Discover preview (development)"),false,
+                t("Données synthétiques uniquement, dans les diagnostics. Aucun historique de ce téléviseur n’est lu.","Synthetic data only, in the diagnostics. No history of this television is read."))
+        }
         if(NovaDemo.available) action("demo",s(R.string.n_demo_mode),onOff(a.demo)) {
             val names=listOf(R.string.n_cinema,R.string.n_empty_case,R.string.n_missing,R.string.n_denied_case,R.string.n_offline,R.string.n_slow,R.string.n_long,R.string.n_invalid)
             val actions=NovaDemo.scenarios.mapIndexed {i,mode->(names.getOrNull(i)?.let(::s) ?: NovaDemo.scenarioLabel(mode,a.resources.configuration.locales[0].language=="fr")) to {a.toggleDemo(mode)}}

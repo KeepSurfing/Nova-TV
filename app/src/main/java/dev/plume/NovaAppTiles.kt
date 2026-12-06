@@ -80,7 +80,11 @@ internal fun appTile(a: NovaHomeActivity, app: NovaApp, w: Int, h: Int, dock: Bo
         if(app.component!=null) actions+=a.words("Informations Android","Android app info") to {
             if(!a.launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+app.pkg)))) a.message(R.string.n_unavailable)
         }
-        a.menu(app.label,"",actions); true
+        // What this application is on this television, from local data only: its place and what it published.
+        val published=a.feed.items.count {it.pkg==app.pkg && it.observedAt==null}
+        val place=when {app.pkg in pins->a.words("Application favorite de l’accueil","Favorite app on Home");app.pkg in hidden->a.words("Masquée de la bibliothèque","Hidden from the library");else->a.words("Dans la bibliothèque","In the library")}
+        val offer=when {published==0->a.words("Aucune reprise publiée pour l’instant.","Nothing published to resume yet.");published==1->a.words("Une reprise publiée par cette application.","One item published for resuming.");else->a.words("$published reprises publiées par cette application.","$published items published for resuming.")}
+        a.menu(app.label,place+"\n"+offer,actions,carry=true); true
     }
     return box
 }

@@ -1,5 +1,9 @@
 # Milestone record
 
+## 0.12.1 · continuité des menus, aperçu de Discover
+
+Les menus et fiches (détails de chaîne, reprise, application) sortent de la vue choisie et y reviennent avec Retour ; le menu d’une application montre son contexte local ; aperçu synthétique de NOVA Discover dans le build de développement. Livrée le 6 décembre 2026 (voir CHANGELOG). Restent : stockage fichier de Discover, écran Discover, panneaux de reprise propres à chaque fournisseur.
+
 ## 0.12.0 · mouvement, verre, étagère, Quality Lab, fondation Discover
 
 Coordinateur de mouvement et politique de qualité des effets, verre NOVA, profondeur au focus, continuité NBA, étagère facultative des applications favorites, NOVA Quality Lab et fondation de NOVA Discover (modèle, attribution, import, recommandations, sans écran). Livrée le 6 décembre 2026 **sans mesure de référence sur le TCL** (voir [PERFORMANCE.md](PERFORMANCE.md)). Hors de cette version : fiches de chaîne et menus en transition partagée (ce sont des boîtes de dialogue), panneau d’information local de la reprise, contexte local d’une application depuis sa bannière, stockage fichier de Discover.

@@ -19,6 +19,8 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
     private val french=a.words("fr","en")=="fr"
     private val labels=if(lab) LabSection.entries.map {it.key to (if(french) it.fr else it.en)} else listOf("watch" to t("Continuer à regarder","Continue watching"),"art" to t("Illustrations","Artwork"),
         "play" to t("Lecture","Playback"),"nba" to "NBA","display" to t("Affichage","Display"),"apps" to t("Applications","Apps"),"hardware" to t("Téléviseur","TV device"))
+        // The development preview of NOVA Discover: only in a build that carries sample data, and only when switched on.
+        .let {if(!lab && DiscoverPreview.available && a.prefs.getBoolean("discover_preview",false)) it+("discover" to "Discover") else it}
     private val section=a.page.substringAfter(':')
     private val counts=a.feed.counts
     private fun count(k:String)=counts[k] ?: 0
@@ -196,6 +198,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                 }
                 add(t("Qualité / densité","Quality / layout"),a.prefs.getString("quality","auto")+" / "+a.prefs.getString("layout","cinema"))
             }
+            "discover"->for((k,v) in DiscoverPreview.rows(french)) add(k,v)
             else->{
                 add(t("Applications / favoris","Apps / favorites"),"${a.apps.size} / ${a.favoriteApps().size}")
                 if(NovaDemo.available) for(app in a.apps.take(100)) add(app.label,app.pkg+" · "+app.kind.name)
@@ -209,7 +212,8 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
         val device="NOVA $novaVersion  ·  Android ${Build.VERSION.RELEASE}"+(if(NovaDemo.available) "  ·  "+Build.MODEL else "")+if(a.demo) "  ·  "+t("Démo","Demo") else ""
         u.place(u,u.label(device,23,NovaDesign.muted),77,222,1750,40)
         val tabs=labels.mapIndexed { i,(key,label)->u.button(label,"diag:"+key,primary=key==section,lift=false) { a.go("diag:"+key) }.also {
-            if(lab) u.place(u,it,76+i*221,285,211,60) else u.place(u,it,76+i*254,285,244,60)
+            val step=if(labels.size>7) 226 else 254
+            if(lab) u.place(u,it,76+i*221,285,211,60) else u.place(u,it,76+i*step,285,step-10,60)
         } }; rows+=tabs
         val actions=mutableListOf<Pair<String,()->Unit>>()
         actions+=t("Actualiser","Refresh") to { if(section=="nba") a.go("nba") else a.read() }

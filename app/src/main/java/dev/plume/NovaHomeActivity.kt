@@ -758,7 +758,7 @@ class NovaHomeActivity : Activity() {
     }
     internal fun message(res: Int) { Toast.makeText(this,res,Toast.LENGTH_LONG).show() }
     internal fun details(p: NovaProgram) = menu(p.title,listOfNotNull(if (demo) getString(R.string.n_demo_detail) else null,
-        platform(p),meta(p).ifEmpty { null },p.episodeTitle,p.description).joinToString("\n"),listOf(getString(R.string.n_close) to {}))
+        platform(p),meta(p).ifEmpty { null },p.episodeTitle,p.description).joinToString("\n"),listOf(getString(R.string.n_close) to {}),carry=true)
     internal fun removeObserved(key:String?=null) {
         if(key==null) {history.clear();tmdb.forget()} else history.forget(key)
         val rows=feed.items.filter {it.observedAt==null || key!=null && it.hiddenKey!=key}
@@ -779,7 +779,7 @@ class NovaHomeActivity : Activity() {
             if(p.textlessCard!=null) words("Image de l’éditeur","Publisher picture") to {tmdb.refuse(p);tmdbChanged()} else null)
         if(p.observedAt!=null) {
             menu(p.title,meta(p),listOf<Pair<String,()->Unit>>(getString(R.string.n_open_source) to {resume(p)},
-                words("Retirer de l’historique NOVA","Remove from NOVA history") to {removeObserved(p.hiddenKey)})+artwork)
+                words("Retirer de l’historique NOVA","Remove from NOVA history") to {removeObserved(p.hiddenKey)})+artwork,carry=true)
             return
         }
         menu(p.title,platform(p),listOf<Pair<String,()->Unit>>(
@@ -789,15 +789,18 @@ class NovaHomeActivity : Activity() {
             p.archiveKey?.let(history::forget)
             val (set,order)=appendHidden(prefs.getStringSet(k,emptySet()).orEmpty(),decodeHiddenOrder(prefs.getString(hiddenOrderKey(k),null)),p.hiddenKey)
             prefs.edit().putStringSet(k,set).putString(hiddenOrderKey(k),encodeHiddenOrder(order)).apply(); read()
-        })+artwork)
+        })+artwork,carry=true)
     }
-    internal fun menu(title: String, body: String, actions: List<Pair<String,() -> Unit>>,station:LiveChannel?=null,bodyLines:Int=6) {
+    /** With [carry], the panel comes out of the view that had the focus and returns to it on Back: it opens in a window as large as the screen. */
+    internal fun menu(title: String, body: String, actions: List<Pair<String,() -> Unit>>,station:LiveChannel?=null,bodyLines:Int=6,carry:Boolean=false) {
         zapping.dismiss()
         if(live.pending.isNotEmpty()) live.cancelNumber()
         // The release of the key that opened this dialog is delivered to the dialog, never to live.key()/remote.key().
         live.releaseKeys(); remote.releaseKeys()
         dialog?.dismiss(); dialogReturn = focusedKey()
-        val d = Dialog(this)
+        val source=if(carry) dialogReturn?.let {ui.findViewWithTag<View>(it)} else null
+        var back:()->Unit={}
+        val d = if(carry) object:Dialog(this) {override fun onBackPressed() {back()}} else Dialog(this)
         val col = LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL; setPadding(ui.px(38),ui.px(30),ui.px(38),ui.px(30))
             background=NovaGlass.drawable(ui,GlassVariant.DEEP,20,fx.level); isFocusableInTouchMode=true
@@ -811,9 +814,21 @@ class NovaHomeActivity : Activity() {
             }
         }
         ui.linkRows(buttons.map { listOf(it) })
-        d.setContentView(ScrollView(this).apply { isFocusable=false; addView(col) }); d.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        val sheet=ScrollView(this).apply { isFocusable=false; addView(col) }
+        if(carry) d.setContentView(FrameLayout(this).apply {addView(sheet,FrameLayout.LayoutParams(ui.px(680),FrameLayout.LayoutParams.WRAP_CONTENT,Gravity.CENTER))}) else d.setContentView(sheet)
+        d.window?.setBackgroundDrawableResource(android.R.color.transparent)
         d.setOnDismissListener { if (dialog === d) { dialog=null; dialogReturn?.let { ui.findViewWithTag<View>(it)?.requestFocus() } } }
-        dialog=d; d.show(); d.window?.setLayout(ui.px(680),WindowManager.LayoutParams.WRAP_CONTENT); buttons.firstOrNull()?.requestFocus()
+        if(carry) {sheet.alpha=0f;back={d.dismiss()}}
+        dialog=d; d.show()
+        if(carry) {d.window?.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);d.window?.setDimAmount(.45f)}
+        else d.window?.setLayout(ui.px(680),WindowManager.LayoutParams.WRAP_CONTENT)
+        buttons.firstOrNull()?.requestFocus()
+        if(carry) sheet.post {
+            // Out of the focused view, or a short rise when there is none to come from. Back goes the same way in reverse.
+            if(source==null || !fx.motion.carryIn(sheet,"menu",source)) sheet.animate().alpha(1f).setDuration(MotionRole.GLASS.standard).start()
+            var closing=false
+            back={ if(!closing) {closing=true;if(!fx.motion.reverse(sheet,"menu",MotionRole.SHARED) {d.dismiss()}) {sheet.animate().alpha(0f).setDuration(MotionRole.GLASS.standard).withEndAction {d.dismiss()}.start()}}}
+        }
     }
     internal fun toggleDemo(mode: String) {
         prefs.edit().putBoolean("demo",mode != "real").putString("scenario",mode).apply()

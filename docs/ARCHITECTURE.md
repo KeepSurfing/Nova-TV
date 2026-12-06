@@ -1,5 +1,11 @@
 # Architecture
 
+## 0.12.1 : continuité des menus et aperçu de Discover
+
+**Menus portés.** `NovaHomeActivity.menu(…, carry=true)` ouvre le panneau dans une fenêtre aussi grande que l’écran, transparente, assombrie à 45 %. `NovaCarry.between` mesure alors source et cible sur l’écran (`getLocationOnScreen`), ce qui permet de passer d’une fenêtre à l’autre. Le panneau sort de la vue qui avait le focus (`dialogReturn`) par `NovaMotion.carryIn` (identifiant `menu`, rôle SHARED) ; Retour le ramène par `reverse`, puis ferme la fenêtre ; sans source ou sans géométrie, il apparaît en fondu (rôle GLASS). Le focus revient sur la vue d’origine. Branché sur : détails d’une chaîne (tuile ou ligne du guide), menu et détails d’une carte de reprise, menu d’une application (avec son contexte local : favorite ou bibliothèque, nombre de reprises publiées). Un appui court sur une carte de reprise reprend toujours la lecture ; l’appui long garde son menu. Aucune image de la source, aucune capture : la vue d’origine reste visible sous le voile.
+
+**Aperçu de Discover.** `DiscoverPreview` n’existe que dans le build de développement (ensemble de sources `debug` ; `release` porte une coquille vide). Interrupteur `discover_preview` (désactivé par défaut) dans « Téléviseur et diagnostics » : il ajoute l’onglet Discover aux diagnostics, qui calcule, sur deux membres et six titres synthétiques, les recommandations de chaque membre et celles d’Ensemble. Il ne lit aucun historique du téléviseur et ne montre aucune donnée réelle.
+
 ## 0.12.0 : mouvement, qualité, verre, étagère, Quality Lab et Discover
 
 **Mouvement.** `NovaMotion` démarre, retarge, inverse et interrompt les transitions d’une vue sous un identifiant stable (`run`, `reverse`, `carryIn`, `cancel`) ; une durée appartient à un `MotionRole` (retour 80–120 ms, mise en valeur 100–150, onglets 160–200, verre 180–220, élément partagé 220–300). Sans animation autorisée, l’état final est appliqué tout de suite. Le coordinateur est `NovaHomeActivity.fx.motion`.
@@ -10,7 +16,7 @@
 
 **Verre.** `NovaGlass.drawable` (Light, Standard, Deep) : dégradé translucide, liseré et, en Spatial, lumière du haut ; aucun flou, aucune capture. Appliqué à NOVA Zapping, au pavé numérique, aux panneaux NBA, aux menus et au guide TV.
 
-**Continuité.** `NovaCarry` calcule le départ d’une vue sur sa source ; `NovaMotion.carryIn` l’y place et l’anime sans prendre d’image de la source. Branché sur les résultats NBA → statistiques (départ de la ligne choisie, retour inversible). Les fiches de chaîne et les menus sont des boîtes de dialogue : elles gardent leur ouverture.
+**Continuité.** `NovaCarry` calcule le départ d’une vue sur sa source ; `NovaMotion.carryIn` l’y place et l’anime sans prendre d’image de la source. Branché sur les résultats NBA → statistiques (départ de la ligne choisie, retour inversible). Les menus et fiches en boîte de dialogue sont portés depuis la 0.12.1 (voir ci-dessus).
 
 **Étagère.** `NovaTopShelf` choisit, dans l’ordre de l’accueil, la première reprise, le prochain épisode ou le nouvel épisode d’une application favorite ; `NovaHomePage.shelfFocus` l’affiche après 200 ms de focus si `topshelf` est actif (défaut : non). Il ne touche ni `a.selected` ni le focus.
 

@@ -14,6 +14,15 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.12.1
+
+- A menu now grows out of the card, tile or channel that you chose. Press Back to send it back.
+- Long-press an application on Home. The menu shows if it is a favorite and how many items it published.
+- Choose **Details** on a Continue Watching card. The panel opens from that card.
+- The channel details open from the channel tile or from its row in the guide.
+- A short press on a Continue Watching card still resumes playback. Nothing replaces it.
+- A development build has an **NOVA Discover preview** in **TV and diagnostics**. It uses sample data only.
+
 ## 0.12.0
 
 - Open **NOVA Quality Lab** in **Settings**, **TV and diagnostics**. It shows what the display, the decoders and NOVA report.
