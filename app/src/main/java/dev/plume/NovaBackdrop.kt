@@ -47,6 +47,8 @@ internal class NovaBackdrop(context:Context):View(context) {
     private var mayMove:(()->Boolean)?=null
     private var living:NovaLivingWall?=null
     private var waiting=false
+    private var leanTarget=0f
+    private var lean=0f
     private var movedAt=0L
     private val step=Runnable { waiting=false;advance() }
     private val covered get()=current!=null && geometry?.fit==false && fraction>=1f
@@ -57,6 +59,11 @@ internal class NovaBackdrop(context:Context):View(context) {
         removeCallbacks(step);waiting=false;movedAt=0;mayMove=allowed
         next(wallStartMs)
     }
+    /**
+     * The wall leans a little toward the side of the focus, from -1 to 1. It is eased on the frames the moving wall already draws, once the remote
+     * is quiet: no frame is asked for because of it, and nothing moves when the wall does not.
+     */
+    fun parallax(target:Float) {leanTarget=target.coerceIn(-1f,1f)}
     /** NOVA is off screen: the picture of the moving wall is given back. */
     fun rest() { living=null;invalidate() }
     private fun next(delay:Long) { if(!waiting && mayMove!=null) {waiting=true;postOnAnimationDelayed(step,delay)} }
@@ -67,7 +74,9 @@ internal class NovaBackdrop(context:Context):View(context) {
         if(!allowed()) {movedAt=0;next(wallRestMs);return}
         val now=SystemClock.uptimeMillis()
         if(movedAt!=0L) wallTime+=(now-movedAt).coerceIn(0,100)
-        movedAt=now;invalidate()
+        movedAt=now
+        lean=if(kotlin.math.abs(leanTarget-lean)<.01f) leanTarget else lean+(leanTarget-lean)*.12f
+        invalidate()
         // Asked a little early: the frame then falls on the second refresh, not the third.
         next(wallFrameMs-8)
     }
@@ -116,7 +125,7 @@ internal class NovaBackdrop(context:Context):View(context) {
             val still=wall
             val cloth=living
             // A page that is leaving keeps the shape its wall had: it does not jump back to the still one.
-            if(cloth!=null && still!=null && ribbons) cloth.draw(canvas,still,width,height) else still?.draw(canvas)
+            if(cloth!=null && still!=null && ribbons) cloth.draw(canvas,still,width,height,lean*wallParallaxReach) else still?.draw(canvas)
             if(ribbons) next(wallFrameMs-8)
         }
         fun layer(b:Bitmap?,g:BackdropGeometry?,alpha:Float) {

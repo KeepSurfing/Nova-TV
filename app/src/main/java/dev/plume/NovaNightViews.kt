@@ -22,7 +22,6 @@ internal const val statsDelayMs=120L
 internal const val revealMs=210L
 internal const val closeMs=180L
 private const val revealTravel=420
-private const val nightCard=0xd9172130.toInt()
 private const val chosenRow=0xff2a3a55.toInt()
 private const val liveInk=0xffff9c92.toInt()
 
@@ -72,12 +71,16 @@ internal class NovaNightSection(private val a:NovaHomeActivity,private val page:
     private val rows=LinearLayout(a).apply {orientation=LinearLayout.VERTICAL;clipChildren=false;clipToPadding=false}
     private val listTitle=u.label("",20,NovaDesign.muted)
     private val panel=u.frame()
+    private val holder=FrameLayout(a)
+    private val wrapper=FrameLayout(a)
+    /** The panel is cut at the edge of its holder while it slides out from behind the results, and is let out while it is carried from a game. */
+    private fun clipPanel(on:Boolean) {holder.clipChildren=on;wrapper.clipChildren=on}
     private var players:ScrollView?=null
     private var tableOf:Any?=null
     private var panelRows=listOf<List<View>>()
 
     init {
-        listPanel.background=u.shape(nightCard,22)
+        listPanel.background=NovaGlass.drawable(u,GlassVariant.STANDARD,22,a.fx.level)
         u.place(detail,listPanel,56,6,580,934)
         u.place(listPanel,u.label(t("Résultats de la nuit","Last night’s results"),30,NovaDesign.pearl,"sans-serif-medium"),28,16,530,44)
         u.place(listPanel,listTitle,28,62,530,28)
@@ -86,9 +89,8 @@ internal class NovaNightSection(private val a:NovaHomeActivity,private val page:
         u.place(listPanel,FrameLayout(a).apply {addView(list,-1,-1)},8,100,564,822)
         // The holder starts at the right edge of the list: the panel comes out from behind the results. A plain
         // frame clips its child, here to the bounds of the holder: NOVA frames do not.
-        val holder=FrameLayout(a)
-        u.place(detail,FrameLayout(a).apply {addView(holder,-1,-1)},640,0,1224,946)
-        panel.background=u.shape(nightCard,22)
+        u.place(detail,wrapper.apply {addView(holder,-1,-1)},640,0,1224,946)
+        panel.background=NovaGlass.drawable(u,GlassVariant.STANDARD,22,a.fx.level)
         u.place(holder,panel,16,6,1196,934)
         detail.visibility=View.GONE
     }
@@ -200,7 +202,7 @@ internal class NovaNightSection(private val a:NovaHomeActivity,private val page:
     }
 
     private fun note(text:String,key:String,label:String,click:()->Unit):List<View> {
-        val box=u.frame().apply {background=u.shape(nightCard,20)}
+        val box=u.frame().apply {background=NovaGlass.drawable(u,GlassVariant.STANDARD,20,a.fx.level)}
         u.place(overview,box,76,48,1768,180)
         u.place(box,u.label(text,28,NovaDesign.pearl,"sans-serif-light"),40,22,1680,48)
         val button=u.button(label,key,lift=false,click=click)
@@ -218,7 +220,7 @@ internal class NovaNightSection(private val a:NovaHomeActivity,private val page:
         strip=scroll
         u.place(overview,FrameLayout(a).apply {addView(scroll,-1,-1)},64,44,1792,196)
         val cards=list.map {g->
-            val box=u.frame().apply {background=u.shape(nightCard,18)}
+            val box=u.frame().apply {background=NovaGlass.drawable(u,GlassVariant.STANDARD,18,a.fx.level)}
             u.interactive(box,"today:game:"+g.id,18,selected={cardFocused(g.id)},lift=false) {suppressed=null;openDetail(g.id)}
             val focus=box.onFocusChangeListener
             box.setOnFocusChangeListener {v,on->
@@ -280,10 +282,27 @@ internal class NovaNightSection(private val a:NovaHomeActivity,private val page:
         render()
         page.link()
         if(u.motion && android.animation.ValueAnimator.areAnimatorsEnabled()) {
-            panel.translationX=-u.px(revealTravel).toFloat();panel.alpha=0f
-            panel.animate().translationX(0f).alpha(1f).setDuration(revealMs).setInterpolator(NovaDesign.ease).start()
+            // The statistics grow out of the game that was chosen; without that card, or before the panel has a size, they slide in as before.
+            // From the row of the results that has the focus, which is next to the panel; from the card of the overview before the rows have a size.
+            fun source()=listRow(id)?.takeIf {it.width>0} ?: overview.findViewWithTag<View>("today:game:"+id)
+            val card=source()
+            fun slide() {
+                clipPanel(true);panel.translationX=-u.px(revealTravel).toFloat();panel.translationY=0f;panel.scaleX=1f;panel.scaleY=1f;panel.alpha=0f
+                panel.animate().translationX(0f).alpha(1f).setDuration(revealMs).setInterpolator(NovaDesign.ease).start()
+            }
+            if(card!=null && panel.width==0) {
+                // First opening: the panel has no size before its first layout, so the carry starts there.
+                clipPanel(false);panel.alpha=0f
+                panel.addOnLayoutChangeListener(object:View.OnLayoutChangeListener {
+                    override fun onLayoutChange(v:View,l:Int,t:Int,r:Int,b:Int,ol:Int,ot:Int,or:Int,ob:Int) {
+                        if(r-l<=0) return
+                        v.removeOnLayoutChangeListener(this)
+                        if(open && !a.fx.motion.carryIn(panel,"nba:detail",source() ?: card) {clipPanel(true)}) slide()
+                    }
+                })
+            } else if(card!=null) {clipPanel(false);if(!a.fx.motion.carryIn(panel,"nba:detail",card) {clipPanel(true)}) slide()} else slide()
             listPanel.alpha=0f;listPanel.animate().alpha(1f).setDuration(closeMs).start()
-        } else {panel.translationX=0f;panel.alpha=1f;listPanel.alpha=1f}
+        } else {a.fx.motion.cancel(panel);panel.translationX=0f;panel.translationY=0f;panel.scaleX=1f;panel.scaleY=1f;panel.alpha=1f;listPanel.alpha=1f}
     }
 
     /** Back to the overview. The game just closed does not reopen by itself when the focus returns to its card. */
@@ -303,9 +322,10 @@ internal class NovaNightSection(private val a:NovaHomeActivity,private val page:
         detail.descendantFocusability=ViewGroup.FOCUS_BLOCK_DESCENDANTS
         detail.animate().cancel();panel.animate().cancel()
         if(animate && u.motion && android.animation.ValueAnimator.areAnimatorsEnabled()) {
-            panel.animate().translationX(-u.px(revealTravel).toFloat()).alpha(0f).setDuration(closeMs).setInterpolator(NovaDesign.ease).start()
-            detail.animate().alpha(0f).setDuration(closeMs).withEndAction {if(!open) detail.visibility=View.GONE}.start()
-        } else detail.visibility=View.GONE
+            val back=a.fx.motion.reverse(panel,"nba:detail",MotionRole.SHARED,end={clipPanel(true)})
+            if(!back) {clipPanel(true);panel.animate().translationX(-u.px(revealTravel).toFloat()).alpha(0f).setDuration(closeMs).setInterpolator(NovaDesign.ease).start()}
+            detail.animate().alpha(0f).setDuration(if(back) MotionRole.SHARED.standard else closeMs).withEndAction {if(!open) detail.visibility=View.GONE}.start()
+        } else {a.fx.motion.cancel(panel);detail.visibility=View.GONE}
     }
     fun leave() {close(false,focus=false);suppressed=null;strip?.scrollTo(0,0)}
     fun enter() {built=null}

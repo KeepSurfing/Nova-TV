@@ -350,7 +350,7 @@ internal class NovaLive(val a:NovaHomeActivity) {
     private fun removeOverlay(){main.removeCallbacks(clearOverlay);overlay?.let { (it.parent as? ViewGroup)?.removeView(it) };overlay=null}
     fun banner(number:String,c:LiveChannel?,done:Boolean) {
         removeOverlay()
-        val u=a.ui;val box=u.frame().apply {background=u.shape(0xf1253341.toInt(),18,0xff967955.toInt());isFocusable=false}
+        val u=a.ui;val box=u.frame().apply {background=NovaGlass.drawable(u,GlassVariant.DEEP,18,a.fx.level,0xff967955.toInt());isFocusable=false}
         u.place(box,u.label(number,65,NovaDesign.accent,"sans-serif-medium").apply {fontFeatureSettings="tnum"},26,12,125,90)
         u.place(box,u.label(c?.name ?: if(done) t("Numéro inconnu","Unknown number") else t("Numéro de chaîne","Channel number"),30),159,13,251,54)
         u.place(box,u.label(c?.let { routeName(it.preferred) } ?: if(done) "" else t("Saisie en cours","Entering number"),23,NovaDesign.muted),160,67,380,35)

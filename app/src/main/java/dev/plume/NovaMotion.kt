@@ -50,7 +50,7 @@ internal class NovaMotion(private val allowed:()->Boolean) {
         val before=tracks[view]
         val track=when {
             before==null -> Track(id,origin(view)).also {tracks[view]=it}
-            before.id==id -> before.also {if(it.flying) retargeted++}
+            before.id==id && before.flying -> before.also {retargeted++}
             else -> {if(before.flying) interrupted++;Track(id,origin(view)).also {tracks[view]=it}}
         }
         go(view,track,to,role,ease,ms,end)
@@ -65,6 +65,19 @@ internal class NovaMotion(private val allowed:()->Boolean) {
             if(tracks[view]===track) tracks.remove(view)
             end?.invoke()
         }
+        return true
+    }
+
+    /**
+     * Carries [view] in from where [source] is: it starts over the source, smaller, and grows into its own place while it
+     * appears. No picture of the source is taken. False, with the view untouched, when either has no size to carry from.
+     */
+    fun carryIn(view:View,id:String,source:View,role:MotionRole=MotionRole.SHARED,end:(()->Unit)?=null):Boolean {
+        view.animate().cancel()
+        view.translationX=0f;view.translationY=0f;view.scaleX=1f;view.scaleY=1f
+        val carry=NovaCarry.between(source,view) ?: return false
+        view.translationX=carry.dx;view.translationY=carry.dy;view.scaleX=carry.scale;view.scaleY=carry.scale;view.alpha=0f
+        run(view,id,role,MotionTarget(alpha=1f,scale=1f,x=0f,y=0f),end=end)
         return true
     }
 

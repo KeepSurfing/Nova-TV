@@ -214,7 +214,7 @@ internal class NovaNbaHub(private val a: NovaHomeActivity):NovaSectionPage {
     private inner class MatchCard(initial: NbaGame) {
         var game=initial
         val height=when(a.prefs.getString("layout","cinema")) { "compact"->219; "balanced"->237; else->258 }
-        val box=u.roundedFrame(18).apply { background=u.shape(0xff19232f.toInt(),18,0xff354353.toInt()); clipToOutline=true }
+        val box=u.roundedFrame(18).apply { background=NovaGlass.drawable(u,GlassVariant.STANDARD,18,a.fx.level); clipToOutline=true }
         val state=u.label("",19,amber,"sans-serif-medium")
         val value=u.label("",48,NovaDesign.pearl,"sans-serif-condensed-medium").apply { gravity=Gravity.CENTER; fontFeatureSettings="tnum" }
         val time=u.label("",20,NovaDesign.muted).apply { gravity=Gravity.CENTER }
@@ -400,7 +400,7 @@ internal class NovaNbaHub(private val a: NovaHomeActivity):NovaSectionPage {
         })
     }
     private fun teamPicker() {
-        val dialog=Dialog(a); val grid=LinearLayout(a).apply { orientation=LinearLayout.VERTICAL; setPadding(u.px(30),u.px(24),u.px(30),u.px(24)); background=u.shape(NovaDesign.slate,18) }
+        val dialog=Dialog(a); val grid=LinearLayout(a).apply { orientation=LinearLayout.VERTICAL; setPadding(u.px(30),u.px(24),u.px(30),u.px(24)); background=NovaGlass.drawable(u,GlassVariant.DEEP,18,a.fx.level) }
         val list=JSONArray(a.assets.open("nba_teams.json").bufferedReader().use { it.readText() })
         grid.addView(u.label(t("Mes équipes","My teams"),36),LinearLayout.LayoutParams(-1,u.px(68)))
         val lines=mutableListOf<List<View>>()

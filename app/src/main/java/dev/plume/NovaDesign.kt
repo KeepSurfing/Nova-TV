@@ -40,6 +40,8 @@ internal class NovaStage(c: Context, val unit: Float, val motion: Boolean) : Fra
     val body=FrameLayout(c).apply { clipChildren=false;clipToPadding=false }
     val chrome=FrameLayout(c).apply { clipChildren=false; clipToPadding=false }
     var buildingHeader=false
+    /** How much visual work focus may do. Set by the screen that owns this stage. */
+    var fxLevel:()->FxLevel={FxLevel.BALANCED}
     var retiring=false
     /** The page that owns this stage, when it is a section page. */
     var page:NovaSectionPage?=null
@@ -111,10 +113,14 @@ internal class NovaStage(c: Context, val unit: Float, val motion: Boolean) : Fra
                 focused->shape(Color.TRANSPARENT,radius,NovaDesign.pearl,3)
                 else->null
             }
+            val level=fxLevel()
+            if (focused && level>=FxLevel.SPATIAL && !key.startsWith("nav:")) view.foreground=android.graphics.drawable.LayerDrawable(arrayOf(view.foreground ?: shape(Color.TRANSPARENT,radius),
+                // A soft light from the top of the card: it costs one gradient at the time of the focus, nothing while it is held.
+                GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,intArrayOf(0x2cffffff,0x00ffffff)).apply {cornerRadius=px(radius).toFloat()}))
             val scale = if (focused && lift) { if(tile) 1.08f else 1.035f } else 1f
-            view.translationZ = if (focused) px(5).toFloat() else 0f
+            view.translationZ = when {!focused || level==FxLevel.ESSENTIAL -> 0f;level>=FxLevel.SPATIAL -> px(8).toFloat();else -> px(5).toFloat()}
             view.animate().cancel()
-            if (motion && ValueAnimator.areAnimatorsEnabled()) view.animate().scaleX(scale).scaleY(scale)
+            if (motion && level>FxLevel.ESSENTIAL && ValueAnimator.areAnimatorsEnabled()) view.animate().scaleX(scale).scaleY(scale)
                 .setInterpolator(NovaDesign.ease).setDuration(NovaDesign.focusMs).start()
             else { view.scaleX = scale; view.scaleY = scale }
             if (focused) selected()

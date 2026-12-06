@@ -162,7 +162,7 @@ internal class NovaZapView(private val a:NovaHomeActivity,val channels:List<Live
 
     private fun build(c:LiveChannel):Card {
         val holder=s.frame().apply {tag="zap:"+c.id}
-        val tile=s.roundedFrame(16).apply {background=s.shape(0xe6182439.toInt(),16,0x3da9bdd6)}
+        val tile=s.roundedFrame(16).apply {background=NovaGlass.drawable(s,GlassVariant.STANDARD,16,a.fx.level,0x3da9bdd6)}
         s.place(holder,tile,0,0,ZapRow.cardWidth,ZapRow.cardHeight)
         val card=Card(holder,tile,c)
         val number=s.label(c.number.toString(),25,NovaDesign.accent,"sans-serif-medium").apply {fontFeatureSettings="tnum"}

@@ -78,7 +78,7 @@ internal class NovaLivePage(private val a:NovaHomeActivity):NovaSectionPage {
         live.group=live.group.coerceIn(0,(pages-1).coerceAtLeast(0))
         val slice=listing.drop(live.group*size).take(size)
         val first=slice.find { it.id==live.selected } ?: slice.firstOrNull()
-        val hero=u.frame().apply {background=u.shape(0x80213144.toInt(),20,0x3656687b)}
+        val hero=u.frame().apply {background=NovaGlass.drawable(u,GlassVariant.LIGHT,20,a.fx.level,0x3656687b)}
         u.place(u,hero,76,150,1768,194)
         text(hero,if(manage) t("GESTION DES CHAÎNES","CHANNEL MANAGEMENT") else "NOVA  /  LIVE",22,32,17,1100,35,accent,"sans-serif-medium").letterSpacing=.14f
         val title=text(hero,"",60,30,52,1240,80,face="sans-serif-light")
@@ -191,7 +191,7 @@ internal class NovaLivePage(private val a:NovaHomeActivity):NovaSectionPage {
     }
     private fun keypad() {
         head(t("Pavé numérique","Number pad"),t("Composez le numéro de la chaîne avec les flèches et OK.","Enter a channel number with the arrows and OK."))
-        val panel=u.frame().apply {background=u.shape(0xe322303c.toInt(),32,0x597c8e9f)}
+        val panel=u.frame().apply {background=NovaGlass.drawable(u,GlassVariant.STANDARD,32,a.fx.level,0x597c8e9f)}
         u.place(u,panel,58,277,1588,676)
         val labels=listOf("1","2","3","4","5","6","7","8","9","⌫","0","OK")
         labels.chunked(3).forEachIndexed { r,line->rows+=line.mapIndexed { col,key->

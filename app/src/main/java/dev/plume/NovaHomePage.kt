@@ -446,6 +446,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     }
     private fun bind(p: NovaProgram) {
         a.selected=p
+        hero.parallax(if(a.fx.level>=FxLevel.SPATIAL && cards.size>1) cards.indexOfFirst {it.tag=="card:"+p.stableKey}.let {if(it<0) 0f else it*2f/(cards.size-1)-1f} else 0f)
         if(heroMedia==true) fillTitle(p)
     }
     /** The hero follows the focus: a title while a card has it, the welcome message everywhere else. */
@@ -454,7 +455,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         val title=media && p!=null
         val changed=heroMedia!=null && heroMedia!=title
         heroMedia=title
-        if(title) fillTitle(p!!) else fillWelcome()
+        if(title) fillTitle(p!!) else {fillWelcome();hero.parallax(0f)}
         if(changed) {
             fades.forEach { it.cancel() }
             fades=if(u.motion && !returning) heroText.map { ObjectAnimator.ofFloat(it,View.ALPHA,0f,1f).apply { duration=NovaDesign.focusMs;start() } }

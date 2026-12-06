@@ -609,7 +609,7 @@ class NovaHomeActivity : Activity() {
             if(kept!==old) host.bringChildToFront(kept)
             showKept(kept)
         } else {
-            ui = NovaStage(this,unit,motionAllowed())
+            ui = NovaStage(this,unit,motionAllowed()).also {it.fxLevel={fx.level}}
             if(page=="home") {
                 ui.insetX=(host.width-ui.px(1920))/2; ui.insetY=(host.height-ui.px(1080))/2
                 host.addView(ui,FrameLayout.LayoutParams(-1,-1))
@@ -795,7 +795,7 @@ class NovaHomeActivity : Activity() {
         val d = Dialog(this)
         val col = LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL; setPadding(ui.px(38),ui.px(30),ui.px(38),ui.px(30))
-            background=ui.shape(NovaDesign.slate,20); isFocusableInTouchMode=true
+            background=NovaGlass.drawable(ui,GlassVariant.DEEP,20,fx.level); isFocusableInTouchMode=true
         }
         if(station!=null){val img=android.widget.ImageView(this);col.addView(img,android.widget.LinearLayout.LayoutParams(ui.px(200),ui.px(75)));live.paintLogo(station,img,200)}
         col.addView(ui.label(title,34,NovaDesign.pearl,"sans-serif-medium",2))
