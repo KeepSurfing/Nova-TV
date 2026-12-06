@@ -27,6 +27,10 @@ class NovaHomeActivity : Activity() {
     internal val history by lazy { ObservedHistory(getSharedPreferences("nova.observed.v1",MODE_PRIVATE),art.stills) }
     internal val hardware by lazy {NovaHardware(this)}
     private val fxController=lazy {NovaFx(this)}
+    internal val lab by lazy {NovaLabMeter(this)}
+    private val labSurfaceController=lazy {NovaLabSurface(this)}
+    /** The patterns and the diagnostic player of the Quality Lab. */
+    internal val labSurface by labSurfaceController
     /** The motion coordinator and the visual quality level, shared by every page. */
     internal val fx by fxController
     internal val remote by lazy { NovaRemoteSetup(this) }
@@ -457,7 +461,7 @@ class NovaHomeActivity : Activity() {
     }
     override fun onPause() {
         zapping.pause();NovaNumberKey.left(this);cancelSectionEntry(null)
-        extra.pause();retirePage?.invoke();hardware.stop();if(fxController.isInitialized()) fx.pause();remote.reset(); live.recording=false;live.events.clear()
+        extra.pause();retirePage?.invoke();hardware.stop();if(fxController.isInitialized()) fx.pause();if(labSurfaceController.isInitialized()) labSurface.close();lab.stop(false);remote.reset(); live.recording=false;live.events.clear()
         main.removeCallbacks(assistCheck);main.removeCallbacks(prepareData);if(warmController.isInitialized()) warm.stop()
         if(tmdbController.isInitialized()) tmdb.stop()
         active = false; nbaView?.cancelPress();live.pause(); probeSignal?.cancel(); main.removeCallbacks(lateRefresh); nba.stop(); stopToday(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
@@ -707,6 +711,7 @@ class NovaHomeActivity : Activity() {
         val uri=data?.data?.takeIf { result == RESULT_OK && it.scheme == "content" } ?: return
         if(request in 94..96) { live.document(request,uri);return }
         if(request == 82) { nba.importMapping(uri); return }
+        if(request == 97) { labSurface.play(uri);return }
         val pkg = artPackage ?: return
         if(request == 81) try {
             contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -858,6 +863,7 @@ class NovaHomeActivity : Activity() {
         keyAt=android.os.SystemClock.uptimeMillis()
         if(event.action==KeyEvent.ACTION_DOWN) fx.touch()
         if(active && ::ui.isInitialized && dialog==null) {
+            if(labSurfaceController.isInitialized() && labSurface.open && labSurface.key(event)) return true
             if(zapping.key(event)) return true
             if(event.action==KeyEvent.ACTION_DOWN) rememberContentFocus()
             if(headerKey(event) || remote.key(event) || live.key(event)) return true
@@ -866,6 +872,7 @@ class NovaHomeActivity : Activity() {
     }
     @Deprecated("Remote Back")
     override fun onBackPressed() {
+        if(labSurfaceController.isInitialized() && labSurface.open) { labSurface.close();return }
         if(zapping.open) { zapping.close();return }
         if(page=="today" && todayView?.back()==true) return
         if((ui.page as? NovaSettings)?.back()==true) return

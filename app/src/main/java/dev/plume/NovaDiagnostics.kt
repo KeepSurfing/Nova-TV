@@ -15,7 +15,9 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
     private fun t(f:String,e:String)=a.words(f,e)
     private fun whenAt(ms:Long)=if(ms<=0) "—" else DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.MEDIUM,a.resources.configuration.locales[0]).format(Date(ms))
     private fun yes(v:Boolean)=if(v) t("Oui","Yes") else t("Non","No")
-    private val labels=listOf("watch" to t("Continuer à regarder","Continue watching"),"art" to t("Illustrations","Artwork"),
+    private val lab=a.page.startsWith("diag:lab-")
+    private val french=a.words("fr","en")=="fr"
+    private val labels=if(lab) LabSection.entries.map {it.key to (if(french) it.fr else it.en)} else listOf("watch" to t("Continuer à regarder","Continue watching"),"art" to t("Illustrations","Artwork"),
         "play" to t("Lecture","Playback"),"nba" to "NBA","display" to t("Affichage","Display"),"apps" to t("Applications","Apps"),"hardware" to t("Téléviseur","TV device"))
     private val section=a.page.substringAfter(':')
     private val counts=a.feed.counts
@@ -171,6 +173,8 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                     else->t("Deux équipes + horaire à 15 min près","Both teams + tipoff within 15 min") })
             }
             "hardware"->a.hardware.report(::add)
+            "lab-screen","lab-render","lab-video","lab-perf","lab-network","lab-art","lab-tests","lab-export"->
+                LabSection.of(section)?.let {s->NovaLab.rows(a,s).forEach {r->add(r.name,r.value+"   ["+(if(french) r.source.fr else r.source.en)+"]")}}
             "display"->{
                 val d=a.windowManager.defaultDisplay; val m=d.mode; val metrics=a.resources.displayMetrics
                 add(t("Mode actif","Active mode"),"${m.physicalWidth} × ${m.physicalHeight} · ${m.refreshRate} Hz")
@@ -201,11 +205,11 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
     fun show() {
         collect()
         u.setBackgroundColor(NovaDesign.obsidian);val rows=mutableListOf<List<View>>();rows+=novaHeader(a)
-        u.place(u,u.label(if(section=="hardware") t("Téléviseur et compatibilité","TV and compatibility") else "Diagnostics",62,NovaDesign.pearl,"sans-serif-light"),76,139,1680,78)
+        u.place(u,u.label(if(lab) "NOVA Quality Lab" else if(section=="hardware") t("Téléviseur et compatibilité","TV and compatibility") else "Diagnostics",62,NovaDesign.pearl,"sans-serif-light"),76,139,1680,78)
         val device="NOVA $novaVersion  ·  Android ${Build.VERSION.RELEASE}"+(if(NovaDemo.available) "  ·  "+Build.MODEL else "")+if(a.demo) "  ·  "+t("Démo","Demo") else ""
         u.place(u,u.label(device,23,NovaDesign.muted),77,222,1750,40)
         val tabs=labels.mapIndexed { i,(key,label)->u.button(label,"diag:"+key,primary=key==section,lift=false) { a.go("diag:"+key) }.also {
-            u.place(u,it,76+i*254,285,244,60)
+            if(lab) u.place(u,it,76+i*221,285,211,60) else u.place(u,it,76+i*254,285,244,60)
         } }; rows+=tabs
         val actions=mutableListOf<Pair<String,()->Unit>>()
         actions+=t("Actualiser","Refresh") to { if(section=="nba") a.go("nba") else a.read() }
@@ -221,6 +225,23 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
             actions+=t("Mesurer 5 secondes","Measure 5 seconds") to {a.hardware.sample()}
             actions+=t("Bouton Home","Home button") to {a.go("settings:homebutton")}
             actions+=t("Touches","Remote keys") to {a.go("tv:remote")}
+        }
+        if(section=="lab-perf") actions+=t("Mesurer 10 secondes","Measure 10 seconds") to {a.lab.measure()}
+        if(section=="lab-tests") {
+            for((i,name) in LabPatterns.names.withIndex()) actions+=(if(french) name.second.first else name.second.second) to {a.labSurface.pattern(i)}
+            actions+=t("Lire une vidéo","Play a video") to {
+                try {a.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("video/*"),97)}
+                catch(_:ActivityNotFoundException) {a.message(R.string.n_unavailable)}
+            }
+        }
+        if(section=="lab-export") actions+=t("Enregistrer le rapport","Save the report") to {
+            val text=LabExport.report(novaVersion,NovaLab.all(a),french)
+            a.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("NOVA Quality Lab",text))
+            val file=runCatching {a.getExternalFilesDir(null)?.resolve("nova-quality-lab.txt")?.also {it.writeText(text)}}.getOrNull()
+            NovaLab.note=listOf(LabRow(t("Rapport copié","Report copied"),text.lines().size.toString()+t(" lignes"," lines"),Provenance.NOVA),
+                LabRow(t("Fichier","File"),file?.absolutePath ?: t("non enregistré","not saved"),Provenance.NOVA),
+                LabRow(t("Contenu","Content"),t("sans titre, adresse, identifiant ni clé","no title, address, identifier or key"),Provenance.NOVA))
+            a.draw()
         }
         if(section=="art") {
             if(!a.online && !a.demo) actions+=t("Autoriser les images","Allow images") to { a.artConsent() }

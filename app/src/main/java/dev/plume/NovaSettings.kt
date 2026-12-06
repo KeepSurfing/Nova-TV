@@ -380,6 +380,9 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
             prefs.getString("visible_cards","auto")) {store("visible_cards",it)}
         slider("history_limit",t("Éléments proposés","Offered entries"),listOf("6" to "6","12" to "12","24" to "24"),
             prefs.getString("history_limit","12")) {store("history_limit",it);a.read()}
+        toggle("topshelf",t("Contenu contextuel des applications favorites","Contextual content of favorite applications"),false,
+            t("Quand le focus reste sur une application favorite, l’accueil montre ce que cette application a publié pour vous : une reprise, l’épisode suivant ou un nouvel épisode. Rien n’est proposé qui ne vienne pas d’elle ou de ce téléviseur.",
+                "When the focus rests on a favorite application, Home shows what that application published for you: a resume, the next episode or a new episode. Nothing is offered that does not come from it or from this TV."))
         opens("history",historyTitle(),"settings:history",onOff(a.history.enabled),
             t("Garde sur ce téléviseur les reprises que les applications ont publiées.","Keeps on this TV the entries apps have published."))
         action("restore",s(R.string.n_restore)) {
@@ -555,6 +558,8 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
 
     private fun device() {
         opens("hardware",t("Téléviseur et compatibilité","TV and compatibility"),"diag:hardware")
+        opens("lab","NOVA Quality Lab","diag:lab-screen",description=t("Écran, rendu, vidéo, performances, réseau et images, avec la provenance de chaque mesure. Motifs 3840 × 2160 et lecteur de diagnostic.",
+            "Display, rendering, video, performance, network and images, with the source of every measure. 3840 × 2160 patterns and a diagnostic player."))
         opens("diagnostics","Diagnostics","diag:watch")
         if(NovaDemo.available) action("demo",s(R.string.n_demo_mode),onOff(a.demo)) {
             val names=listOf(R.string.n_cinema,R.string.n_empty_case,R.string.n_missing,R.string.n_denied_case,R.string.n_offline,R.string.n_slow,R.string.n_long,R.string.n_invalid)

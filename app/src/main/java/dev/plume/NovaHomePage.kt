@@ -33,7 +33,60 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     }
     /** True while a kept page comes back: it changes at once, nothing fades while it slides in. */
     private var returning=false
+    // Top Shelf: the content a focused favorite application offers, only when the household asked for it.
+    private var shelfTag:String?=null
+    private var shelfContent:ShelfContent?=null
+    private var shelfBitmap=false
+    private var shelfRequest:ArtRequest?=null
+    private val shelfTask=Runnable {shelfNow()}
+    private fun shelfTexts(c:ShelfContent) {
+        timer.removeCallbacks(greetingTick)
+        eyebrow.text=(c.providerName+"   /   "+when(c.type) {ShelfType.CONTINUE->a.words("REPRISE","RESUME");ShelfType.NEXT->a.words("ÉPISODE SUIVANT","NEXT EPISODE");ShelfType.NEW->a.words("NOUVEL ÉPISODE","NEW EPISODE")}).uppercase(Locale.ROOT)
+        title.text=c.title
+        metadata.text=c.subtitle.orEmpty()
+        summary.text=c.attribution
+        action.text=if(c.launch==ShelfLaunch.RESUME) a.words("OK : reprendre dans ","OK: resume in ")+c.providerName else a.words("OK : ouvrir ","OK: open ")+c.providerName
+        action.visibility=View.VISIBLE
+    }
+    private fun clearShelf() {
+        timer.removeCallbacks(shelfTask);shelfRequest?.cancel();shelfRequest=null
+        val had=shelfBitmap
+        shelfContent=null;shelfBitmap=false
+        if(had) {hero.tag=null;backgroundState="neutral";hero.show(null,u.motion && !returning);snapshot()}
+    }
+    private fun shelfFocus(tag:String?) {
+        val dockTag=tag?.takeIf {it.startsWith("dock:")}
+        if(shelfTag!=dockTag || !a.prefs.getBoolean("topshelf",false)) clearShelf()
+        shelfTag=dockTag
+        if(dockTag==null || !a.prefs.getBoolean("topshelf",false)) return
+        // A refresh under the same favorite keeps what is shown: nothing is asked again.
+        if(shelfContent!=null) return
+        timer.removeCallbacks(shelfTask);timer.postDelayed(shelfTask,TopShelf.delayMs)
+    }
+    private fun shelfNow() {
+        val tag=shelfTag ?: return
+        if(dropped || a.ui!==u || u.findFocus()?.tag!=tag) return
+        val pkg=tag.removePrefix("dock:")
+        val name=a.apps.find {it.pkg==pkg}?.label ?: pkg
+        val c=TopShelf.pick(pkg,items,a.wallClock(),name,a::canResume,{a.meta(it)},{p,observed->
+            if(observed) a.words("Observé sur ce téléviseur","Seen on this TV") else a.words("Publié par ","Published by ")+name
+        }) ?: return
+        shelfContent=c;shelfTexts(c)
+        val generation=++heroVersion
+        shelfRequest?.cancel()
+        shelfRequest=a.art.program(c.program,true,a.online,maxOf(hero.width,a.window.decorView.width,u.px(1920))) {bitmap->
+            if(a.ui===u && generation==heroVersion && shelfContent===c && bitmap!=null) {
+                shelfBitmap=true;hero.tag=c.program.stableKey;backgroundState="shelf";hero.show(bitmap,u.motion && !returning);snapshot()
+            }
+        }
+    }
     private fun focusBackground(tag:String?) {
+        // The shelf lets go first, so that it never clears a picture the core has just put up.
+        shelfFocus(tag)
+        focusBackgroundCore(tag)
+        shelfContent?.let {if(shelfTag!=null) shelfTexts(it)}
+    }
+    private fun focusBackgroundCore(tag:String?) {
         val motion=u.motion && !returning
         val media=tag?.startsWith("card:")==true
         contextFocus=when { media -> "card"; tag?.startsWith("dock:")==true || tag=="all"->"dock";tag?.startsWith("nav:")==true->"navigation";else->"other" }
@@ -89,7 +142,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     // Posted on the main handler, not on a view: a view removed from the window could no longer take it back,
     // and the waiting task would keep a dropped page in memory for hours.
     private val timer=Handler(Looper.getMainLooper())
-    private val greetingTick=Runnable { if(heroMedia==false) fillWelcome() }
+    private val greetingTick=Runnable { if(heroMedia==false && shelfContent==null) fillWelcome() }
     private var dropped=false
     private var glide:ValueAnimator?=null
     private var rowTicket=0
@@ -228,13 +281,13 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         // A backdrop that had not arrived is asked for again on the next focus.
         if(backgroundState=="loading") { requested=null;hero.tag=null;backgroundState="neutral" }
     }
-    override fun leave() { snapshot();cancelRequests();timer.removeCallbacks(greetingTick);hero.breathe(null) }
+    override fun leave() { snapshot();cancelRequests();timer.removeCallbacks(shelfTask);timer.removeCallbacks(greetingTick);hero.breathe(null) }
     private fun wake() {
         hero.breathe(if(u.motion && a.prefs.getBoolean("wall_motion",true))
             ({a.active && !a.zapping.covering && android.os.SystemClock.uptimeMillis()-a.keyAt>=wallAfterKeyMs}) else null)
     }
     override fun release() {
-        dropped=true;cancelRequests();timer.removeCallbacks(greetingTick);glide?.cancel();fades.forEach { it.cancel() }
+        dropped=true;cancelRequests();timer.removeCallbacks(shelfTask);shelfRequest?.cancel();timer.removeCallbacks(greetingTick);glide?.cancel();fades.forEach { it.cancel() }
         slides.values.forEach { it.cancel() };slides.clear();hero.release()
     }
     /** The greeting may be hours old when NOVA comes back. */
