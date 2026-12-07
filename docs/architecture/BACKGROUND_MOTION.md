@@ -22,12 +22,14 @@ Sans sens horizontal (focus venu d’ailleurs, restauration, saut sans carte pr�
 
 La transition ne dépend plus de ce que l’image précédente soit encore là :
 
-- Image pas encore chargée : l’ancienne part de son côté vers le fond neutre ; la nouvelle entre de l’autre quand elle arrive.
+- Image pas encore chargée, transition activée : l’image à l’écran **reste jusqu’à 1 s** (le titre, lui, change tout de suite), puis la transition va directement de l’une à l’autre. Au-delà, l’ancienne part vers le fond neutre et la nouvelle entre quand elle arrive. Des appuis rapides ne rallongent pas ce délai. Sans transition, le comportement d’avant est gardé : fondu vers le fond, puis fondu de la nouvelle image.
 - Plusieurs sources pour un même titre : une source plus grande reçue pendant l’arrivée **prend la place** de la première sans interrompre la transition (`NovaBackdrop.sharpen`) ; reçue ensuite, elle se fond sur elle, sans nouveau glissement.
 - Image en portrait (« fit ») : elle glisse latéralement sans être agrandie.
 - Deux images très grandes (plus de 32 Mio à elles deux) : l’ancienne est rendue tout de suite, la nouvelle arrive quand même avec sa transition.
 
-En 0.13.0, une source plus grande reçue aussitôt après la première (les deux déjà en mémoire) rendait l’image affichée transparente d’un coup : le fond neutre apparaissait, puis la nouvelle image. C’est la cause la plus probable du « flash sans transition » signalé sur une série précise. Elle est **déduite du code et reproduite en test hôte, pas observée sur le téléviseur**.
+**Le « flash sans transition » sur une série précise, constaté sur le TCL le 7 décembre 2026.** Au premier passage, son image n’est pas prête : elle arrive environ 0,5 s après la touche, alors que les autres sont déjà en mémoire. En 0.13.0, l’image précédente s’effaçait pendant ce temps, puis la nouvelle apparaissait sur le fond neutre sans glisser. Le délai d’attente ci-dessus corrige ce cas. Pourquoi cette image-là n’est pas préchargée à temps n’est pas établi (une piste non vérifiée : elle sort du cache mémoire et le préchargement ne la redemande pas).
+
+Un second défaut, trouvé à la lecture du code et reproduit en test hôte, est aussi corrigé : une source plus grande reçue aussitôt après la première rendait l’image affichée transparente d’un coup.
 
 ## Géométrie
 
@@ -88,13 +90,15 @@ Lecture, sans extrapolation :
 
 ## À vérifier sur le téléviseur (0.13.1)
 
+Essais du 7 décembre 2026, **touches injectées par ADB, pas la télécommande RC933B**, jugés sur des captures et un enregistrement d’écran découpé image par image.
+
 | Point | État |
 |---|---|
-| Drift : aucun saut après l’affichage de l’image | NON TESTÉ sur la TV |
-| « Ghosts : Fantômes à la maison » : la transition a lieu comme pour les autres cartes | NON TESTÉ sur la TV |
-| Transition puis Drift, transition puis Zoom : pas de saut à la jonction | NON TESTÉ sur la TV |
-| Curseur et interrupteur à la télécommande, aperçu visible avec les deux lignes | NON TESTÉ sur la TV |
-| Ancien choix « Transition directionnelle » repris après mise à jour | NON TESTÉ sur la TV |
+| « Ghosts : Fantômes à la maison », premier passage : transition directe, sans écran sombre | PASS (ADB) |
+| Drift après transition : aucun saut entre deux images, mouvement progressif | PASS (ADB), à confirmer à l’œil |
+| Zoom après transition | NON TESTÉ sur la TV (tests hôte) |
+| Curseur et interrupteur ; aperçu et les deux lignes visibles ensemble en descendant avec les flèches | PASS (ADB) ; changement du curseur NON TESTÉ sur la TV |
+| Ancien choix « Transition directionnelle » repris après mise à jour | NON TESTÉ sur la TV (le réglage était sur Drift) |
 
 ## Procédure d’acceptation de la 0.13.0 sur le téléviseur
 

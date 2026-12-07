@@ -220,7 +220,8 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
         val index=controls.indexOf(view)
         val anchor=anchors[view]
         // The first and the last row bring the text around them into view.
-        if(anchor!=null) scroller.post {if(view.isFocused) scroller.scrollTo(0,anchor.top)}
+        // After a key the list is already gliding to the row alone: a smooth scroll asked now takes over from it.
+        if(anchor!=null) scroller.post {if(view.isFocused) scroller.smoothScrollTo(0,anchor.top)}
         else if(index==0 || index==controls.lastIndex) scroller.post {
             if(view.isFocused) scroller.scrollTo(0,if(index==0) 0 else content.height)
         }
@@ -425,7 +426,7 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
                 "Animations are reduced or effects are set to Economy: your choice is kept and nothing moves."),21,NovaDesign.muted,lines=3),508,118,660,90)
         content.addView(frame,LinearLayout.LayoutParams(u.px(panelWidth),u.px(270)).apply {bottomMargin=u.px(16)})
         // Without a picture seen on Home yet, the neutral wall stands in: the movement still has something to show.
-        val picture=a.previewArt?.get() ?: Bitmap.createBitmap(960,540,Bitmap.Config.ARGB_8888).also {
+        var picture=a.previewArt?.get() ?: Bitmap.createBitmap(960,540,Bitmap.Config.ARGB_8888).also {
             a.getDrawable(neutralWall(a))?.apply {setBounds(0,0,960,540);draw(Canvas(it))}
         }
         fun play() {
@@ -434,6 +435,10 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
             backdrop.show(null,false)
             // It comes as it would after a move to the right.
             backdrop.show(picture,allowed,1)
+        }
+        // Opened before any card had the focus: the first title's picture is asked for, as Home would.
+        if(a.previewArt?.get()==null) a.homeItems().firstOrNull {it.source!=NovaProgram.Source.SHORTCUT}?.let {first->
+            a.art.program(first,true,a.online,u.px(1920)) {if(it!=null && a.ui===u) {picture=it;play()}}
         }
         backdrop.addOnLayoutChangeListener {v,left,_,right,_,oldLeft,_,oldRight,_->if(right>left && oldRight==oldLeft) v.post {play()}}
         val chosen=BackgroundMotionChoice.read(prefs)

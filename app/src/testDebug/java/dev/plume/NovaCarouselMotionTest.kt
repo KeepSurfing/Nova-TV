@@ -117,11 +117,50 @@ class NovaCarouselMotionTest {
         windowFocus(true);focus(BackgroundMotionMode.PREF);wait(20_000)
         assertTrue("the preview played the movement",preview().cameraStarts>0)
         // The preview and both rows are in view together.
+        glide(a,wait)
         val seen=android.graphics.Rect()
         for(v in listOf(preview(),row(BackgroundMotionMode.PREF),row(BackgroundMotionChoice.SLIDE_PREF)))
             assertTrue(v.tag.toString(),v.getGlobalVisibleRect(seen) && seen.height()==v.height)
         val shot=android.graphics.Bitmap.createBitmap(a.ui.width,a.ui.height,android.graphics.Bitmap.Config.ARGB_8888);a.ui.draw(android.graphics.Canvas(shot))
         java.io.File("build/reports/nova-views").apply {mkdirs()}.resolve("motion-settings.png").outputStream().use {shot.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)}
+    }
+    @Test fun theRemoteBringsThePreviewAndBothRowsIntoViewTogether() = home(false) {a,focus,wait->
+        a.go("settings");wait(500)
+        a.settingsCategory="appearance";a.draw(false);wait(500)
+        focus("cinema_effect");wait(300)
+        // Down with the keys, as a remote does: the list scrolls by itself on the way.
+        repeat(8) {
+            if(a.ui.findFocus()?.tag!=BackgroundMotionMode.PREF) {
+                for(action in listOf(android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.ACTION_UP))
+                    a.dispatchKeyEvent(android.view.KeyEvent(action,android.view.KeyEvent.KEYCODE_DPAD_DOWN))
+                glide(a,wait)
+            }
+        }
+        assertEquals(BackgroundMotionMode.PREF,a.ui.findFocus()?.tag)
+        val seen=android.graphics.Rect()
+        for(tag in listOf("motion:preview",BackgroundMotionMode.PREF,BackgroundMotionChoice.SLIDE_PREF)) {
+            val v=requireNotNull(a.ui.findViewWithTag<View>(tag))
+            assertTrue(tag,v.getGlobalVisibleRect(seen) && seen.height()==v.height)
+        }
+    }
+    @Test fun withTheSlideThePictureOnScreenWaitsForItsSuccessor() = home(false,null,true) {a,focus,wait->
+        val all=cards(a);focus(all[0].tag as String)
+        repeat(200) {if(hero(a).bitmap==null) {Thread.sleep(20);wait(50)}}
+        val shown=requireNotNull(hero(a).bitmap)
+        focus(all[1].tag as String)
+        assertTrue("still there while the next one loads",hero(a).bitmap===shown)
+        repeat(200) {if(hero(a).bitmap===shown) {Thread.sleep(20);wait(50)}}
+        assertTrue("the next one took its place",hero(a).bitmap!=null && hero(a).bitmap!==shown)
+        // Too long: it leaves all the same.
+        focus(all[2].tag as String)
+        val page=a.javaClass.getDeclaredField("homePage").apply {isAccessible=true}.get(a)!!
+        (page.javaClass.getDeclaredField("letGo").apply {isAccessible=true}.get(page) as Runnable).run()
+        assertNull(hero(a).bitmap)
+    }
+    /** Drawn frame by frame: a gliding list only moves as it is drawn. */
+    private fun glide(a:NovaHomeActivity,wait:(Long)->Unit) {
+        val canvas=android.graphics.Canvas(android.graphics.Bitmap.createBitmap(a.ui.width,a.ui.height,android.graphics.Bitmap.Config.ARGB_8888))
+        repeat(30) {wait(20);a.ui.draw(canvas)}
     }
     private fun hero(a:NovaHomeActivity):NovaBackdrop {
         val page=a.javaClass.getDeclaredField("homePage").apply {isAccessible=true}.get(a)!!

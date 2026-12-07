@@ -2,15 +2,15 @@
 
 ## 0.13.1 : corrections du mouvement des arrière-plans (7 décembre 2026)
 
-**Hôte.** Construction propre (`clean assembleDebug assembleRelease assembleDebugAndroidTest testDebugUnitTest lintDebug`) : **400 tests dans 57 suites, 0 échec, 0 ignoré** (390 avant, 10 nouveaux). Lint : 0 erreur, 26 avertissements, 6 filtrés par la base. APK release non signé : 963 697 octets.
+**Hôte.** Construction propre (`clean assembleDebug assembleRelease assembleDebugAndroidTest testDebugUnitTest lintDebug`) : **402 tests dans 57 suites, 0 échec, 0 ignoré** (390 avant, 12 nouveaux). Lint : 0 erreur, 26 avertissements, 6 filtrés par la base. APK release non signé : 964 061 octets.
 
-Les nouveaux tests couvrent : le Drift parti de l’image affichée, la transition cumulée avec le Drift et avec le Zoom, l’image arrivée en retard, l’image en portrait, deux images très grandes, la source plus grande reçue pendant ou après l’arrivée, la reprise de l’ancien mode, le curseur, l’interrupteur et l’aperçu des réglages.
+Les nouveaux tests couvrent : le Drift parti de l’image affichée, la transition cumulée avec le Drift et avec le Zoom, l’image arrivée en retard, l’image gardée en attendant la suivante, l’image en portrait, deux images très grandes, la source plus grande reçue pendant ou après l’arrivée, la reprise de l’ancien mode, le curseur, l’interrupteur, l’aperçu des réglages et le défilement du panneau avec les flèches.
 
 **Rendu.** [motion-settings.webp](visual-qa/0.13.1/motion-settings.webp) : l’aperçu et les deux lignes sont visibles ensemble (fond neutre en l’absence d’image vue sur l’accueil). Les coins arrondis de l’aperçu n’apparaissent pas dans ce rendu logiciel.
 
-**APK.** `artifacts/NOVA-TV-0.13.1-release.apk` (versionCode 32), signé avec la clé de débogage du projet, SHA-256 `68F9744FCFFBAB4516084226092E29154452D837DCF14AA2BC1CD9AFB505F170`.
+**APK.** `artifacts/NOVA-TV-0.13.1b-release.apk` (versionCode 32), signé avec la clé de débogage du projet, SHA-256 `408FBE95C5E392CCA28F84C7A47D1D5DC75146DA94D4E384A1694A5C180D65A1`.
 
-**Téléviseur : non installé, non testé.** `adb connect 192.168.1.243:41459` n’a pas obtenu de réponse. Les points à vérifier sont dans [architecture/BACKGROUND_MOTION.md](architecture/BACKGROUND_MOTION.md).
+**Téléviseur (TCL 65C89L, 7 décembre 2026) :** installé avec `install -r --user 0`, journal des plantages vide, touches injectées par ADB. Un premier build 0.13.1 a montré trois défauts, corrigés avant ce build : image de « Ghosts » en retard d’environ 0,5 s avec écran sombre entre les deux, panneau des réglages qui laissait l’interrupteur hors de l’écran en descendant avec les flèches, aperçu presque noir quand aucune carte n’avait encore eu le focus (ce dernier point couvert par le code, non revu sur la TV après correction). Détail : [architecture/BACKGROUND_MOTION.md](architecture/BACKGROUND_MOTION.md).
 
 ## 0.13.0 : mouvement des arrière-plans (6 décembre 2026)
 

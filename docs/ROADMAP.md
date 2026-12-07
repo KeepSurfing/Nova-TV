@@ -2,7 +2,7 @@
 
 ## 0.13.1 · corrections du mouvement des arrière-plans
 
-Le Drift part de l’image affichée, l’effet lent et la transition directionnelle se cumulent, les réglages offrent un curseur, un interrupteur et un aperçu. Testé sur l’hôte ; **à valider sur le téléviseur**.
+Le Drift part de l’image affichée, l’effet lent et la transition directionnelle se cumulent, les réglages offrent un curseur, un interrupteur et un aperçu. Testé sur l’hôte et sur le TCL avec des touches ADB ; **à juger à l’œil et à la télécommande par le foyer**.
 
 ## 0.13.0 · écran NOVA Discover, mouvement des arrière-plans, carrousel à focus fixe
 

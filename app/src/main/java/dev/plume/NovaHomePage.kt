@@ -15,6 +15,8 @@ import android.widget.*
 import java.time.Instant
 import java.util.Locale
 
+private const val backdropHoldMs=1000L
+
 internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     private val u = a.ui
     private val left = NovaDesign.edge
@@ -89,6 +91,11 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
             }
         }
     }
+    /** The picture on screen waits this long for its successor, so that the slide goes straight from one to the other. */
+    private var held=false
+    private var heldDirection=0
+    private val letGo=Runnable {if(held) {held=false;hero.show(null,u.motion,heldDirection);snapshot()}}
+    private fun dropHold() {held=false;timer.removeCallbacks(letGo)}
     private fun focusBackground(tag:String?) {
         // The shelf lets go first, so that it never clears a picture the core has just put up.
         shelfFocus(tag)
@@ -117,7 +124,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         fun drawnWall()=hero.programmeWall("nba-extra") {NovaExtraArt(true)}
         if(shortcut && !a.online) drawnWall() else hero.wall(neutralWall(a))
         if(!show) {
-            backgroundState="neutral";hero.tag=null;hero.show(null,motion);snapshot();return
+            dropHold();backgroundState="neutral";hero.tag=null;hero.show(null,motion);snapshot();return
         }
         backgroundState="loading";hero.tag=null;snapshot()
         val focusStarted=android.os.SystemClock.elapsedRealtime()
@@ -140,6 +147,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
                 // Audit B2: an image already in memory when this page is built appears at once. A rebuilt Home
                 // (return from an app, new data) no longer fades its backdrop in again from the neutral wall.
                 if(bitmap==null && shortcut) drawnWall()
+                dropHold()
                 val arrive=motion && !(resolving && firstBackdrop)
                 if(better) hero.sharpen(bitmap!!,arrive,p.stableKey.hashCode()) else hero.show(bitmap,arrive,direction,p.stableKey.hashCode())
                 if(!resolving) firstBackdrop=false
@@ -147,8 +155,12 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
             }
         }
         resolving=false
-        // Not there yet: the picture that leaves already goes its way, and the new one will come from the other side.
-        if(backgroundState=="loading") hero.show(null,motion,direction) else firstBackdrop=false
+        if(backgroundState!="loading") firstBackdrop=false
+        else if(hero.directional && direction!=0 && hero.bitmap!=null) {
+            // The wait is counted from the first picture it is late for: quick keys do not stretch it.
+            heldDirection=direction
+            if(!held) {held=true;timer.postDelayed(letGo,backdropHoldMs)}
+        } else {dropHold();hero.show(null,motion,direction)}
     }
     private val title = u.label("",82,NovaDesign.pearl,"sans-serif-light")
     private val eyebrow = u.label("",23,NovaDesign.accent,"sans-serif-medium")
@@ -298,6 +310,8 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     private fun cancelRequests() {
         ++heroVersion; heroRequest?.cancel();heroRequest=null
         warm.values.forEach {it.cancel()};warm.clear(); thumbs.values.forEach { it.cancel() }; thumbs.clear()
+        // A picture kept for a successor that will not come now does not stay under another title.
+        if(held) {dropHold();hero.show(null,false)}
         // A backdrop that had not arrived is asked for again on the next focus.
         if(backgroundState=="loading") { requested=null;hero.tag=null;backgroundState="neutral" }
     }
@@ -511,7 +525,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
             }
         }
         if(requested!=null && old.firstOrNull {it.stableKey==requested}?.images(true)!=next.firstOrNull {it.stableKey==requested}?.images(true)) {
-            requested=null;heroRequest?.cancel();heroVersion++;hero.tag=null
+            dropHold();requested=null;heroRequest?.cancel();heroVersion++;hero.tag=null
             backgroundState="neutral";hero.show(null,false)
         }
         linkRows();bind(selection)

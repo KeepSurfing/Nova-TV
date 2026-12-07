@@ -20,7 +20,8 @@ Put changes that are not released under `## Unreleased`. Rename that heading to 
 - Set **Picture movement** to **No animation**, **Drift** or **Zoom**. A preview plays your choice.
 - Turn on **Directional transition**. It combines with **Drift** and with **Zoom**.
 - **Drift** now starts from the picture as it appears. It no longer jumps.
-- A picture that arrives late, or in a larger version, still gets its transition.
+- With the transition on, the picture stays until the next one is ready. The slide goes straight on.
+- A larger version of a picture no longer cuts the transition short.
 - If you chose **Directional transition** before, NOVA turns the switch on for you.
 
 ## 0.13.0
