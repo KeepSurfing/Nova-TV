@@ -4,7 +4,8 @@ Cible : TCL 65C89L (MT9689 / `merak`), Android 14 (API 34), micrologiciel V8-001
 environnement applicatif **32 bits seulement** (`armeabi-v7a`, `armeabi`, `zygote32`), 2 345 140 Kio de RAM, dalle
 3840 × 2160, tampon du lanceur 1920 × 1080.
 
-État au 7 décembre 2026 : audit et changements faits sur le PC. **Aucune mesure sur la télévision dans ce jalon.**
+État au 7 décembre 2026 : audit fait sur le PC, puis [mesures sur la télévision](../benchmarks/TCL_65C89L_NEURAL_BENCHMARK.md#lanceur-avant--après)
+avant et après installation.
 
 ## 1. Compatibilité ARM32 de l’existant
 
@@ -55,7 +56,9 @@ Les pages cachées restent détruites par l’activité, comme avant.
 
 La ligne « Images reconstructibles gardées » de **Quality Lab > Perfs** donne les octets par catégorie.
 
-Coût à vérifier sur la TV : au retour sur l’Accueil, l’image du fond animé est redessinée une fois sur le fil principal.
+Sur la TV, le retour sur NOVA depuis Netflix est passé de 208 à 247 ms. C’est compatible avec ce redessin et la relecture
+des images, sans que la cause soit isolée. Le gain de mémoire du gouverneur n’est pas isolé non plus : l’ancien processus
+mesuré avait des heures de vie.
 
 ### Taille
 
@@ -83,9 +86,10 @@ APK limité à la TCL :
 
 - Aucun changement du format des bitmaps, du tampon 1920 × 1080 ou du mode d’affichage.
 - Aucune modification de paquets ou de services système, aucun réglage global.
-- Pas de gain de démarrage ou de fluidité annoncé : rien n’a été mesuré.
+- Pas de gain de démarrage ou de fluidité annoncé : la fluidité mesurée est la même avant et après.
 
-## 5. En attente de la télévision
+## 5. À regarder ensuite
 
-Voir la procédure dans le [rapport de mesure](../benchmarks/TCL_65C89L_NEURAL_BENCHMARK.md) : référence **avant**
-installation (mémoire, démarrage, images), puis la même série après.
+Le processus mesuré avant installation, en vie depuis environ 8 h 30, tenait 2 activités, environ 1 700 vues et 196 Mio de
+tas natif alloué, dont une partie en échange ; un processus de quelques minutes en tient 1, 750 et 91. C’est une
+observation, pas un diagnostic : à remesurer après une longue durée de vie.

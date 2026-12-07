@@ -116,9 +116,12 @@ Vérifié sur le PC le 7 décembre 2026 :
   contient des instructions NEON, exporte les sept fonctions JNI et ne lie que `libdl`, `libc` et `libm`. Aucun code
   tiers n’est ajouté.
 
-**Non vérifié :** l’exécution des noyaux NEON, de `nnapi.c`, de la frontière JNI et des nuanceurs GPU, le processus
-`:accel` sur Android (la TCL peut refuser de le démarrer), et toute mesure. Ce PC n’a pas d’émulateur capable
-d’exécuter ce code. Sur la TV, le labo compare chaque réponse à la référence : un noyau faux donnera `INVALID_OUTPUT`.
+Vérifié sur le TCL 65C89L le 7 décembre 2026 ([mesures](../benchmarks/TCL_65C89L_NEURAL_BENCHMARK.md)) : noyaux NEON,
+nuanceurs GPU, NNAPI sur MDLA et Neuron, frontière JNI et démarrage du processus `:accel`, avec des réponses dans la
+tolérance. La TV a révélé une entrée manquante dans le modèle NNAPI, corrigée.
+
+**Non vérifié :** la navigation pendant un essai, les crêtes de mémoire, la preuve physique d’un accélérateur, et tout
+modèle réel.
 
 Reproduire la vérification PC :
 
