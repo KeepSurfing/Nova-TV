@@ -14,6 +14,12 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## Unreleased
+
+- NOVA has a hardware acceleration lab. Open **NOVA Quality Lab**, **Acceleration**. It runs nothing until you press a button.
+- The lab compares the CPU, the GPU and the MediaTek drivers on a synthetic network. It shows each failure as a failure.
+- NOVA gives back the picture of the moving wall when you leave it from Home.
+
 ## 0.13.1
 
 - The background has two choices now. Open **Settings**, **Appearance**, **Background animation**.

@@ -1,5 +1,9 @@
 # Architecture
 
+## Laboratoire d’accélération et gouverneur mémoire (non publié)
+
+Voir [architecture/NOVA_NEURAL_ACCELERATION.md](architecture/NOVA_NEURAL_ACCELERATION.md) et [architecture/NOVA_ARM32_OPTIMIZATION.md](architecture/NOVA_ARM32_OPTIMIZATION.md). Entrée `diag:lab-accel` (`NovaAccelPage`), processus `:accel` à la demande (`NovaAccelService`), natif dans `app/src/main/jni` (compilé seulement avec le NDK). `NovaMemory` réunit ce que NOVA rend quand Android le demande.
+
 ## 0.13.1 : effet lent et transition cumulables
 
 Voir [architecture/BACKGROUND_MOTION.md](architecture/BACKGROUND_MOTION.md). `BackgroundMotionChoice` lit les deux choix (et reprend l’ancien mode exclusif) ; `NovaBackdrop.motion(mode, porte, transition)` les applique, `NovaBackdrop.sharpen` remplace une image par une source plus grande sans couper la transition. `NovaSettings.backgroundMotion` porte le curseur, l’interrupteur et l’aperçu.

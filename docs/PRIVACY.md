@@ -1,5 +1,9 @@
 # Privacy
 
+## Hardware acceleration lab
+
+The lab computes synthetic data only. It reads no picture, title or viewing history and uses no network. Its results stay on the TV, outside backups and settings transfer. The JSON and CSV export, written on request, carries the firmware build fingerprint, which is the same on every TV with that firmware. It carries no serial number, Android ID, address or account.
+
 ## NOVA 0.12.0 : étagère, Quality Lab, Discover
 
 **Contenu contextuel des applications favorites.** Désactivé par défaut. Il n’utilise que les reprises que les applications ont publiées ou que l’historique local a observées, déjà présentes sur l’accueil. Rien n’est demandé à un service, rien n’est inventé, aucun nouveau consentement réseau n’est nécessaire ; les images suivent le consentement existant aux illustrations.
