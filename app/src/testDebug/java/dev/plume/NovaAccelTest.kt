@@ -181,6 +181,15 @@ class NovaAccelTest {
         render(a,"lab-accel-results")
     }
 
+    @Test fun scrolledRowsStayUnderTheButtons() = lab {a->
+        a.go("diag:lab-accel");idle(400)
+        val scroll=generateSequence(a.ui.findViewWithTag<View>("diag-line:0").parent) {it.parent}.filterIsInstance<android.widget.ScrollView>().first()
+        assertTrue((scroll.parent as android.view.ViewGroup).clipChildren)
+        scroll.scrollTo(0,10000);idle(200)
+        assertTrue(scroll.scrollY>0)
+        render(a,"lab-accel-scrolled")
+    }
+
     @Test fun theChoiceIsKeptOutsideNovaSettings() = lab {a->
         val choice=AccelChoice(a)
         assertEquals(Workload.NETWORK,choice.workload);assertEquals(64,choice.size);assertEquals(Precision.FP32,choice.precision)

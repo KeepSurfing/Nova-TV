@@ -256,6 +256,10 @@ static uint32_t scalar(builder *b, int32_t value) {
     return constant(b, operand(b, ANEURALNETWORKS_INT32, NULL, 0, 0.0f, 0), &value, sizeof value);
 }
 
+static uint32_t flag(builder *b, bool value) {
+    return constant(b, operand(b, ANEURALNETWORKS_BOOL, NULL, 0, 0.0f, 0), &value, sizeof value);
+}
+
 static uint32_t tensor_operand(builder *b, const nova_graph *g, int i) {
     const uint32_t dims[4] = {1, (uint32_t)g->shape[i].h, (uint32_t)g->shape[i].w, (uint32_t)g->shape[i].c};
     if (g->precision == PRECISION_INT8)
@@ -347,6 +351,8 @@ static int build_model(nova_nn *self) {
             default:
                 in[count++] = scalar(&b, g->shape[op->output].w);
                 in[count++] = scalar(&b, g->shape[op->output].h);
+                /* The data layout is not optional, despite its default: without it the whole model is BAD_DATA. */
+                in[count++] = flag(&b, false);
                 type = ANEURALNETWORKS_RESIZE_NEAREST_NEIGHBOR;
                 break;
         }

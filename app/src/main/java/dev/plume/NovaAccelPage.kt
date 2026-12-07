@@ -142,7 +142,9 @@ internal class NovaAccelPage(private val a:NovaHomeActivity) {
         u.place(u,u.label(statusLine(),23,NovaDesign.muted,lines=2),77,492,1750,44)
 
         val panel=LinearLayout(a).apply {orientation=LinearLayout.VERTICAL}
-        u.place(u,ScrollView(a).apply {isFocusable=false;addView(panel)},76,542,1768,488)
+        // NOVA's root lets focus effects spill over, so it clips none of its children: the scrolled rows would cover the buttons.
+        val scroll=ScrollView(a).apply {isFocusable=false;addView(panel)}
+        u.place(u,FrameLayout(a).apply {addView(scroll)},76,542,1768,488)
         table(panel,rows)
         facts(panel,rows,t("Matériel","Hardware"),hardwareFacts(a))
         val found=accel.store.discovered()
