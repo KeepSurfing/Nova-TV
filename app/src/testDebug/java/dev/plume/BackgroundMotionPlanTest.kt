@@ -22,7 +22,20 @@ class BackgroundMotionPlanTest {
         assertEquals(BackgroundMotionMode.NONE,BackgroundMotionMode.of(null))
         assertEquals(BackgroundMotionMode.NONE,BackgroundMotionMode.of("garbage"))
         for(mode in BackgroundMotionMode.entries) assertEquals(mode,BackgroundMotionMode.of(mode.name))
-        assertEquals(4,BackgroundMotionMode.entries.size)
+        assertEquals(listOf("NONE","CINEMATIC_DRIFT","CINEMATIC_ZOOM"),BackgroundMotionMode.entries.map {it.name})
+    }
+    @Test fun theSlideIsASwitchOfItsOwnAndTheOldFourthModeBecomesIt() {
+        val prefs=org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("bg-test",0)
+        fun read()=BackgroundMotionChoice.read(prefs)
+        assertEquals(BackgroundMotionChoice(BackgroundMotionMode.NONE,false),read())
+        prefs.edit().putString("bg_motion","CINEMATIC_ZOOM").putBoolean("bg_slide",true).commit()
+        assertEquals("the two add up",BackgroundMotionChoice(BackgroundMotionMode.CINEMATIC_ZOOM,true),read())
+        prefs.edit().clear().putString("bg_motion","DIRECTIONAL_TRANSITION").commit()
+        assertEquals(BackgroundMotionChoice(BackgroundMotionMode.NONE,true),read())
+        assertEquals("NONE",prefs.getString("bg_motion",null));assertTrue(prefs.getBoolean("bg_slide",false))
+        // Moving the slider afterwards leaves the switch as it was.
+        prefs.edit().putString("bg_motion","CINEMATIC_DRIFT").commit()
+        assertEquals(BackgroundMotionChoice(BackgroundMotionMode.CINEMATIC_DRIFT,true),read())
     }
     @Test fun theZoomPushesInSlowlyAndNeverUncoversAnEdge() {
         for((bw,bh) in shapes) {
@@ -45,7 +58,7 @@ class BackgroundMotionPlanTest {
         for((bw,bh) in shapes) for(seed in 0..7) {
             val l=layout(bw,bh);val plan=BackgroundMotion.drift(l,seed)
             assertNotNull("$bw×$bh seed $seed",plan)
-            assertEquals(1.02f,plan!!.from.scale,.001f);assertTrue(plan.to.scale in 1.07f..1.09f)
+            assertEquals("it sets off from the picture as shown",CameraPose.REST,plan!!.from);assertTrue(plan.to.scale in 1.07f..1.09f)
             assertTrue(plan.durationMs in 15_000..18_000);assertTrue(plan.delayMs in 400..600)
             for(f in fractions()) assertTrue("$bw×$bh seed $seed at $f",BackgroundMotion.covers(l,plan.from.mix(plan.to,BackgroundMotion.ease.getInterpolation(f))))
             // A point of the picture moves by at most 2 % of the width and 1 % of the height (the scale moves it too, so measure the anchor).
@@ -73,6 +86,8 @@ class BackgroundMotionPlanTest {
         val l=layout(800,1200)
         assertFalse(l.usable);assertNull(BackgroundMotion.zoom(l));assertNull(BackgroundMotion.drift(l,1))
         assertEquals(1f,BackgroundMotion.slideScale(l,40f),0f)
+        // In a slide it is moved sideways, never enlarged.
+        assertEquals(CameraPose(1f,-l.w*.02f,0f),BackgroundMotion.slideAt(l,-1))
     }
     @Test fun aSlideGrowsTheCoverJustEnoughAndKeepsItOverTheView() {
         for((bw,bh) in shapes) {

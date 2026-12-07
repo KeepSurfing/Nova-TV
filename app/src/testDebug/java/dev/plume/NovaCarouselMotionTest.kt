@@ -20,13 +20,16 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk=[34],qualifiers="fr-w960dp-h540dp-land-television-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class NovaCarouselMotionTest {
-    private fun home(reduced:Boolean,mode:String?=null,block:(NovaHomeActivity,(String)->Unit,(Long)->Unit)->Unit) {
+    private var windowFocus:(Boolean)->Unit={}
+    private fun home(reduced:Boolean,mode:String?=null,slide:Boolean=false,block:(NovaHomeActivity,(String)->Unit,(Long)->Unit)->Unit) {
         val ctrl=Robolectric.buildActivity(NovaHomeActivity::class.java).setup()
         try {
             val a=ctrl.get();val clock=shadowOf(Looper.getMainLooper())
+            windowFocus={ctrl.windowFocusChanged(it)}
             clock.idleFor(Duration.ofMillis(500))
             val edit=a.prefs.edit().putBoolean("reduced",reduced).putString("visible_cards","3").putString("fx_quality","balanced")
             if(mode!=null) edit.putString(BackgroundMotionMode.PREF,mode)
+            if(slide) edit.putBoolean(BackgroundMotionChoice.SLIDE_PREF,true)
             edit.commit()
             val examples=NovaDemo.feed(a,"cinema",emptySet()).items
             val favorite=a.favoriteApps().first().pkg
@@ -68,16 +71,18 @@ class NovaCarouselMotionTest {
         assertEquals("card 1 is where card 0 was",first.toFloat(),left(all[1]).toFloat(),3f)
     }
     @Test fun theBackgroundModeIsStaticUntilTheHouseholdChoosesAndFollowsTheChoice() {
-        for((choice,expected) in listOf(null to BackgroundMotionMode.NONE,"garbage" to BackgroundMotionMode.NONE,"CINEMATIC_ZOOM" to BackgroundMotionMode.CINEMATIC_ZOOM,
-            "CINEMATIC_DRIFT" to BackgroundMotionMode.CINEMATIC_DRIFT,"DIRECTIONAL_TRANSITION" to BackgroundMotionMode.DIRECTIONAL_TRANSITION))
-            home(false,choice) {a,focus,wait->
+        for((choice,slide,expected) in listOf(Triple(null,false,BackgroundMotionMode.NONE to false),Triple("garbage",false,BackgroundMotionMode.NONE to false),
+            Triple("CINEMATIC_ZOOM",false,BackgroundMotionMode.CINEMATIC_ZOOM to false),Triple("CINEMATIC_DRIFT",true,BackgroundMotionMode.CINEMATIC_DRIFT to true),
+            Triple("DIRECTIONAL_TRANSITION",false,BackgroundMotionMode.NONE to true)))
+            home(false,choice,slide) {a,focus,wait->
                 val all=cards(a);focus(all[0].tag as String);wait(500)
-                assertEquals(choice.toString(),expected,hero(a).motionMode)
+                assertEquals(choice.toString(),expected,hero(a).motionMode to hero(a).directional)
             }
     }
-    @Test fun reducedMotionKeepsTheChoiceButSuspendsTheMovement() = home(true,"CINEMATIC_DRIFT") {a,focus,wait->
+    @Test fun reducedMotionKeepsTheChoiceButSuspendsTheMovement() = home(true,"CINEMATIC_DRIFT",true) {a,focus,wait->
         val all=cards(a);focus(all[0].tag as String);wait(500)
-        assertEquals(BackgroundMotionMode.NONE,hero(a).motionMode)
+        assertEquals(BackgroundMotionMode.NONE,hero(a).motionMode);assertTrue(!hero(a).directional)
+        assertTrue(a.prefs.getBoolean(BackgroundMotionChoice.SLIDE_PREF,false))
         assertEquals("the choice itself stays","CINEMATIC_DRIFT",a.prefs.getString(BackgroundMotionMode.PREF,null))
     }
     @Test fun theEconomyLevelSuspendsTheMovementWithoutChangingTheChoice() = home(false,"CINEMATIC_ZOOM") {a,focus,wait->
@@ -93,13 +98,30 @@ class NovaCarouselMotionTest {
         assertNull(lastIndex(a));assertTrue(!hero(a).cameraRunning)
         assertEquals(CameraPose.REST,hero(a).cameraPose)
     }
-    @Test fun theSettingsPageOffersTheFourModesAndKeepsTheChoice() = home(false) {a,_,wait->
+    @Test fun theSettingsPageOffersTheSliderTheSwitchAndAPreviewThatFollowsThem() = home(false) {a,focus,wait->
         a.go("settings");wait(500)
-        val tag=BackgroundMotionMode.PREF+":"
         a.settingsCategory="appearance";a.draw(false);wait(500)
-        for(mode in BackgroundMotionMode.entries) assertTrue(mode.name,a.ui.findViewWithTag<View>(tag+mode.name)!=null)
-        a.ui.findViewWithTag<View>(tag+"CINEMATIC_DRIFT").performClick();wait(300)
-        assertEquals("CINEMATIC_DRIFT",a.prefs.getString(BackgroundMotionMode.PREF,null))
+        fun preview()=a.ui.findViewWithTag<View>("motion:preview") as NovaBackdrop
+        fun row(tag:String)=requireNotNull(a.ui.findViewWithTag<View>(tag)) {tag}
+        assertTrue("a picture is there to be moved",preview().bitmap!=null)
+        // Three positions in order: none, drift, zoom, then round again.
+        for(expected in listOf("CINEMATIC_DRIFT","CINEMATIC_ZOOM","NONE","CINEMATIC_DRIFT")) {
+            row(BackgroundMotionMode.PREF).performClick();wait(100)
+            assertEquals(expected,a.prefs.getString(BackgroundMotionMode.PREF,null))
+            assertEquals(expected,preview().motionMode.name)
+        }
+        assertEquals("Mouvement de l’image, Drift",row(BackgroundMotionMode.PREF).contentDescription)
+        row(BackgroundMotionChoice.SLIDE_PREF).performClick();wait(500)
+        assertTrue(a.prefs.getBoolean(BackgroundMotionChoice.SLIDE_PREF,false))
+        assertEquals("the slider keeps its value",BackgroundMotionMode.CINEMATIC_DRIFT,preview().motionMode);assertTrue(preview().directional)
+        windowFocus(true);focus(BackgroundMotionMode.PREF);wait(20_000)
+        assertTrue("the preview played the movement",preview().cameraStarts>0)
+        // The preview and both rows are in view together.
+        val seen=android.graphics.Rect()
+        for(v in listOf(preview(),row(BackgroundMotionMode.PREF),row(BackgroundMotionChoice.SLIDE_PREF)))
+            assertTrue(v.tag.toString(),v.getGlobalVisibleRect(seen) && seen.height()==v.height)
+        val shot=android.graphics.Bitmap.createBitmap(a.ui.width,a.ui.height,android.graphics.Bitmap.Config.ARGB_8888);a.ui.draw(android.graphics.Canvas(shot))
+        java.io.File("build/reports/nova-views").apply {mkdirs()}.resolve("motion-settings.png").outputStream().use {shot.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)}
     }
     private fun hero(a:NovaHomeActivity):NovaBackdrop {
         val page=a.javaClass.getDeclaredField("homePage").apply {isAccessible=true}.get(a)!!

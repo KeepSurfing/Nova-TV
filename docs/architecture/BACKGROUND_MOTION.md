@@ -1,21 +1,37 @@
-# Mouvement des arrière-plans (0.13.0)
+# Mouvement des arrière-plans (0.13.1)
 
-Quatre modes exclusifs, au choix du foyer dans **Réglages → Apparence → Animation des arrière-plans**. Le mode est `NONE` tant que le foyer n’a rien choisi : les installations existantes gardent leur apparence. La clé est `bg_motion` (valeurs `NONE`, `CINEMATIC_ZOOM`, `CINEMATIC_DRIFT`, `DIRECTIONAL_TRANSITION`) ; elle n’entre pas dans le transfert des réglages, comme les autres réglages du fond de l’accueil. Le choix s’applique au prochain focus sur une carte de reprise, sans redémarrage.
+Deux choix du foyer dans **Réglages → Apparence → Animation des arrière-plans**, qui se cumulent :
 
-## Les modes
+- **Mouvement de l’image**, un curseur à trois positions : **Pas d’animation**, **Drift**, **Zoom**. C’est l’effet qui suit l’arrivée d’une image. Clé `bg_motion` (`NONE`, `CINEMATIC_DRIFT`, `CINEMATIC_ZOOM`).
+- **Transition directionnelle**, un interrupteur. C’est la façon dont l’image arrive. Clé `bg_slide`.
 
-| Mode | Réglage | Comportement | Valeurs |
-|---|---|---|---|
-| `NONE` | Désactivée | Fond fixe. Aucun mouvement, aucune demande d’image. Le fondu entre deux images existant reste. | — |
-| `CINEMATIC_ZOOM` | Zoom cinématographique | Après le fondu et 500 ms de focus stable, un seul zoom lent, sans retour ni boucle, qui garde sa position finale. | échelle 1,00 → 1,07 (moins si l’image manque de détail), 15 s, courbe (0,45 ; 0 ; 0,55 ; 1), ancre à 62 % de la largeur et 45 % de la hauteur |
-| `CINEMATIC_DRIFT` | Cinematic Drift | Un seul trajet qui joint zoom et déplacement. Quatre trajectoires douces, choisies par l’identité de l’image : la même image dérive toujours de la même façon. | échelle 1,02 → 1,08, déplacement de l’ancre au plus 2 % de la largeur et 1 % de la hauteur, 16,5 s, attente 500 ms |
-| `DIRECTIONAL_TRANSITION` | Transition directionnelle | À chaque changement de carte avec un sens horizontal : la nouvelle image entre du côté vers lequel le carrousel va, l’ancienne part de l’autre côté en s’estompant. Rien ne bouge ensuite. | 220 ms, déplacement 2 % de la largeur, surcouverture jusqu’à ×1,04 (au plus ×1,1) qui revient à ×1,00 |
+Au-dessus, un aperçu de 480 × 270 joue exactement ces choix sur la dernière image vue sur l’accueil (le fond neutre s’il n’y en a pas encore), avec le même assombrissement et le même effet cinéma : l’image arrive, puis bouge. Il se rejoue quand une des deux lignes prend le focus et à chaque changement du curseur.
+
+Rien n’est actif tant que le foyer n’a rien choisi. L’ancienne valeur `bg_motion=DIRECTIONAL_TRANSITION` de la 0.13.0 devient « Pas d’animation » avec l’interrupteur activé. Aucune des deux clés n’entre dans le transfert des réglages, comme les autres réglages du fond de l’accueil. Le choix s’applique au prochain focus sur une carte de reprise, sans redémarrage.
+
+## Les effets
+
+| Choix | Comportement | Valeurs |
+|---|---|---|
+| Pas d’animation | Fond fixe après son arrivée. Le fondu entre deux images existant reste. | — |
+| Zoom | Après l’arrivée et 500 ms de focus stable, un seul zoom lent, sans retour ni boucle, qui garde sa position finale. | échelle 1,00 → 1,07 (moins si l’image manque de détail), 15 s, courbe (0,45 ; 0 ; 0,55 ; 1), ancre à 62 % de la largeur et 45 % de la hauteur |
+| Drift | Un seul trajet qui joint zoom et déplacement, **parti de l’image telle qu’elle est affichée**. Quatre trajectoires douces, choisies par l’identité de l’image. | échelle 1,00 → 1,08, déplacement de l’ancre au plus 2 % de la largeur et 1 % de la hauteur, 16,5 s, attente 500 ms |
+| Transition directionnelle (cumulable) | À chaque changement de carte avec un sens horizontal : la nouvelle image entre du côté vers lequel le carrousel va, l’ancienne part de l’autre côté en s’estompant. Elle finit au repos, là où le Drift ou le Zoom commencent. | 220 ms, déplacement 2 % de la largeur, surcouverture jusqu’à ×1,04 (au plus ×1,1) qui revient à ×1,00 |
 
 Sans sens horizontal (focus venu d’ailleurs, restauration, saut sans carte précédente) le fondu neutre de 280 ms s’applique : aucun sens n’est inventé.
 
+La transition ne dépend plus de ce que l’image précédente soit encore là :
+
+- Image pas encore chargée : l’ancienne part de son côté vers le fond neutre ; la nouvelle entre de l’autre quand elle arrive.
+- Plusieurs sources pour un même titre : une source plus grande reçue pendant l’arrivée **prend la place** de la première sans interrompre la transition (`NovaBackdrop.sharpen`) ; reçue ensuite, elle se fond sur elle, sans nouveau glissement.
+- Image en portrait (« fit ») : elle glisse latéralement sans être agrandie.
+- Deux images très grandes (plus de 32 Mio à elles deux) : l’ancienne est rendue tout de suite, la nouvelle arrive quand même avec sa transition.
+
+En 0.13.0, une source plus grande reçue aussitôt après la première (les deux déjà en mémoire) rendait l’image affichée transparente d’un coup : le fond neutre apparaissait, puis la nouvelle image. C’est la cause la plus probable du « flash sans transition » signalé sur une série précise. Elle est **déduite du code et reproduite en test hôte, pas observée sur le téléviseur**.
+
 ## Géométrie
 
-La caméra est une pose `(échelle, x, y)` écrite autour de l’origine de la vue. Une image qui couvre la vue (`backdropGeometry`) la couvre encore pour toute pose dont l’échelle est au moins 1 et dont la translation reste dans les limites de `BackgroundMotion.limits`. Ces limites sont linéaires : toute pose intermédiaire entre deux poses valides reste valide. Chaque plan est calculé avec la taille réelle de l’image et de la vue, jamais avec un facteur fixe, et la pose est de nouveau bornée au moment du dessin. Une image « fit » (portrait) ne bouge pas.
+La caméra est une pose `(échelle, x, y)` écrite autour de l’origine de la vue. Une image qui couvre la vue (`backdropGeometry`) la couvre encore pour toute pose dont l’échelle est au moins 1 et dont la translation reste dans les limites de `BackgroundMotion.limits`. Ces limites sont linéaires : toute pose intermédiaire entre deux poses valides reste valide. Chaque plan est calculé avec la taille réelle de l’image et de la vue, jamais avec un facteur fixe, et la pose est de nouveau bornée au moment du dessin. Une image « fit » (portrait) n’a ni zoom ni dérive ; seule la transition la déplace de côté.
 
 ## Qualité d’image
 
@@ -31,14 +47,16 @@ Aucune métadonnée de point focal n’existe dans le dépôt. L’ancre est don
 - Un nouveau focus annule le délai et le mouvement en cours ; une réponse d’image périmée est ignorée (génération, identité de la carte) ; l’image qui part continue de là où elle était, même au milieu d’un glissement.
 - Le mouvement s’arrête, image en place, quand une porte se ferme (menu, zapping), quand la page est quittée ou rendue, et attend derrière une autre fenêtre (mise en veille, application externe) pour reprendre au retour.
 - Hors carte (barre, applications favorites, autre onglet) l’image est remplacée par le fond neutre existant.
-- Mouvement réduit (réglage NOVA ou Android) ou niveau d’effets Économique : le mouvement est suspendu, le choix du foyer reste enregistré.
+- Mouvement réduit (réglage NOVA ou Android) ou niveau d’effets Économique : le mouvement et la transition sont suspendus, aperçu compris ; les choix du foyer restent enregistrés.
 - Fin de mouvement : plus aucune demande d’image. Le zoom et la dérive s’arrêtent à leur fin, le glissement à ses 220 ms.
 
 ## Tests hôte
 
 Voir [TESTING.md](../TESTING.md). Ils vérifient la géométrie à chaque fraction du trajet pour sept formats d’image, la persistance du choix, l’absence de travail en mode statique, l’annulation, le focus rapide, l’inversion et le nettoyage.
 
-## Mesures sur le TCL 65C89L
+## Mesures sur le TCL 65C89L (0.13.0, quatre modes exclusifs)
+
+Ces mesures datent de l’interface précédente. La 0.13.1 n’a pas été mesurée sur le téléviseur, en particulier le cumul d’une transition et d’un mouvement.
 
 Faites le 6 décembre 2026 sur le TCL 65C89L (192.168.1.243), build 0.13.0 versionCode 31, **touches injectées par ADB, pas la télécommande RC933B**. Réglages de la TV : Qualité graphique « Qualité », Qualité des effets visuels « Immersive », densité Cinéma, assombrissement Prononcé. Source : `dumpsys gfxinfo dev.novatv.launcher` remis à zéro avant chaque série, `dumpsys meminfo`, `top`.
 
@@ -63,12 +81,22 @@ Lecture, sans extrapolation :
 
 ## Limites connues
 
-- Pas d’aperçu intégré aux réglages.
+- L’aperçu est petit : le glissement de 2 % y est d’une dizaine de pixels.
 - Les points de repère focaux n’existent pas : l’ancre ne s’adapte pas à l’image.
 - Les mouvements ne sont pas pris en compte par le Quality Lab.
 - Robolectric accélère les animations : seul le résultat final et les états sont testés sur l’hôte.
 
-## Procédure d’acceptation sur le téléviseur
+## À vérifier sur le téléviseur (0.13.1)
+
+| Point | État |
+|---|---|
+| Drift : aucun saut après l’affichage de l’image | NON TESTÉ sur la TV |
+| « Ghosts : Fantômes à la maison » : la transition a lieu comme pour les autres cartes | NON TESTÉ sur la TV |
+| Transition puis Drift, transition puis Zoom : pas de saut à la jonction | NON TESTÉ sur la TV |
+| Curseur et interrupteur à la télécommande, aperçu visible avec les deux lignes | NON TESTÉ sur la TV |
+| Ancien choix « Transition directionnelle » repris après mise à jour | NON TESTÉ sur la TV |
+
+## Procédure d’acceptation de la 0.13.0 sur le téléviseur
 
 Tous les essais ci-dessous ont été faits avec des touches injectées par ADB et jugés sur des captures d’écran et des compteurs `gfxinfo`. **Aucun n’a été fait avec la télécommande RC933B**, et aucun jugement de fluidité à l’œil n’a été porté : à refaire par le foyer.
 

@@ -1,5 +1,9 @@
 # Architecture
 
+## 0.13.1 : effet lent et transition cumulables
+
+Voir [architecture/BACKGROUND_MOTION.md](architecture/BACKGROUND_MOTION.md). `BackgroundMotionChoice` lit les deux choix (et reprend l’ancien mode exclusif) ; `NovaBackdrop.motion(mode, porte, transition)` les applique, `NovaBackdrop.sharpen` remplace une image par une source plus grande sans couper la transition. `NovaSettings.backgroundMotion` porte le curseur, l’interrupteur et l’aperçu.
+
 ## 0.13.0 : mouvement des arrière-plans et carrousel à focus fixe
 
 Voir [architecture/BACKGROUND_MOTION.md](architecture/BACKGROUND_MOTION.md). `NovaBackdrop` reçoit une caméra (pose d’échelle et de translation) pilotée par `BackgroundMotion` ; `NovaHomePage` choisit le mode, la direction et la porte du cycle de vie. Le carrousel de reprise garde le focus à la première place : `loadWindow(index)` place la carte au bord gauche de la rangée et la rangée glisse toujours (`scrollRow`), avec un espace après la dernière carte (`spanWidth`).

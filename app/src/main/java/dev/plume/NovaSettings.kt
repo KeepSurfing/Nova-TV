@@ -1,9 +1,12 @@
 package dev.plume
 
+import android.animation.ValueAnimator
 import android.app.AlertDialog
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Rect
 import android.provider.Settings
 import android.text.InputType
@@ -68,6 +71,8 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
     private val tabs=ArrayList<View>()
     private val categories=ArrayList<View>()
     private val controls=ArrayList<View>()
+    /** Rows that bring a heading, and the preview under it, into view with them. */
+    private val anchors=HashMap<View,View>()
     private val marks=ArrayList<View>()
     private lateinit var title:TextView
     private lateinit var intro:TextView
@@ -161,7 +166,7 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
     }
 
     private fun build() {
-        content.removeAllViews();controls.clear()
+        content.removeAllViews();controls.clear();anchors.clear()
         val c=settingsCategories.first {it.id==category}
         title.text=t(c.fr,c.en);intro.text=t(c.introFr,c.introEn)
         when(sub) {
@@ -213,8 +218,10 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
         val line=help+t("  ·  Retour : ","  ·  Back: ")+back
         hint.text=line
         val index=controls.indexOf(view)
+        val anchor=anchors[view]
         // The first and the last row bring the text around them into view.
-        if(index==0 || index==controls.lastIndex) scroller.post {
+        if(anchor!=null) scroller.post {if(view.isFocused) scroller.scrollTo(0,anchor.top)}
+        else if(index==0 || index==controls.lastIndex) scroller.post {
             if(view.isFocused) scroller.scrollTo(0,if(index==0) 0 else content.height)
         }
     }
@@ -256,13 +263,14 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
             a.go(page)
         }
 
-    private fun switch(tag:String,name:String,on:Boolean,description:String?=null,change:(Boolean)->Unit) {
+    private fun switch(tag:String,name:String,on:Boolean,description:String?=null,change:(Boolean)->Unit):View {
         val box=row(tag,name,description,740,t("OK : activer ou désactiver","OK: turn on or off"),{change(!on)}) {line->
             u.place(line,u.label(onOff(on),22,NovaDesign.muted).apply {gravity=Gravity.END or Gravity.CENTER_VERTICAL},780,0,280,rowHeight)
             u.place(line,View(a).apply {background=u.shape(if(on) NovaDesign.accent else 0xFF4A5563.toInt(),21)},1082,15,92,42)
             u.place(line,View(a).apply {background=u.shape(if(on) NovaDesign.obsidian else NovaDesign.pearl,16)},if(on) 1137 else 1087,20,32,32)
         }
         box.contentDescription=name+", "+onOff(on)
+        return box
     }
 
     private fun toggle(tag:String,name:String,default:Boolean=false,description:String?=null,after:()->Unit={a.draw()}) {
@@ -317,7 +325,7 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
      * values whose reduction erases saved entries.
      */
     private fun slider(tag:String,name:String,options:List<Pair<String,String>>,current:String?,description:String?=null,
-                       confirm:Boolean=false,apply:(String)->Unit) {
+                       confirm:Boolean=false,apply:(String)->Unit):View {
         var applied=options.indexOfFirst {it.first==current}.coerceAtLeast(0)
         var shown=applied
         val track=440
@@ -359,15 +367,18 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
             val ring=made.onFocusChangeListener
             made.setOnFocusChangeListener {v,has->ring?.onFocusChange(v,has);if(!has && shown!=applied) {shown=applied;paint()}}
         }
+        return made
     }
 
     private fun text(value:String) {
         content.addView(u.label(value,22,NovaDesign.muted,lines=6).apply {setPadding(u.px(6),0,u.px(6),0)},
             LinearLayout.LayoutParams(u.px(panelWidth),-2).apply {bottomMargin=u.px(16);topMargin=u.px(4)})
     }
-    private fun section(value:String) {
-        content.addView(u.label(value,23,NovaDesign.accent,"sans-serif-medium").apply {setPadding(u.px(6),0,0,0)},
+    private fun section(value:String):View {
+        val heading=u.label(value,23,NovaDesign.accent,"sans-serif-medium").apply {setPadding(u.px(6),0,0,0)}
+        content.addView(heading,
             LinearLayout.LayoutParams(u.px(panelWidth),-2).apply {topMargin=u.px(if(content.childCount==0) 2 else 14);bottomMargin=u.px(14)})
+        return heading
     }
 
     private fun store(key:String,value:String) {prefs.edit().putString(key,value).apply()}
@@ -395,19 +406,50 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
             action("permission",s(R.string.n_permission)) {a.requestPermissions(arrayOf("android.permission.READ_TV_LISTINGS"),1)}
     }
 
-    /** One of four modes, as four rows: each says what it does. The choice is kept as it is, even where motion is reduced. */
-    private fun backgroundMotion() {
-        section(t("Animation des arrière-plans","Background animation"))
-        val chosen=BackgroundMotionMode.of(prefs.getString(BackgroundMotionMode.PREF,null))
-        val modes=listOf(
-            Triple(BackgroundMotionMode.NONE,t("Désactivée","Off"),t("Les illustrations restent fixes, sans mouvement.","Pictures stay still, with no movement.")),
-            Triple(BackgroundMotionMode.CINEMATIC_ZOOM,t("Zoom cinématographique","Cinematic zoom"),t("Un zoom lent et progressif donne vie aux illustrations.","A slow, gradual zoom brings the pictures to life.")),
-            Triple(BackgroundMotionMode.CINEMATIC_DRIFT,"Cinematic Drift",t("Un mouvement subtil de caméra combine zoom et déplacement dans le décor.","A subtle camera movement combines zoom and travel through the scene.")),
-            Triple(BackgroundMotionMode.DIRECTIONAL_TRANSITION,t("Transition directionnelle","Directional transition"),t("Les arrière-plans accompagnent les déplacements dans le carrousel.","Backgrounds follow the moves in the carousel.")))
-        for((mode,name,description) in modes)
-            action(BackgroundMotionMode.PREF+":"+mode.name,name,if(mode==chosen) t("● Sélectionné","● Selected") else "",description) {
-                store(BackgroundMotionMode.PREF,mode.name);a.draw()
-            }
+    /**
+     * The slow movement on a three-way slider and the slide on a switch, since the two add up. The preview above them plays
+     * exactly that on the Home picture: it arrives, then moves. Reduced motion or the economy level keep the choice and keep it still.
+     */
+    private fun backgroundMotion(dimmed:(NovaCinema)->Unit) {
+        val heading=section(t("Animation des arrière-plans","Background animation"))
+        val allowed=u.motion && ValueAnimator.areAnimatorsEnabled() && a.fx.level!=FxLevel.ESSENTIAL
+        val frame=u.frame()
+        val preview=u.roundedFrame(14)
+        val backdrop=NovaBackdrop(a).apply {tag="motion:preview"}
+        preview.addView(backdrop,FrameLayout.LayoutParams(-1,-1))
+        dimmed(NovaCinema(u,preview))
+        u.place(frame,preview,0,0,480,270)
+        u.place(frame,u.label(t("Aperçu de l’animation","Animation preview"),24),508,70,660,40)
+        u.place(frame,u.label(if(allowed) t("L’image arrive puis bouge, comme sur l’accueil.","The picture arrives, then moves, as on Home.")
+            else t("Les animations sont réduites ou les effets sont en mode Économique : votre choix est gardé, rien ne bouge.",
+                "Animations are reduced or effects are set to Economy: your choice is kept and nothing moves."),21,NovaDesign.muted,lines=3),508,118,660,90)
+        content.addView(frame,LinearLayout.LayoutParams(u.px(panelWidth),u.px(270)).apply {bottomMargin=u.px(16)})
+        // Without a picture seen on Home yet, the neutral wall stands in: the movement still has something to show.
+        val picture=a.previewArt?.get() ?: Bitmap.createBitmap(960,540,Bitmap.Config.ARGB_8888).also {
+            a.getDrawable(neutralWall(a))?.apply {setBounds(0,0,960,540);draw(Canvas(it))}
+        }
+        fun play() {
+            val chosen=BackgroundMotionChoice.read(prefs)
+            backdrop.motion(if(allowed) chosen.effect else BackgroundMotionMode.NONE,{a.active && a.ui===u && a.dialog==null},allowed && chosen.directional)
+            backdrop.show(null,false)
+            // It comes as it would after a move to the right.
+            backdrop.show(picture,allowed,1)
+        }
+        backdrop.addOnLayoutChangeListener {v,left,_,right,_,oldLeft,_,oldRight,_->if(right>left && oldRight==oldLeft) v.post {play()}}
+        val chosen=BackgroundMotionChoice.read(prefs)
+        val effect=slider(BackgroundMotionMode.PREF,t("Mouvement de l’image","Picture movement"),listOf(
+            BackgroundMotionMode.NONE.name to t("Pas d’animation","No animation"),BackgroundMotionMode.CINEMATIC_DRIFT.name to "Drift",
+            BackgroundMotionMode.CINEMATIC_ZOOM.name to "Zoom"),chosen.effect.name) {store(BackgroundMotionMode.PREF,it);play()}
+        val slide=switch(BackgroundMotionChoice.SLIDE_PREF,t("Transition directionnelle","Directional transition"),chosen.directional,
+            t("L’image arrive du côté vers lequel le carrousel avance. Se combine avec Drift et Zoom.",
+                "The picture comes from the side the carousel moves to. Adds up with Drift and Zoom.")) {
+            prefs.edit().putBoolean(BackgroundMotionChoice.SLIDE_PREF,it).apply();a.draw()
+        }
+        for(row in listOf(effect,slide)) {
+            anchors[row]=heading
+            val ring=row.onFocusChangeListener
+            row.setOnFocusChangeListener {v,has->ring?.onFocusChange(v,has);if(has) play()}
+        }
     }
 
     private fun appearance() {
@@ -415,8 +457,9 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
         val preview=u.roundedFrame(14)
         val backdrop=NovaBackdrop(a);preview.addView(backdrop,FrameLayout.LayoutParams(-1,-1))
         backdrop.show(a.previewArt?.get(),false)
-        val cinema=NovaCinema(u,preview)
-        fun paint()=cinema.apply(prefs.getString("cinema_dim","balanced") ?: "balanced",prefs.getInt("cinema_effect",-1))
+        // Both previews of this panel are dimmed like Home.
+        val cinemas=mutableListOf(NovaCinema(u,preview))
+        fun paint()=cinemas.forEach {it.apply(prefs.getString("cinema_dim","balanced") ?: "balanced",prefs.getInt("cinema_effect",-1))}
         u.place(frame,preview,0,0,480,270)
         u.place(frame,u.label(t("Aperçu du fond de l’accueil","Home background preview"),24),508,70,660,40)
         u.place(frame,u.label(t("Même image, même assombrissement et même effet que sur l’accueil.",
@@ -436,7 +479,7 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
             t("Les rubans des fonds Classique et Aurore ondulent lentement sur l’accueil. Sans effet quand les animations sont réduites.",
                 "The ribbons of the Classic and Aurora wallpapers drift slowly on Home. No effect when animations are reduced."))
         opens("cinema",t("Fond cinématographique, en grand","Cinematic background, full screen"),"settings:cinema")
-        backgroundMotion()
+        backgroundMotion {cinemas+=it;paint()}
         section(t("Interface","Interface"))
         choice("theme",s(R.string.n_theme),listOf("false" to s(R.string.n_obsidian),"true" to s(R.string.n_glass)),
             prefs.getBoolean("glass",false).toString()) {prefs.edit().putBoolean("glass",it=="true").apply();a.draw()}

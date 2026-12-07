@@ -1,15 +1,29 @@
 package dev.plume
 
+import android.content.SharedPreferences
 import android.graphics.RectF
 import android.view.animation.PathInterpolator
 
-/** What the Home background does after a Continue Watching card takes the focus. One mode at a time. */
+/** The slow movement over a picture once it has arrived. One at a time; the way it arrives is a choice of its own. */
 internal enum class BackgroundMotionMode {
-    NONE, CINEMATIC_ZOOM, CINEMATIC_DRIFT, DIRECTIONAL_TRANSITION;
+    NONE, CINEMATIC_DRIFT, CINEMATIC_ZOOM;
     companion object {
         const val PREF="bg_motion"
         /** An unknown or missing value is the static background that existing installations already have. */
         fun of(value:String?)=entries.firstOrNull {it.name==value} ?: NONE
+    }
+}
+
+/** The household's two choices: the movement that follows a picture, and whether it slides in with the carousel. */
+internal data class BackgroundMotionChoice(val effect:BackgroundMotionMode,val directional:Boolean) {
+    companion object {
+        const val SLIDE_PREF="bg_slide"
+        fun read(prefs:SharedPreferences):BackgroundMotionChoice {
+            val stored=prefs.getString(BackgroundMotionMode.PREF,null)
+            // 0.13.0 offered the slide as a fourth, exclusive mode: it becomes the switch, with no slow movement.
+            if(stored=="DIRECTIONAL_TRANSITION") prefs.edit().putString(BackgroundMotionMode.PREF,BackgroundMotionMode.NONE.name).putBoolean(SLIDE_PREF,true).apply()
+            return BackgroundMotionChoice(BackgroundMotionMode.of(stored),stored=="DIRECTIONAL_TRANSITION" || prefs.getBoolean(SLIDE_PREF,false))
+        }
     }
 }
 
@@ -31,7 +45,6 @@ internal data class CameraPlan(val from:CameraPose,val to:CameraPose,val delayMs
 
 internal object BackgroundMotion {
     const val ZOOM_END=1.07f
-    const val DRIFT_START=1.02f
     const val DRIFT_END=1.08f
     const val STABILISE_MS=500L
     const val ZOOM_MS=15_000L
@@ -88,15 +101,12 @@ internal object BackgroundMotion {
         if(!l.usable) return null
         val limit=zoomLimit(l,DRIFT_END)
         if(limit<1.04f) return null
-        val start=minOf(DRIFT_START,limit)
         val sx=floatArrayOf(1f,-1f,1f,-1f)[Math.floorMod(seed,4)]
         val sy=floatArrayOf(0f,0f,-1f,1f)[Math.floorMod(seed,4)]
         val ax=l.w*.55f;val ay=l.h*.5f
-        // Up to 2 % of the width and 1 % of the height, shared between the two ends and kept inside the overscan.
-        val tx=l.w*.02f/2*sx;val ty=l.h*.01f/2*sy
-        val from=clamp(l,CameraPose.about(start,ax,ay,-tx,-ty))
-        val to=clamp(l,CameraPose.about(limit,ax,ay,tx,ty))
-        return CameraPlan(from,to,STABILISE_MS,DRIFT_MS)
+        // It sets off from the picture as it is shown, then travels up to 2 % of the width and 1 % of the height, inside the overscan.
+        val to=clamp(l,CameraPose.about(limit,ax,ay,l.w*.02f*sx,l.h*.01f*sy))
+        return CameraPlan(CameraPose.REST,to,STABILISE_MS,DRIFT_MS)
     }
 
     /**
@@ -115,6 +125,8 @@ internal object BackgroundMotion {
         val s=slideScale(l,offset)
         return clamp(l,CameraPose.about(s,l.w/2f,l.h/2f,dir*offset,0f))
     }
+    /** Where a picture waits or leaves in a slide. A fitted portrait has the wall around it: it is moved, never enlarged. */
+    fun slideAt(l:Layout,dir:Int):CameraPose = if(l.usable) slidePose(l,dir,slideOffset(l)) else CameraPose(1f,dir*l.w*SLIDE_SHARE,0f)
     /** The offset used for this picture: the share of the width, lowered when the cover would have to grow more than a tenth. */
     fun slideOffset(l:Layout):Float {
         val wanted=l.w*SLIDE_SHARE

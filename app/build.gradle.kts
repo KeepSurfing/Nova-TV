@@ -13,8 +13,8 @@ android {
         applicationId = "dev.novatv.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 31
-        versionName = "0.13.0"
+        versionCode = 32
+        versionName = "0.13.1"
         testInstrumentationRunner = "dev.plume.NovaHomeTest"
         // What's new: only this version's section of CHANGELOG.md ships, one entry per line, ** marks kept for bold.
         // A ### heading ships as a line that starts with #. A fix release (1.7.1) ships its x.y section after its own,

@@ -1,5 +1,9 @@
 # Milestone record
 
+## 0.13.1 · corrections du mouvement des arrière-plans
+
+Le Drift part de l’image affichée, l’effet lent et la transition directionnelle se cumulent, les réglages offrent un curseur, un interrupteur et un aperçu. Testé sur l’hôte ; **à valider sur le téléviseur**.
+
 ## 0.13.0 · écran NOVA Discover, mouvement des arrière-plans, carrousel à focus fixe
 
 Écran Discover facultatif (Réglages → Accueil), désactivé par défaut : deux personnes saisies par le foyer, un profil Prime Video et un profil Netflix déclarés pour chacune, une page par personne scindée par fournisseur, une page Ensemble et une boîte « À attribuer ». Stockage fichier hors sauvegarde. Le même développement porte le moteur de mouvement des arrière-plans (quatre modes exclusifs, voir [architecture/BACKGROUND_MOTION.md](architecture/BACKGROUND_MOTION.md)) et le carrousel de reprise dont le focus reste à la première place, les cartes glissant dessous. Mouvement essayé et mesuré sur le TCL le 6 décembre 2026 avec des touches injectées (pas la télécommande RC933B) ; restent le jugement à l’œil et les appuis rapides à la télécommande. Restent aussi : panneaux de reprise propres à chaque fournisseur, import d’un export Netflix par l’écran, source de métadonnées pour les recommandations, vérification d’un fournisseur sur le téléviseur.

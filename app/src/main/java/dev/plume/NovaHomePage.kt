@@ -23,10 +23,11 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     private var backgroundState="neutral"
     private var requested:String?=null
     private var lastCardIndex:Int?=null
-    /** The mode the household chose, unless motion is reduced or the quality level leaves no room for it: the choice itself is kept. */
-    private fun backgroundMode():BackgroundMotionMode {
-        if(returning || !u.motion || !ValueAnimator.areAnimatorsEnabled() || a.fx.level==FxLevel.ESSENTIAL) return BackgroundMotionMode.NONE
-        return BackgroundMotionMode.of(a.prefs.getString(BackgroundMotionMode.PREF,null))
+    /** What the household chose, unless motion is reduced or the quality level leaves no room for it: the choice itself is kept. */
+    private fun moveBackground() {
+        val chosen=BackgroundMotionChoice.read(a.prefs)
+        val allowed=!returning && u.motion && ValueAnimator.areAnimatorsEnabled() && a.fx.level!=FxLevel.ESSENTIAL
+        hero.motion(if(allowed) chosen.effect else BackgroundMotionMode.NONE,motionGate,allowed && chosen.directional)
     }
     private val motionGate:()->Boolean={a.active && a.ui===u && !a.zapping.covering && a.dialog==null && contextFocus=="card"}
     private val preset=a.prefs.getString("cinema_dim","balanced") ?: "balanced"
@@ -106,7 +107,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         val before=lastCardIndex
         val direction=if(index>=0 && before!=null && !returning) Integer.signum(index-before) else 0
         lastCardIndex=index.takeIf {it>=0}
-        hero.motion(backgroundMode(),motionGate)
+        moveBackground()
         val show=p!=null && behavior!="wall" && media
         val key=if(show) p?.stableKey else null
         if(requested==key) { snapshot();return }
@@ -123,6 +124,8 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         resolving=true
         heroRequest=a.art.program(p,true,a.online,maxOf(hero.width,a.window.decorView.width,u.px(1920))) { bitmap ->
             if(a.ui===u && generation==heroVersion && requested==p.stableKey) {
+                // A second answer for the same title is a larger source of its picture, not a new one.
+                val better=hero.tag==p.stableKey && hero.bitmap!=null && bitmap!=null
                 hero.tag=p.stableKey;backgroundState=if(bitmap==null) "fallback" else "media"
                 if(bitmap!=null) {
                     a.previewArt=java.lang.ref.WeakReference(bitmap)
@@ -137,11 +140,15 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
                 // Audit B2: an image already in memory when this page is built appears at once. A rebuilt Home
                 // (return from an app, new data) no longer fades its backdrop in again from the neutral wall.
                 if(bitmap==null && shortcut) drawnWall()
-                hero.show(bitmap,motion && !(resolving && firstBackdrop),direction,p.stableKey.hashCode());firstBackdrop=false;snapshot()
+                val arrive=motion && !(resolving && firstBackdrop)
+                if(better) hero.sharpen(bitmap!!,arrive,p.stableKey.hashCode()) else hero.show(bitmap,arrive,direction,p.stableKey.hashCode())
+                if(!resolving) firstBackdrop=false
+                snapshot()
             }
         }
         resolving=false
-        if(backgroundState=="loading") hero.show(null,motion)
+        // Not there yet: the picture that leaves already goes its way, and the new one will come from the other side.
+        if(backgroundState=="loading") hero.show(null,motion,direction) else firstBackdrop=false
     }
     private val title = u.label("",82,NovaDesign.pearl,"sans-serif-light")
     private val eyebrow = u.label("",23,NovaDesign.accent,"sans-serif-medium")
@@ -327,7 +334,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         returning=false
         wake()
         // Back from another app or page: the picture is the same and nothing asks for a new one, so the movement is restarted here.
-        hero.motion(backgroundMode(),motionGate)
+        moveBackground()
         hero.replay()
     }
     private fun t(id: Int) = a.getString(id)

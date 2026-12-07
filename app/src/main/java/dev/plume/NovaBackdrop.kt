@@ -51,8 +51,10 @@ internal class NovaBackdrop(context:Context):View(context) {
     private var lean=0f
     private var movedAt=0L
     private val step=Runnable { waiting=false;advance() }
-    // The camera: a slow movement over the picture, or a short slide from one picture to the next. One mode at a time.
+    // The camera: a short slide as a picture arrives, when asked for, then one slow movement over it. The two add up.
     var motionMode=BackgroundMotionMode.NONE
+        private set
+    var directional=false
         private set
     private var motionGate:(()->Boolean)?=null
     private var camera=CameraPose.REST
@@ -76,10 +78,13 @@ internal class NovaBackdrop(context:Context):View(context) {
     val cameraPose:CameraPose get()=currentPose()
     /** True while a slide between two pictures runs. */
     val sliding:Boolean get()=fraction<1f && slideDirection!=0
-    /** The mode that applies now, and the question that must still be answered yes for it to move. Stopping or changing the mode stops the movement at once. */
-    fun motion(mode:BackgroundMotionMode,gate:(()->Boolean)?) {
+    /**
+     * The slow movement that applies now, the question that must still be answered yes for it to move, and whether pictures slide in.
+     * Stopping or changing the movement stops it at once.
+     */
+    fun motion(mode:BackgroundMotionMode,gate:(()->Boolean)?,slide:Boolean=false) {
         val changed=mode!=motionMode
-        motionMode=mode;motionGate=gate
+        motionMode=mode;motionGate=gate;directional=slide
         if(changed || mode==BackgroundMotionMode.NONE) stopCamera(true)
     }
     private fun layoutOf(b:Bitmap?,g:BackdropGeometry?)=if(b!=null && g!=null && width>0 && height>0) BackgroundMotion.Layout(g,b.width,b.height,width,height) else null
@@ -186,14 +191,17 @@ internal class NovaBackdrop(context:Context):View(context) {
         previous=outgoing;current=b
         this.seed=seed;slideDirection=0;camera=CameraPose.REST
         measureImages()
-        if(motion && ValueAnimator.areAnimatorsEnabled() && (previous?.byteCount ?: 0).toLong()+(b?.byteCount ?: 0)<=32L*1024*1024) {
+        if(motion && ValueAnimator.areAnimatorsEnabled()) {
+            // Two very large pictures are not kept together: the one that leaves is let go, the new one still arrives.
+            if((previous?.byteCount ?: 0).toLong()+(b?.byteCount ?: 0)>32L*1024*1024) {previous=null;previousGeometry=null}
             fraction=0f
+            // Each side slides on its own: a picture that arrives over the wall, late or after a pause, still comes from its side.
             val incoming=layoutOf(b,geometry);val leaving=layoutOf(previous,previousGeometry)
-            val slide=if(motionMode==BackgroundMotionMode.DIRECTIONAL_TRANSITION && direction!=0 && incoming?.usable==true && leaving?.usable==true) direction.coerceIn(-1,1) else 0
+            val slide=if(directional && (incoming!=null || leaving!=null)) direction.coerceIn(-1,1) else 0
             if(slide!=0) {
                 slideDirection=slide;fadeMs=BackgroundMotion.SLIDE_MS
-                curFrom=BackgroundMotion.slidePose(incoming!!,slide,BackgroundMotion.slideOffset(incoming));curTo=CameraPose.REST
-                prevFrom=leavingPose;prevTo=BackgroundMotion.slidePose(leaving!!,-slide,BackgroundMotion.slideOffset(leaving))
+                curFrom=incoming?.let {BackgroundMotion.slideAt(it,slide)} ?: CameraPose.REST;curTo=CameraPose.REST
+                prevFrom=leavingPose;prevTo=leaving?.let {BackgroundMotion.slideAt(it,-slide)} ?: leavingPose
             } else {
                 fadeMs=280L;curFrom=CameraPose.REST;curTo=CameraPose.REST;prevFrom=leavingPose;prevTo=leavingPose
             }
@@ -201,6 +209,18 @@ internal class NovaBackdrop(context:Context):View(context) {
                 addUpdateListener { fraction=it.animatedValue as Float; if(fraction>=1f) {previous=null;previousGeometry=null;slideDirection=0};invalidate() };start() }
         } else { previous=null;previousGeometry=null;fraction=1f;invalidate() }
         scheduleCamera()
+    }
+    /**
+     * A larger source of the programme already shown. While its picture is still arriving the new one takes its place, so that
+     * the picture that leaves stays on screen and the movement goes on; once it has arrived the two cross.
+     */
+    fun sharpen(b:Bitmap,motion:Boolean,seed:Int=0) {
+        if(current===b) return
+        if(current==null || fraction>=1f) {show(b,motion,0,seed);return}
+        stopCamera(false)
+        current=b;this.seed=seed;geometry=geometryOf(b)
+        if(slideDirection!=0) curFrom=layoutOf(b,geometry)?.let {BackgroundMotion.slideAt(it,slideDirection)} ?: CameraPose.REST
+        invalidate();scheduleCamera()
     }
     /** Takes over the image of the backdrop this one replaces, opaque on its first frame. */
     fun adopt(other:NovaBackdrop) {
@@ -237,8 +257,9 @@ internal class NovaBackdrop(context:Context):View(context) {
             matrix.setScale(g.scale,g.scale);matrix.postTranslate(g.dx,g.dy)
             if(pose!=CameraPose.REST) {
                 // Whatever the pose, the picture covers the view: the limits are applied where it is drawn.
-                val p=layoutOf(b,g)?.takeIf {it.usable}?.let {BackgroundMotion.clamp(it,pose)} ?: CameraPose.REST
-                matrix.postScale(p.scale,p.scale,0f,0f);matrix.postTranslate(p.x,p.y)
+                val p=layoutOf(b,g)?.takeIf {it.usable}?.let {BackgroundMotion.clamp(it,pose)}
+                // A fitted portrait does not cover the view to begin with: it only takes the sideways move of a slide.
+                if(p==null) matrix.postTranslate(pose.x,0f) else {matrix.postScale(p.scale,p.scale,0f,0f);matrix.postTranslate(p.x,p.y)}
             }
             paint.alpha=(255*alpha).toInt();canvas.drawBitmap(b,matrix,paint)
         }
@@ -254,6 +275,6 @@ internal class NovaBackdrop(context:Context):View(context) {
         return BackdropInfo(focus,state,preset,"${width} × ${height}",if(b==null) "—" else "${b.width} × ${b.height} · "+n(b.width.toFloat()/b.height),
             if(g==null) "—" else (if(g.fit) "FIT_END" else "CENTER_CROP")+" · ×"+n(g.scale)+" · Δ "+n(g.dx)+", "+n(g.dy),
             if(g==null) "—" else rect(g.source)+" → "+rect(g.destination),g!=null && !g.fit,
-            motionMode.name+(if(cameraRunning) " · en cours" else "")+" · ×"+n(currentPose().scale))
+            motionMode.name+(if(directional) " + SLIDE" else "")+(if(cameraRunning) " · en cours" else "")+" · ×"+n(currentPose().scale))
     }
 }

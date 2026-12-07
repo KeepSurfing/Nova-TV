@@ -14,6 +14,15 @@ Write every entry in ASD-STE100 Simplified Technical English:
 
 Put changes that are not released under `## Unreleased`. Rename that heading to the version number when you release.
 
+## 0.13.1
+
+- The background has two choices now. Open **Settings**, **Appearance**, **Background animation**.
+- Set **Picture movement** to **No animation**, **Drift** or **Zoom**. A preview plays your choice.
+- Turn on **Directional transition**. It combines with **Drift** and with **Zoom**.
+- **Drift** now starts from the picture as it appears. It no longer jumps.
+- A picture that arrives late, or in a larger version, still gets its transition.
+- If you chose **Directional transition** before, NOVA turns the switch on for you.
+
 ## 0.13.0
 
 - Choose how the Home background moves. Open **Settings**, **Appearance**, **Background animation**. Four modes exist: **Off**, **Cinematic zoom**, **Cinematic Drift** and **Directional transition**.

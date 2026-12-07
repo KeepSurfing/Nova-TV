@@ -16,7 +16,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The four modes on a real view: when each moves, when it stops, and that nothing keeps asking for frames afterwards. */
+/** The slow movements and the slide on a real view: when each moves, when it stops, and that nothing keeps asking for frames afterwards. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34],qualifiers="fr-w960dp-h540dp-land-television-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -139,7 +139,7 @@ class NovaBackgroundMotionViewTest {
         assertEquals(0,v.cameraStarts);assertEquals(CameraPose.REST,v.cameraPose)
     }
     @Test fun aSlideRunsOnTheNextPictureOnlyAndSettlesWithNothingLeft() = run {v,wait->
-        v.motion(BackgroundMotionMode.DIRECTIONAL_TRANSITION,{true})
+        v.motion(BackgroundMotionMode.NONE,{true},true)
         v.show(picture(),true,0,1);wait(400)
         val next=picture();v.show(next,true,1,2)
         assertTrue(v.sliding)
@@ -150,17 +150,17 @@ class NovaBackgroundMotionViewTest {
         assertEquals(0,v.cameraStarts);assertTrue(nothingLeft())
     }
     @Test fun aSlideWithoutAHorizontalSenseIsTheOrdinaryCrossfade() = run {v,wait->
-        v.motion(BackgroundMotionMode.DIRECTIONAL_TRANSITION,{true})
+        v.motion(BackgroundMotionMode.NONE,{true},true)
         v.show(picture(),true,0,1);wait(400)
         v.show(picture(),true,0,2);assertFalse(v.sliding);assertTrue(v.fading)
         wait(400);assertFalse(v.fading)
     }
-    @Test fun otherModesNeverSlide() = run {v,wait->
+    @Test fun withoutTheSwitchNothingSlides() = run {v,wait->
         v.motion(BackgroundMotionMode.CINEMATIC_ZOOM,{true})
         v.show(picture(),true,0,1);wait(400);v.show(picture(),true,-1,2);assertFalse(v.sliding)
     }
     @Test fun reversingInTheMiddleOfASlideGoesOnFromWhereThePictureIs() = run {v,wait->
-        v.motion(BackgroundMotionMode.DIRECTIONAL_TRANSITION,{true})
+        v.motion(BackgroundMotionMode.NONE,{true},true)
         v.show(picture(),true,0,1);wait(400)
         v.show(picture(),true,1,2)
         val entering=v.cameraPose
@@ -171,8 +171,73 @@ class NovaBackgroundMotionViewTest {
         assertTrue("the third waits to the other side: $other",other!=entering && other.scale>1f)
         wait(300);assertFalse(v.sliding);assertEquals(CameraPose.REST,v.cameraPose);assertSame(last,v.bitmap)
     }
+    @Test fun theDriftSetsOffFromThePictureAsShownWithoutAJump() = run {v,wait->
+        v.motion(BackgroundMotionMode.CINEMATIC_DRIFT,pausingAfter(4))
+        v.show(picture(),true,0,3);wait(400)
+        assertEquals(CameraPose.REST,v.cameraPose)
+        wait(600)
+        assertTrue(v.cameraRunning)
+        val pose=v.cameraPose
+        assertTrue("barely under way: $pose",pose.scale-1f<.001f && Math.abs(pose.x)<1f && Math.abs(pose.y)<1f)
+    }
+    @Test fun theSlideAddsUpWithEitherSlowMovement() = run {v,wait->
+        for(mode in listOf(BackgroundMotionMode.CINEMATIC_DRIFT,BackgroundMotionMode.CINEMATIC_ZOOM)) {
+            v.motion(mode,{true},true)
+            v.show(picture(),true,0,1);wait(20_000)
+            val starts=v.cameraStarts
+            v.show(picture(),true,1,2)
+            assertTrue("$mode slides in",v.sliding)
+            wait(300)
+            assertFalse(v.sliding);assertEquals("it lands where the movement begins",CameraPose.REST,v.cameraPose);assertEquals(starts,v.cameraStarts)
+            wait(20_000)
+            assertEquals(starts+1,v.cameraStarts);assertTrue(v.cameraPose.scale>1.06f);assertTrue(nothingLeft())
+        }
+    }
+    @Test fun aPictureThatArrivesLateStillSlidesIn() = run {v,wait->
+        v.motion(BackgroundMotionMode.NONE,{true},true)
+        v.show(picture(),true,0,1);wait(400)
+        // Asked for and not there yet: the old one goes its way.
+        v.show(null,true,1);assertTrue(v.sliding)
+        wait(1_000)
+        v.show(picture(),true,1,2)
+        assertTrue(v.sliding);assertTrue(v.cameraPose.scale>1f)
+        wait(300);assertEquals(CameraPose.REST,v.cameraPose)
+    }
+    @Test fun aPortraitPictureSlidesWithoutBeingEnlarged() = run {v,wait->
+        v.motion(BackgroundMotionMode.NONE,{true},true)
+        v.show(picture(),true,0,1);wait(400)
+        v.show(picture(800,1200),true,1,2)
+        assertTrue(v.sliding);assertEquals(1f,v.cameraPose.scale,0f);assertTrue(v.cameraPose.x>0f)
+    }
+    @Test fun twoVeryLargePicturesStillArriveWithATransition() = run {v,wait->
+        v.motion(BackgroundMotionMode.NONE,{true},true)
+        v.show(picture(3840,2160),true,0,1);wait(400)
+        v.show(picture(3840,2160),true,1,2)
+        assertTrue(v.sliding);assertEquals("the one that leaves is let go",null,kept(v))
+        wait(300);assertFalse(v.fading)
+    }
+    @Test fun aLargerSourceAnsweredAtOnceKeepsThePictureThatLeavesAndTheSlide() = run {v,wait->
+        v.motion(BackgroundMotionMode.NONE,{true},true)
+        val shown=picture();v.show(shown,true,0,1);wait(400)
+        v.show(picture(1280,720),true,1,2)
+        val larger=picture();v.sharpen(larger,true,2)
+        assertSame(larger,v.bitmap);assertSame("the picture on screen is not dropped",shown,kept(v))
+        val alpha=NovaBackdrop::class.java.getDeclaredField("previousAlpha").apply {isAccessible=true}
+        assertEquals(1f,alpha.getFloat(v),0f)
+        assertTrue(v.sliding)
+        wait(300);assertEquals(CameraPose.REST,v.cameraPose);assertEquals(null,kept(v))
+    }
+    @Test fun aLargerSourceThatComesAfterwardsCrossesWithoutSliding() = run {v,wait->
+        v.motion(BackgroundMotionMode.CINEMATIC_ZOOM,{true},true)
+        v.show(picture(1280,720),true,1,2);wait(2_000)
+        assertEquals("too little detail to move",0,v.cameraStarts)
+        v.sharpen(picture(),true,2)
+        assertTrue(v.fading);assertFalse(v.sliding)
+        wait(20_000);assertEquals(1,v.cameraStarts)
+    }
+    private fun kept(v:NovaBackdrop)=NovaBackdrop::class.java.getDeclaredField("previous").apply {isAccessible=true}.get(v)
     @Test fun theViewHoldsOnlyTheLiveBitmapsAfterATransition() = run {v,wait->
-        v.motion(BackgroundMotionMode.DIRECTIONAL_TRANSITION,{true})
+        v.motion(BackgroundMotionMode.NONE,{true},true)
         v.show(picture(),true,0,1);wait(400);v.show(picture(),true,1,2);wait(400)
         val field=NovaBackdrop::class.java.getDeclaredField("previous").apply {isAccessible=true}
         assertEquals(null,field.get(v))
