@@ -10,7 +10,7 @@ Les nouveaux tests couvrent : le Drift parti de l’image affichée, la transiti
 
 **APK.** `artifacts/NOVA-TV-0.13.1b-release.apk` (versionCode 32), signé avec la clé de débogage du projet, SHA-256 `408FBE95C5E392CCA28F84C7A47D1D5DC75146DA94D4E384A1694A5C180D65A1`.
 
-**Téléviseur (TCL 65C89L, 7 décembre 2026) :** installé avec `install -r --user 0`, journal des plantages vide, touches injectées par ADB. Un premier build 0.13.1 a montré trois défauts, corrigés avant ce build : image de « Ghosts » en retard d’environ 0,5 s avec écran sombre entre les deux, panneau des réglages qui laissait l’interrupteur hors de l’écran en descendant avec les flèches, aperçu presque noir quand aucune carte n’avait encore eu le focus (ce dernier point couvert par le code, non revu sur la TV après correction). Détail : [architecture/BACKGROUND_MOTION.md](architecture/BACKGROUND_MOTION.md).
+**Téléviseur (TCL 65C89L, 7 décembre 2026) :** installé avec `install -r --user 0`, journal des plantages vide, touches injectées par ADB. Un premier build 0.13.1 a montré trois défauts, corrigés avant ce build : image d’une carte en retard d’environ 0,5 s avec écran sombre entre les deux, panneau des réglages qui laissait l’interrupteur hors de l’écran en descendant avec les flèches, aperçu presque noir quand aucune carte n’avait encore eu le focus (ce dernier point couvert par le code, non revu sur la TV après correction). Détail : [architecture/BACKGROUND_MOTION.md](architecture/BACKGROUND_MOTION.md).
 
 ## 0.13.0 : mouvement des arrière-plans (6 décembre 2026)
 

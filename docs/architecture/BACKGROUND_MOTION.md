@@ -94,7 +94,7 @@ Essais du 7 décembre 2026, **touches injectées par ADB, pas la télécommande 
 
 | Point | État |
 |---|---|
-| « Ghosts : Fantômes à la maison », premier passage : transition directe, sans écran sombre | PASS (ADB) |
+| Carte dont la source 4K est la plus lente à décoder : transition directe, sans écran sombre | PASS (ADB), écran sombre puis apparition sèche ensuite signalés par le foyer à la télécommande, **puis plus reproduits le même jour ; cause inconnue, aucun correctif** |
 | Drift après transition : aucun saut entre deux images, mouvement progressif | PASS (ADB), à confirmer à l’œil |
 | Zoom après transition | NON TESTÉ sur la TV (tests hôte) |
 | Curseur et interrupteur ; aperçu et les deux lignes visibles ensemble en descendant avec les flèches | PASS (ADB) ; changement du curseur NON TESTÉ sur la TV |
