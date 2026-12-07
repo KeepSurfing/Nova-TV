@@ -111,10 +111,14 @@ Vérifié sur le PC le 7 décembre 2026 :
 - tests unitaires (Robolectric) : graphes, référence, INT8, états, protocole, annulation, mémoire, sérialisation, vie
   du processus (liaison simulée), écran, gouverneur mémoire ;
 - `graph.c` et `cpu.c` compilés avec MSVC x86-64 (`tools/accel-host`) : validation des graphes, et réponses identiques
-  bit à bit à la référence Kotlin sur 8 jeux (FP32 et INT8, 64 et 128) avec 1, 2 et 4 fils.
+  bit à bit à la référence Kotlin sur 8 jeux (FP32 et INT8, 64 et 128) avec 1, 2 et 4 fils ;
+- compilation avec le NDK r28c (`-Wall -Wextra -Werror`) pour les quatre architectures. La bibliothèque `armeabi-v7a`
+  contient des instructions NEON, exporte les sept fonctions JNI et ne lie que `libdl`, `libc` et `libm`. Aucun code
+  tiers n’est ajouté.
 
-**Non vérifié :** compilation avec le NDK, noyaux NEON, `nnapi.c`, frontière JNI, nuanceurs GPU, processus `:accel` sur
-Android (la TCL peut refuser de le démarrer), et toute mesure. Aucun émulateur accéléré n’est disponible sur ce PC.
+**Non vérifié :** l’exécution des noyaux NEON, de `nnapi.c`, de la frontière JNI et des nuanceurs GPU, le processus
+`:accel` sur Android (la TCL peut refuser de le démarrer), et toute mesure. Ce PC n’a pas d’émulateur capable
+d’exécuter ce code. Sur la TV, le labo compare chaque réponse à la référence : un noyau faux donnera `INVALID_OUTPUT`.
 
 Reproduire la vérification PC :
 

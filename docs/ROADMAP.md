@@ -2,7 +2,7 @@
 
 ## Non publié · ARM32 et laboratoire d’accélération
 
-Audit ARM32 (rien d’incompatible), gouverneur mémoire, laboratoire d’accélération inactif par défaut. Vérifié sur le PC (tests unitaires et noyaux C compilés avec MSVC). **En attente :** compilation native avec le NDK, puis toutes les mesures sur le TCL ([procédure](benchmarks/TCL_65C89L_NEURAL_BENCHMARK.md)). Living Scene non construit.
+Audit ARM32 (rien d’incompatible), gouverneur mémoire, laboratoire d’accélération inactif par défaut. Vérifié sur le PC (tests unitaires, noyaux C scalaires comparés à la référence, compilation NDK r28c des quatre architectures). **En attente :** toutes les exécutions et mesures sur le TCL ([procédure](benchmarks/TCL_65C89L_NEURAL_BENCHMARK.md)). Living Scene non construit.
 
 ## 0.13.1 · corrections du mouvement des arrière-plans
 

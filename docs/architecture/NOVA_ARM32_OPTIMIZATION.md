@@ -59,8 +59,13 @@ Coût à vérifier sur la TV : au retour sur l’Accueil, l’image du fond anim
 
 ### Taille
 
-APK release non signé après ce jalon **sans la bibliothèque native** : 1 006 181 octets (+28 449). La taille avec
-`libnovalab.so` sera connue après compilation avec le NDK.
+| APK release non signé | Taille | Écart avec la 0.13.1 |
+| --- | --- | --- |
+| 0.13.1 avant ce jalon | 977 732 o | |
+| Avec le labo, les quatre architectures (défaut) | 1 162 998 o | +185 266 o |
+| Avec le labo, `armeabi-v7a` seule | 1 039 924 o | +62 192 o |
+
+`libnovalab.so` pour `armeabi-v7a` pèse 25 072 octets, non compressée dans l’APK.
 
 ### Code natif
 

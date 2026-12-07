@@ -66,7 +66,8 @@ désinstallation, pas d’instrumentation sur cette TV, aucun changement de paqu
    adb -s 192.168.1.243:PORT install -r --user 0 CHEMIN.apk
    ```
 
-   Pour comparer la fluidité et la mémoire du lanceur, utiliser un build **release** (R8), pas le debug.
+   Pour comparer la fluidité et la mémoire du lanceur, utiliser un build **release** (R8), pas le debug :
+   `artifacts/NOVA-TV-0.13.1-labo-release.apk`, signé avec la clé de debug du projet, comme le build installé.
 4. Vérifier `accessibility_enabled` : le propriétaire peut devoir réactiver les deux services.
 5. Même série qu’au point 2 (« après »), plus un retour sur l’Accueil depuis une application (fond animé redessiné).
 6. **Labo** (aucune application vidéo ouverte) : Réglages > Système > NOVA Quality Lab > Accélération.
