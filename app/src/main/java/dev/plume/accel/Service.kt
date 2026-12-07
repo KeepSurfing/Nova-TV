@@ -104,7 +104,10 @@ class NovaAccelService:Service() {
                 abi=(if(android.os.Process.is64Bit()) Build.SUPPORTED_64_BIT_ABIS else Build.SUPPORTED_32_BIT_ABIS).firstOrNull().orEmpty(),
                 uptimeMs=SystemClock.elapsedRealtime(),availableMb=(memory.availMem shr 20).toInt(),load=systemLoad(),
                 display=data.getString("display"),launcher=data.getString("launcher"))
-            var record=try {runner.run(backendFor(job.backend),job.workload,job.size,job.precision,job.threads,base)}
+            var record=try {
+                    if(job.workload==Workload.DEPTH) DepthBench(DepthModel.folder(getExternalFilesDir(null)),depthRuntime()).run(runner,job,base)
+                    else runner.run(backendFor(job.backend),job.workload,job.size,job.precision,job.threads,base)
+                }
                 catch(e:Throwable) {base.copy(status=Status.EXECUTION_FAILED,detail=e.javaClass.simpleName+" "+e.message.orEmpty())}
             record=record.copy(pssReleasedKb=runCatching {meter.memory().pssKb}.getOrNull())
             send(reply,MSG_RECORD,Bundle().apply {putString(ACCEL_DATA,record.json().toString())})

@@ -17,6 +17,10 @@ val novaCommit = providers.exec {
     isIgnoreExitValue = true
 }.standardOutput.asText.map { it.trim().ifEmpty { "unknown" } }
 
+// A lab build that also carries TensorFlow Lite, to try a real model in the acceleration lab: -Pnova.tflite=true.
+// The model itself is never packaged. A normal NOVA has no runtime in it.
+val novaTflite = providers.gradleProperty("nova.tflite").orNull == "true"
+
 // No dependencies on purpose: framework Views only, to keep RAM and APK size minimal.
 android {
     namespace = "dev.plume"
@@ -47,6 +51,8 @@ android {
                 ?: listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
         }
     }
+
+    sourceSets["main"].kotlin.directories += if (novaTflite) "src/tflite/java" else "src/notflite/java"
 
     if (hasNdk) {
         ndkVersion = novaNdk
@@ -99,12 +105,15 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (novaTflite) proguardFiles("proguard-tflite.pro")
             signingConfig = signingConfigs.findByName("release")
         }
     }
 }
 
 dependencies {
+    // Apache-2.0, the lab build only: see docs/third-party/TENSORFLOW_LITE_LAB.md.
+    if (novaTflite) implementation("org.tensorflow:tensorflow-lite:2.16.1")
     testImplementation("junit:junit:4.13.2")
     testDebugImplementation("org.robolectric:robolectric:4.16.1")
 }

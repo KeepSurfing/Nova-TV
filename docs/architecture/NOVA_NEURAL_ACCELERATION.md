@@ -2,7 +2,8 @@
 
 **Réglages > Système > NOVA Quality Lab > Accélération.** Inactif par défaut. Le laboratoire répond à une question :
 quelles voies d’exécution d’un petit réseau de vision fonctionnent réellement sur la télévision, avec quelle latence et
-quelle mémoire. Ce n’est pas une fonction du lanceur et il ne traite aucune image de l’utilisateur.
+quelle mémoire. Ce n’est pas une fonction du lanceur. La seule image de l’utilisateur qu’il puisse traiter est la photo
+que le propriétaire copie exprès pour l’essai du modèle de profondeur, dans la variante labo.
 
 ## Principes
 
@@ -10,7 +11,7 @@ quelle mémoire. Ce n’est pas une fonction du lanceur et il ne traite aucune i
 - Un essai ou la découverte des pilotes part d’un bouton, dans le processus `:accel` (service non exporté).
 - Quitter l’onglet, quitter NOVA ou « Libérer » arrête ce processus. Un plantage natif ou de pilote ne touche que lui.
 - Chaque moteur est mesuré seul. **Aucun repli silencieux** : un échec reste un échec.
-- Pas de réseau, pas de modèle téléchargé, pas de LLM, pas de service distant.
+- Pas de réseau, pas de téléchargement par NOVA, pas de LLM, pas de service distant.
 - Aucune valeur estimée : un chiffre absent s’affiche « — » et reste `null` dans les exports.
 
 ## Charge synthétique
@@ -27,6 +28,33 @@ encodeur-décodeur ; ils n’estiment ni profondeur ni segmentation.
 
 Quantification INT8 : activations signées avec échelle et point zéro par tenseur, calibrées sur l’exécution FP32 de
 référence ; poids symétriques par opération ; biais 32 bits ; arrondi à l’opposé de zéro (`Reference.kt`).
+
+## Modèle de profondeur (variante labo seulement)
+
+Construite avec `-Pnova.tflite=true`, la variante embarque TensorFlow Lite 2.16.1 ([licences](../third-party/TENSORFLOW_LITE_LAB.md))
+et propose le test « Profondeur (MiDaS) » : entrée 256 × 256, INT8, entrée et sortie en FP32. Elle porte le même
+identifiant d’application que NOVA : elle le remplace sans toucher à ses données, et réinstaller le build normal la
+retire.
+
+Le modèle et la photo ne sont pas dans l’APK. Le propriétaire les copie dans `files/nova-depth/` ; NOVA refuse tout
+fichier dont la taille ou l’empreinte diffère. Sans photo, une mire de synthèse est calculée. Après un passage accepté
+sur une photo, `input.png` et `depth.png` (plus clair = plus proche, relatif à cette image) sont écrits dans le même
+dossier et montrés en bas de l’onglet. Les exports ne nomment aucun fichier de l’utilisateur.
+
+| Moteur | Ce que fait TensorFlow Lite |
+| --- | --- |
+| CPU de référence | noyaux de base, un fil : la réponse de comparaison |
+| CPU optimisé | XNNPACK, 1, 2 ou 4 fils |
+| GPU | `UNSUPPORTED` : pas de délégué GPU dans ce build |
+| MediaTek MDLA, Neuron | délégué NNAPI vers cet appareil nommé, sans le CPU de référence de NNAPI |
+
+**Différence avec les graphes synthétiques : TensorFlow Lite garde sur son CPU les opérations que le pilote refuse.**
+NOVA lit dans le journal de son propre processus la ligne « Replacing X out of Y node(s) » :
+
+- tout est délégué : `EXECUTION_VERIFIED` ;
+- une partie : `PARTIAL_DELEGATION`, avec les temps du mélange pilote et CPU ;
+- aucune ligne lue : `DELEGATION_UNKNOWN`, le CPU peut avoir tout calculé ;
+- zéro opération : `UNSUPPORTED`.
 
 ## Moteurs
 
@@ -71,7 +99,8 @@ Tolérances, rapportées à l’étendue de la référence : FP32 `1e-3` (écart
 ## États
 
 `NOT_TESTED`, `UNAVAILABLE`, `UNSUPPORTED`, `COMPILATION_FAILED`, `EXECUTION_FAILED`, `INVALID_OUTPUT`,
-`PARTIAL_DELEGATION`, `EXECUTION_VERIFIED`, `ABORTED_MEMORY_PRESSURE`, `CANCELLED`.
+`PARTIAL_DELEGATION`, `EXECUTION_VERIFIED`, `ABORTED_MEMORY_PRESSURE`, `CANCELLED`, `DELEGATION_UNKNOWN` (modèle de
+profondeur seulement).
 
 `EXECUTION_VERIFIED` veut dire : le moteur demandé a rendu une réponse dans la tolérance. **Pour NNAPI, cela ne prouve
 pas qu’un accélérateur dédié a calculé.** Le temps « sur le matériel » annoncé par le pilote est conservé comme une
@@ -95,6 +124,8 @@ déclaration. Une preuve physique demanderait des compteurs que l’application 
 | `Native.kt`, `app/src/main/jni/` | CPU optimisé et NNAPI |
 | `Gpu.kt` | contexte hors écran et nuanceurs |
 | `Device.kt` | faits matériels, mesures du processus, garde mémoire |
+| `Depth.kt` | modèle de profondeur : contrôle du fichier, image, délégation, cartes |
+| `app/src/tflite/`, `app/src/notflite/` | TensorFlow Lite dans la variante labo, rien dans le NOVA normal |
 | `Service.kt`, `Client.kt`, `Store.kt` | processus `:accel`, liaison, résultats |
 | `NovaAccelPage.kt` (`dev.plume`) | écran |
 
@@ -120,8 +151,12 @@ Vérifié sur le TCL 65C89L le 7 décembre 2026 ([mesures](../benchmarks/TCL_65C
 nuanceurs GPU, NNAPI sur MDLA et Neuron, frontière JNI et démarrage du processus `:accel`, avec des réponses dans la
 tolérance. La TV a révélé une entrée manquante dans le modèle NNAPI, corrigée.
 
+Vérifié sur le PC pour le modèle de profondeur : le chemin complet avec un moteur factice (états, délégation lue,
+cartes écrites), l’écran, et la construction des deux variantes. **TensorFlow Lite et le modèle n’ont jamais tourné** :
+ni sur le PC, ni sur la TV.
+
 **Non vérifié :** la navigation pendant un essai, les crêtes de mémoire, la preuve physique d’un accélérateur, et tout
-modèle réel.
+modèle réel sur la TV.
 
 Reproduire la vérification PC :
 

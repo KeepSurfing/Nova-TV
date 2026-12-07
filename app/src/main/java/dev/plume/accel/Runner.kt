@@ -18,7 +18,14 @@ internal class Capability(
 /** Times of one execution, in nanoseconds. [compute] and [hardware] are absent when a backend cannot tell them apart. */
 internal class Timing(val total:Long,val compute:Long?=null,val hardware:Long?=null)
 
+/** What a runtime delegated, and the status that replaces a verified one when it was not the whole graph. */
+internal class DelegationReport(val status:Status?,val delegation:String,val note:String)
+
+/** The input of a run, the answer it is judged against, and how the work is compiled. */
+internal class Prepared(val input:FloatArray,val expected:FloatArray,val compile:()->CompiledGraph)
+
 internal interface CompiledGraph:AutoCloseable {
+    val report:DelegationReport? get()=null
     /** Runs the graph once on [input] and writes the real values of the answer into [output]. */
     fun run(input:FloatArray,output:FloatArray):Timing
 }
@@ -69,8 +76,18 @@ internal class BenchmarkRunner(
 ) {
     fun run(backend:InferenceBackend,workload:Workload,size:Int,precision:Precision,threads:Int,base:AccelRecord):AccelRecord {
         val graph=workload.graph(size)
-        var record=base.copy(backend=backend.id,workload=workload,size=size,precision=precision,threads=threads,
-            status=Status.NOT_TESTED,model=graph.id,warmups=0,samples=0)
+        return measure(backend.id,workload,size,precision,threads,graph.id,base,backend::probe) {
+            val input=SyntheticModels.input(graph.input)
+            val expected=Reference.run(graph,input)
+            val quantization=if(precision==Precision.INT8) Reference.quantization(graph,input) else null
+            Prepared(input,expected) {backend.compile(graph,precision,threads,quantization)}
+        }
+    }
+
+    fun measure(id:BackendId,workload:Workload,size:Int,precision:Precision,threads:Int,model:String,base:AccelRecord,
+        probe:()->Capability,prepare:()->Prepared):AccelRecord {
+        var record=base.copy(backend=id,workload=workload,size=size,precision=precision,threads=threads,
+            status=Status.NOT_TESTED,model=model,warmups=0,samples=0)
         fun stop(status:Status,why:String)=record.copy(status=status,detail=why)
         if(cancelled()) return stop(Status.CANCELLED,"")
         guard.refusal()?.let {return stop(Status.ABORTED_MEMORY_PRESSURE,it)}
@@ -80,17 +97,20 @@ internal class BenchmarkRunner(
         var compiled:CompiledGraph?=null
         try {
             val started=meter.nanos()
-            val capability=backend.probe()
+            val capability=probe()
             record=record.copy(initMs=(meter.nanos()-started)/1e6f,runtime=capability.runtime,accelerator=capability.accelerator,
                 driver=capability.driver,delegation=capability.delegation,limits=capability.limits)
             if(!capability.available) return stop(Status.UNAVAILABLE,capability.reason)
-            val input=SyntheticModels.input(graph.input)
-            val expected=Reference.run(graph,input)
-            val quantization=if(precision==Precision.INT8) Reference.quantization(graph,input) else null
+            val prepared=prepare()
+            val input=prepared.input
+            val expected=prepared.expected
             val atCompile=meter.nanos()
-            compiled=backend.compile(graph,precision,threads,quantization)
+            compiled=prepared.compile()
             record=record.copy(compileMs=(meter.nanos()-atCompile)/1e6f)
-            val output=FloatArray(graph.output.size)
+            val report=compiled.report
+            if(report!=null) record=record.copy(delegation=report.delegation,
+                limits=listOf(record.limits,report.note).filter {it.isNotEmpty()}.joinToString(" "))
+            val output=FloatArray(expected.size)
             if(cancelled()) return stop(Status.CANCELLED,"")
             val cold=compiled.run(input,output)
             record=record.copy(coldMs=cold.total/1e6f)
@@ -129,7 +149,7 @@ internal class BenchmarkRunner(
                 pssAfterKb=after.pssKb,graphicsKb=after.graphicsKb,nativeKb=after.nativeKb,peakRssKb=meter.peakRssKb(),
                 errorMax=accuracy.relativeMax,errorRmse=accuracy.relativeRmse,tolerance=tolerance(precision),thermalAfter=meter.thermal())
             stopped?.let {return it(record)}
-            return if(accuracy.accepted(precision)) record.copy(status=Status.EXECUTION_VERIFIED,detail=describe(accuracy))
+            return if(accuracy.accepted(precision)) record.copy(status=report?.status ?: Status.EXECUTION_VERIFIED,detail=describe(accuracy))
                 else record.copy(status=Status.INVALID_OUTPUT,detail=describe(accuracy))
         } catch(e:BackendFailure) {
             return stop(e.status,e.message.orEmpty())

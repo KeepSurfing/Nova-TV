@@ -1,13 +1,16 @@
 package dev.plume
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import dev.plume.accel.AccelJob
 import dev.plume.accel.AccelRecord
 import dev.plume.accel.BackendId
+import dev.plume.accel.DepthModel
 import dev.plume.accel.Fact
 import dev.plume.accel.Precision
 import dev.plume.accel.Status
@@ -15,6 +18,7 @@ import dev.plume.accel.SyntheticModels
 import dev.plume.accel.Workload
 import dev.plume.accel.accelFrench
 import dev.plume.accel.comparisonJobs
+import dev.plume.accel.depthRuntime
 import dev.plume.accel.hardwareFacts
 import dev.plume.accel.speedup
 import java.util.Locale
@@ -23,7 +27,8 @@ import java.util.Locale
 internal class AccelChoice(context:Context) {
     private val prefs=context.getSharedPreferences("nova.accel",Context.MODE_PRIVATE)
     var workload:Workload
-        get()=Workload.entries.firstOrNull {it.key==prefs.getString("workload",null)} ?: Workload.NETWORK
+        get()=(Workload.entries.firstOrNull {it.key==prefs.getString("workload",null)} ?: Workload.NETWORK)
+            .takeIf {it!=Workload.DEPTH || depthOffered} ?: Workload.NETWORK
         set(v) {prefs.edit().putString("workload",v.key).apply()}
     var size:Int
         get()=prefs.getInt("size",SyntheticModels.sizes.first()).takeIf {it in SyntheticModels.sizes} ?: SyntheticModels.sizes.first()
@@ -39,6 +44,9 @@ internal class AccelChoice(context:Context) {
         set(v) {prefs.edit().putInt("threads",v).apply()}
 }
 
+/** True in the lab build, which carries a model runtime. The tests set it to see the screen of that build. */
+internal var depthOffered=depthRuntime()!=null
+
 internal fun statusLabel(status:Status,french:Boolean):String {
     val pair=when(status) {
         Status.NOT_TESTED->"Non testé" to "Not tested"
@@ -51,6 +59,7 @@ internal fun statusLabel(status:Status,french:Boolean):String {
         Status.EXECUTION_VERIFIED->"Exécution vérifiée" to "Execution verified"
         Status.ABORTED_MEMORY_PRESSURE->"Arrêté : mémoire" to "Stopped: memory"
         Status.CANCELLED->"Annulé" to "Cancelled"
+        Status.DELEGATION_UNKNOWN->"Délégation inconnue" to "Delegation unknown"
     }
     return if(french) pair.first else pair.second
 }
@@ -59,6 +68,7 @@ internal fun workloadLabel(workload:Workload,french:Boolean)=when(workload) {
     Workload.OPERATORS->if(french) "Opérations prises" else "Operations taken"
     Workload.CONVOLUTION->"Convolution"
     Workload.NETWORK->if(french) "Réseau synthétique" else "Synthetic network"
+    Workload.DEPTH->if(french) "Profondeur (MiDaS)" else "Depth (MiDaS)"
 }
 
 internal fun millis(v:Float?):String=when {
@@ -85,6 +95,10 @@ internal class NovaAccelPage(private val a:NovaHomeActivity) {
     private fun t(f:String,e:String)=if(french) f else e
     private val choice=AccelChoice(a)
     private val accel=a.accel
+    /** The depth model has one input size and one precision, whatever the synthetic tests were set to. */
+    private val depth=choice.workload==Workload.DEPTH
+    private val size=if(depth) DepthModel.SIZE else choice.size
+    private val precision=if(depth) Precision.INT8 else choice.precision
 
     private fun backendName(id:BackendId)=if(french) id.fr else id.en
 
@@ -106,13 +120,13 @@ internal class NovaAccelPage(private val a:NovaHomeActivity) {
         accelFrench=french
         val selectors=mutableListOf(
             t("Test : ","Test: ")+workloadLabel(choice.workload,french) to {
-                pick(t("Test","Test"),listOf(Workload.NETWORK,Workload.CONVOLUTION),{workloadLabel(it,french)}) {choice.workload=it}
+                pick(t("Test","Test"),listOfNotNull(Workload.NETWORK,Workload.CONVOLUTION,Workload.DEPTH.takeIf {depthOffered}),{workloadLabel(it,french)}) {choice.workload=it}
             },
-            t("Entrée : ","Input: ")+"${choice.size} × ${choice.size}" to {
-                pick(t("Taille d’entrée","Input size"),SyntheticModels.sizes,{"$it × $it"}) {choice.size=it}
+            t("Entrée : ","Input: ")+"$size × $size" to {
+                if(!depth) pick(t("Taille d’entrée","Input size"),SyntheticModels.sizes,{"$it × $it"}) {choice.size=it}
             },
-            t("Précision : ","Precision: ")+choice.precision.name to {
-                pick(t("Précision","Precision"),Precision.entries.toList(),{it.name}) {choice.precision=it}
+            t("Précision : ","Precision: ")+precision.name to {
+                if(!depth) pick(t("Précision","Precision"),Precision.entries.toList(),{it.name}) {choice.precision=it}
             },
             t("Moteur : ","Engine: ")+backendName(choice.backend) to {
                 pick(t("Moteur du test seul","Engine of the single test"),BackendId.entries.toList(),::backendName) {choice.backend=it}
@@ -125,11 +139,11 @@ internal class NovaAccelPage(private val a:NovaHomeActivity) {
         val actions=listOf<Triple<String,Boolean,()->Unit>>(
             Triple(t("Découvrir","Discover"),!accel.running) {accel.discover(french)},
             Triple(t("Lancer le test","Run the test"),!accel.running) {
-                start(listOf(AccelJob(choice.backend,choice.workload,choice.size,choice.precision,
+                start(listOf(AccelJob(choice.backend,choice.workload,size,precision,
                     if(choice.backend==BackendId.CPU_OPTIMIZED_ARM32) choice.threads else 1)))
             },
             Triple(t("Comparer les moteurs","Compare the engines"),!accel.running) {
-                start(comparisonJobs(choice.workload,choice.size,choice.precision,Runtime.getRuntime().availableProcessors()))
+                start(comparisonJobs(choice.workload,size,precision,Runtime.getRuntime().availableProcessors()))
             },
             Triple(t("Annuler","Cancel"),accel.running) {accel.cancel()},
             Triple(t("Libérer","Release"),accel.loaded) {accel.release()},
@@ -151,11 +165,39 @@ internal class NovaAccelPage(private val a:NovaHomeActivity) {
         facts(panel,rows,t("Accélérateurs","Accelerators"),found.ifEmpty {listOf(Fact("",t("GPU et NNAPI","GPU and NNAPI"),
             statusLabel(Status.NOT_TESTED,french)+t(" : « Découvrir » interroge les pilotes dans un processus à part."," : \"Discover\" asks the drivers from a separate process."),"NOVA"))})
         facts(panel,rows,t("Modèles réels","Real models"),listOf(
-            Fact("",t("Profondeur","Depth"),statusLabel(Status.NOT_TESTED,french)+t(" : aucun modèle n’est inclus dans NOVA."," : NOVA includes no model."),"NOVA"),
+            Fact("",t("Profondeur","Depth"),depthLine(),"NOVA"),
             Fact("",t("Segmentation","Segmentation"),statusLabel(Status.NOT_TESTED,french)+t(" : aucun modèle n’est inclus dans NOVA."," : NOVA includes no model."),"NOVA"),
         ))
+        if(depthOffered) pictures(panel,rows)
         u.linkRows(rows)
         u.focus(a.focusKey,tabs[LabSection.entries.indexOf(LabSection.ACCEL)])
+    }
+
+    private fun depthFolder()=DepthModel.folder(a.getExternalFilesDir(null))
+
+    private fun depthLine():String {
+        if(!depthOffered) return statusLabel(Status.NOT_TESTED,french)+t(" : aucun modèle ni moteur n’est inclus dans NOVA."," : NOVA includes no model and no runtime.")
+        // Made by NOVA, so that a copy by ADB lands in a folder the application can read.
+        val folder=depthFolder()?.apply {mkdirs()} ?: return statusLabel(Status.UNAVAILABLE,french)
+        val model=if(folder.resolve(DepthModel.FILE).length()==DepthModel.BYTES) t("modèle présent","model present")
+            else t("modèle absent (${DepthModel.FILE})","model absent (${DepthModel.FILE})")
+        val photo=if(DepthModel.photo(folder)!=null) t("photo présente","photo present") else t("sans photo : mire de synthèse","no photo: synthetic pattern")
+        return "$model · $photo · "+t("dossier ","folder ")+DepthModel.FOLDER
+    }
+
+    /** The owner's photo beside the depth map of the last accepted run. Both were written small by the test process. */
+    private fun pictures(panel:LinearLayout,rows:MutableList<List<View>>) {
+        val folder=depthFolder() ?: return
+        val found=listOf(DepthModel.INPUT_PICTURE,DepthModel.DEPTH_PICTURE).map {folder.resolve(it)}
+        if(found.any {!it.isFile}) return
+        val bitmaps=found.map {BitmapFactory.decodeFile(it.path) ?: return}
+        val box=u.frame().apply {background=u.shape(NovaDesign.slate,9)}
+        u.interactive(box,"accel-depth",9,lift=false) {}
+        bitmaps.forEachIndexed {i,bitmap->
+            u.place(box,ImageView(a).apply {setImageBitmap(bitmap);scaleType=ImageView.ScaleType.FIT_CENTER},18+i*870,12,854,420)
+        }
+        panel.addView(box,LinearLayout.LayoutParams(-1,u.px(444)).apply {topMargin=u.px(4)})
+        rows+=listOf(box)
     }
 
     private fun statusLine():String {
@@ -173,7 +215,7 @@ internal class NovaAccelPage(private val a:NovaHomeActivity) {
     /** One column per engine for the workload, size and precision chosen above. A figure not measured stays a dash. */
     private fun table(panel:LinearLayout,rows:MutableList<List<View>>) {
         val all=accel.store.all()
-        val same=all.filter {it.workload==choice.workload && it.size==choice.size && it.precision==choice.precision}
+        val same=all.filter {it.workload==choice.workload && it.size==size && it.precision==precision}
         val shown=BackendId.entries.map {shownRecord(same,it)}
         val lines=mutableListOf<Pair<String,(AccelRecord)->String>>(
             t("État","Status") to {r->statusLabel(r.status,french)},
@@ -196,8 +238,10 @@ internal class NovaAccelPage(private val a:NovaHomeActivity) {
             t("Temps matériel annoncé","Hardware time claimed") to {r->millis(r.driverHardwareMs)},
             t("Images lentes de NOVA","NOVA slow frames") to {r->if(r.uiSlow!=null) "${r.uiSlow} / ${r.uiFrames}" else "—"},
         )
+        // The synthetic graphs are only run whole; a model runtime may share one between a driver and its CPU.
+        if(depth) lines.add(2,t("Délégation","Delegation") to {r->r.delegation.ifEmpty {"—"}})
         val head=u.frame()
-        u.place(head,u.label(t("Entrée ","Input ")+"${choice.size} · ${choice.precision.name}",22,NovaDesign.muted),18,0,290,52)
+        u.place(head,u.label(t("Entrée ","Input ")+"$size · ${precision.name}",22,NovaDesign.muted),18,0,290,52)
         BackendId.entries.forEachIndexed {c,id->u.place(head,u.label(backendName(id),23,NovaDesign.pearl,"sans-serif-medium",2),322+c*289,0,281,52)}
         panel.addView(head,LinearLayout.LayoutParams(-1,u.px(52)))
         for((i,line) in lines.withIndex()) {

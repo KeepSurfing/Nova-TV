@@ -190,6 +190,43 @@ class NovaAccelTest {
         render(a,"lab-accel-scrolled")
     }
 
+    private fun offering(depth:Boolean,block:()->Unit) {
+        val before=depthOffered;depthOffered=depth
+        try {block()} finally {depthOffered=before}
+    }
+
+    @Test fun aNormalBuildOffersNoModel() = lab {a->
+        offering(false) {
+            AccelChoice(a).workload=Workload.DEPTH
+            assertEquals("a choice left by the lab build is not kept",Workload.NETWORK,AccelChoice(a).workload)
+        }
+    }
+
+    @Test fun theLabBuildShowsTheModelItsFolderAndTheDepthMap() = lab {a->
+        offering(true) {
+            val folder=DepthModel.folder(a.getExternalFilesDir(null))!!.apply {mkdirs()}
+            fun picture(name:String,color:Int) {
+                val bitmap=Bitmap.createBitmap(640,360,Bitmap.Config.ARGB_8888).apply {eraseColor(color)}
+                folder.resolve(name).outputStream().use {bitmap.compress(Bitmap.CompressFormat.PNG,100,it)}
+            }
+            picture(DepthModel.INPUT_PICTURE,0xff356090.toInt());picture(DepthModel.DEPTH_PICTURE,0xff808080.toInt())
+            AccelChoice(a).workload=Workload.DEPTH
+            val jobs=comparisonJobs(Workload.DEPTH,DepthModel.SIZE,Precision.INT8,4)
+            a.accel.store.put(jobs[1].record(Status.EXECUTION_VERIFIED).copy(medianMs=90f,delegation="XNNPACK 120 / 138 opérations"))
+            a.accel.store.put(jobs[5].record(Status.PARTIAL_DELEGATION).copy(medianMs=40f,delegation="120 / 138 opérations · 3 morceaux",accelerator="mtk-mdla_shim"))
+            a.accel.store.put(jobs[6].record(Status.DELEGATION_UNKNOWN).copy(medianMs=60f,delegation="non confirmée",accelerator="mtk-neuron_shim"))
+            a.go("diag:lab-accel");idle(400)
+            val state=a.ui.findViewWithTag<View>("diag-line:0") as android.view.ViewGroup
+            val texts=(0 until state.childCount).map {(state.getChildAt(it) as android.widget.TextView).text.toString()}
+            assertEquals(listOf("État","Non testé","Exécution vérifiée","Non testé","Délégation partielle","Délégation inconnue"),texts)
+            assertNotNull(a.ui.findViewWithTag<View>("accel-depth"))
+            render(a,"lab-accel-depth")
+            val scroll=generateSequence(state.parent) {it.parent}.filterIsInstance<android.widget.ScrollView>().first()
+            scroll.scrollTo(0,10000);idle(200)
+            render(a,"lab-accel-depth-pictures")
+        }
+    }
+
     @Test fun theChoiceIsKeptOutsideNovaSettings() = lab {a->
         val choice=AccelChoice(a)
         assertEquals(Workload.NETWORK,choice.workload);assertEquals(64,choice.size);assertEquals(Precision.FP32,choice.precision)

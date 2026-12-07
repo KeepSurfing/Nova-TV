@@ -28,7 +28,7 @@ de profondeur, puis décaler les plans de quelques pixels avec le mouvement exis
 | --- | --- | --- |
 | 1. Banc synthétique stable | pas de plantage, résultats vérifiés, mémoire rendue | PASS (une campagne) |
 | 2. Un moteur utile | plus rapide que le CPU optimisé, ou CPU seul acceptable pour un calcul unique | PASS sur le synthétique : MDLA INT8 ×2,5 à 256 |
-| 3. Modèle réel (avec accord) | licence compatible GPLv3 et redistribution, taille compatible avec un APK ou un import | non commencé |
+| 3. Modèle réel (avec accord) | licence compatible GPLv3 et redistribution, taille compatible avec un APK ou un import | choisi et branché au labo (MiDaS small INT8, MIT, 17,8 Mo en import) ; pas encore exécuté sur la TV |
 | 4. Mémoire | moins de 150 Mio ajoutés au maximum, au moins 450 Mio disponibles pendant le calcul | NOT TESTED |
 | 5. Temps | quelques secondes par image au plus, annulable | NOT TESTED |
 | 6. Qualité | bords propres à distance de salon sur des affiches variées | NOT TESTED |
@@ -38,7 +38,8 @@ Les seuils sont des propositions à confirmer, pas des mesures.
 
 ## Modèles
 
-Aucun modèle n’est inclus ni téléchargé. Tout téléchargement demande un accord explicite avec fichier, source, taille
+Aucun modèle n’est inclus dans NOVA. Avec l’accord du propriétaire, MiDaS v2.1 small INT8 et TensorFlow Lite ont été
+téléchargés le 7 décembre 2026 pour la [variante labo](NOVA_NEURAL_ACCELERATION.md). Tout autre téléchargement demande un accord explicite avec fichier, source, taille
 et licence. Les familles habituelles (petits modèles de profondeur monoculaire, segmentation de type MobileNet) devront
 être vérifiées au moment voulu : licence des poids, opérateurs pris par le moteur retenu, quantification disponible, et
 le moteur d’exécution qu’elles imposent. Un moteur d’inférence tiers pèserait sur la règle « peu de dépendances » :
@@ -46,6 +47,6 @@ le moteur d’exécution qu’elles imposent. Un moteur d’inférence tiers pè
 
 ## Suites possibles
 
-Dans l’ordre : essayer, avec accord, un seul petit modèle de profondeur INT8 en laboratoire sur MDLA ;
+Dans l’ordre : exécuter MiDaS small dans le labo sur la TV (temps, délégation, mémoire, carte sur une photo) ;
 n’ouvrir la fonction qu’après les portes 3 à 7. Un effet de parallaxe simple sur les calques existants reste possible
 sans aucun modèle.

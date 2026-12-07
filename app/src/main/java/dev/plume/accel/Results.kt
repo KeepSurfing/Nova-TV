@@ -8,7 +8,9 @@ import kotlin.math.sqrt
 
 internal enum class Status {
     NOT_TESTED,UNAVAILABLE,UNSUPPORTED,COMPILATION_FAILED,EXECUTION_FAILED,INVALID_OUTPUT,PARTIAL_DELEGATION,
-    EXECUTION_VERIFIED,ABORTED_MEMORY_PRESSURE,CANCELLED
+    EXECUTION_VERIFIED,ABORTED_MEMORY_PRESSURE,CANCELLED,
+    /** A model runtime ran, but did not say whether the driver asked for computed any of it. */
+    DELEGATION_UNKNOWN
 }
 
 internal enum class Precision { FP32, FP16, INT8 }
@@ -27,8 +29,12 @@ internal enum class BackendId(val fr:String,val en:String,val device:String?=nul
 }
 
 internal enum class Workload(val key:String) {
-    OPERATORS("operators"),CONVOLUTION("convolution"),NETWORK("network");
-    fun graph(size:Int)=if(this==CONVOLUTION) SyntheticModels.convolution(size) else SyntheticModels.network(size)
+    OPERATORS("operators"),CONVOLUTION("convolution"),NETWORK("network"),DEPTH("depth");
+    /** The synthetic graph of the workload; the depth model is a file, run by its own runtime. */
+    fun graph(size:Int):Graph {
+        require(this!=DEPTH)
+        return if(this==CONVOLUTION) SyntheticModels.convolution(size) else SyntheticModels.network(size)
+    }
 }
 
 /** Largest error against the FP32 reference that counts as a correct answer, relative to the reference's span. */

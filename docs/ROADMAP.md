@@ -2,7 +2,7 @@
 
 ## Non publié · ARM32 et laboratoire d’accélération
 
-Audit ARM32 (rien d’incompatible), gouverneur mémoire, laboratoire d’accélération inactif par défaut. Vérifié sur le PC (tests unitaires, noyaux C scalaires comparés à la référence, compilation NDK r28c des quatre architectures). **Mesuré sur le TCL le 7 décembre 2026** ([résultats](benchmarks/TCL_65C89L_NEURAL_BENCHMARK.md)) : MDLA et Neuron utilisables par NNAPI, fluidité du lanceur inchangée. Restent un modèle réel (avec accord) et la navigation pendant un essai. Living Scene non construit.
+Audit ARM32 (rien d’incompatible), gouverneur mémoire, laboratoire d’accélération inactif par défaut. Vérifié sur le PC (tests unitaires, noyaux C scalaires comparés à la référence, compilation NDK r28c des quatre architectures). **Mesuré sur le TCL le 7 décembre 2026** ([résultats](benchmarks/TCL_65C89L_NEURAL_BENCHMARK.md)) : MDLA et Neuron utilisables par NNAPI, fluidité du lanceur inchangée. Avec l’accord du 7 décembre, une variante labo séparée essaie MiDaS small INT8 par TensorFlow Lite : construite et testée sur PC, **pas encore exécutée sur la TV**. Reste aussi la navigation pendant un essai. Living Scene non construit.
 
 ## 0.13.1 · corrections du mouvement des arrière-plans
 

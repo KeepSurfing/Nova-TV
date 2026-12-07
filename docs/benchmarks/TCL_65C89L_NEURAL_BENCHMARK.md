@@ -147,6 +147,23 @@ environ 1 700 vues, 196 Mio de tas natif alloué), le nouveau quelques minutes (
 | Cohabitation sûre avec l’interface ? | Isolation, mémoire et température : PASS ; navigation pendant un essai : NOT TESTED |
 | Living Scene sans TrueNAS ? | NOT TESTED ([étude](../architecture/NOVA_LIVING_SCENE_FEASIBILITY.md)) |
 
+## Modèle de profondeur : en attente de la TV
+
+NOT TESTED. La variante labo (`-Pnova.tflite=true`, armeabi-v7a) est construite ; rien n’a encore tourné. Après
+l’avoir installée, ouvrir une fois l’onglet Accélération (il crée le dossier), puis copier le modèle et une photo
+choisie par le propriétaire :
+
+```powershell
+adb -s 192.168.1.243:PORT push artifacts\models\midas-v2.1-small\midas_v2_1_small_quant.tflite /sdcard/Android/data/dev.novatv.launcher/files/nova-depth/
+```
+
+```powershell
+adb -s 192.168.1.243:PORT push CHEMIN_PHOTO.jpg /sdcard/Android/data/dev.novatv.launcher/files/nova-depth/photo.jpg
+```
+
+Choisir « Test : Profondeur (MiDaS) », « Comparer les moteurs », « Exporter », « Libérer ». Relever la ligne
+« Délégation » avant de lire un temps MDLA ou Neuron. Réinstaller ensuite le build normal et effacer le dossier.
+
 ## Procédure
 
 Règles : pas d’arrêt forcé (`am force-stop`, `am start -S`), pas de désinstallation, pas d’instrumentation sur cette TV,
