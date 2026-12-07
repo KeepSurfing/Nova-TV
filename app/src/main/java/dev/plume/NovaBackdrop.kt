@@ -142,6 +142,7 @@ internal class NovaBackdrop(context:Context):View(context) {
      * is quiet: no frame is asked for because of it, and nothing moves when the wall does not.
      */
     fun parallax(target:Float) {leanTarget=target.coerceIn(-1f,1f)}
+    val livingBytes get()=living?.bytes ?: 0L
     /** NOVA is off screen: the picture of the moving wall is given back. */
     fun rest() { living=null;invalidate() }
     private fun next(delay:Long) { if(!waiting && mayMove!=null) {waiting=true;postOnAnimationDelayed(step,delay)} }

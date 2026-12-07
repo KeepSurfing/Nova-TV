@@ -41,6 +41,7 @@ internal class NovaNbaController(private val a: NovaHomeActivity,
     private val logos=NovaTeamLogos(source) { consent && connected() && System.currentTimeMillis()>=retryUntil }
     /** Team logos are decoded again from the disk cache when the NBA tab is shown next (audit P8). */
     fun trimImages(){logos.trim()}
+    val imageBytes get()=logos.bytes
     private var request: Future<*>?=null
     private var cancel: CancellationSignal?=null
     private var active=false

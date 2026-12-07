@@ -326,6 +326,9 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     }
     /** The greeting may be hours old when NOVA comes back. */
     fun refreshWelcome() { if(heroMedia==false) fillWelcome() }
+    val livingBytes get()=hero.livingBytes
+    /** NOVA is off screen from this page: the picture of the moving wall is given back, and drawn again on return. */
+    fun rest() {hero.still();hero.rest()}
     /** NOVA is off screen: the cards outside the visible window give their picture back. */
     override fun trim() {
         hero.still();hero.rest()

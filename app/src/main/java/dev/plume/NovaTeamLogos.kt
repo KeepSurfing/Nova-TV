@@ -53,6 +53,7 @@ internal class NovaTeamLogos(private val source:SportsSource,private val mayFetc
     }
     /** Pending requests are dropped: a page shown again asks for its marks again. */
     fun stop() {signals.forEach {it.cancel()};signals.clear();waiters.clear();images.queue.clear()}
+    val bytes get()=bitmaps.size().toLong()
     fun trim() {bitmaps.evictAll()}
     fun close() {stop();images.shutdownNow();bitmaps.evictAll()}
 }

@@ -4,6 +4,19 @@ plugins {
     id("com.android.application")
 }
 
+// The acceleration lab's native code builds with this NDK. Without it the app still builds and runs: the lab then
+// says that its native library is missing, and nothing else of NOVA uses native code.
+val novaNdk = "28.2.13676358"
+val sdkDir = rootProject.file("local.properties").takeIf { it.exists() }
+    ?.let { f -> Properties().apply { f.inputStream().use { load(it) } }.getProperty("sdk.dir") }
+    ?: System.getenv("ANDROID_HOME")
+val hasNdk = sdkDir != null && file("$sdkDir/ndk/$novaNdk/source.properties").exists()
+// The commit named in a benchmark record.
+val novaCommit = providers.exec {
+    commandLine("git", "rev-parse", "--short", "HEAD")
+    isIgnoreExitValue = true
+}.standardOutput.asText.map { it.trim().ifEmpty { "unknown" } }
+
 // No dependencies on purpose: framework Views only, to keep RAM and APK size minimal.
 android {
     namespace = "dev.plume"
@@ -27,6 +40,17 @@ android {
             .map { if (it.startsWith("### ")) "#" + it.removePrefix("### ") else it.removePrefix("- ") }
         require(notes.isNotEmpty()) { "CHANGELOG.md has no entries under \"## $versionName\"" }
         resValue("string", "whats_new", notes.joinToString("\\n") { it.replace("'", "\\'").replace("\"", "\\\"") })
+        buildConfigField("String", "GIT_COMMIT", "\"${novaCommit.getOrElse("unknown")}\"")
+        if (hasNdk) ndk {
+            // Every ABI by default; -Pnova.abi=armeabi-v7a builds for the TCL alone.
+            abiFilters += providers.gradleProperty("nova.abi").orNull?.split(',')
+                ?: listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+        }
+    }
+
+    if (hasNdk) {
+        ndkVersion = novaNdk
+        externalNativeBuild { ndkBuild { path = file("src/main/jni/Android.mk") } }
     }
 
     buildFeatures {

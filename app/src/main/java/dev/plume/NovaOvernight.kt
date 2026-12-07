@@ -63,6 +63,7 @@ internal class NovaOvernight(private val a:NovaHomeActivity,
     }
     fun close() {stop();worker.shutdownNow();logos.close()}
     fun trimImages()=logos.trim()
+    val imageBytes get()=logos.bytes
     fun changed() { if(active) {ticket++;cancel?.cancel();request=null;load()} }
     fun showEarlier(value:Boolean) { earlier=if(value) 1 else 0;board=NightBoard(session());changed();emit() }
     fun logo(url:String?,size:Int,apply:(Bitmap)->Unit) { if(url!=null && active && !a.demo) logos.load(url,size,apply) }

@@ -26,6 +26,8 @@
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/nova_number_key"/>
         </service>
+        <!-- The acceleration lab's benchmarks run here, only when asked from its screen. -->
+        <service android:name="dev.plume.accel.NovaAccelService" android:process=":accel" android:exported="false"/>
         <activity android:name="dev.plume.NovaHomeActivity" android:exported="true" android:launchMode="singleTask"
             android:screenOrientation="landscape" android:windowSoftInputMode="adjustNothing">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/>

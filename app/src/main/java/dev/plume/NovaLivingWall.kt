@@ -54,6 +54,7 @@ internal fun wallMesh(points:FloatArray,width:Int,height:Int,time:Long,lean:Doub
  */
 internal class NovaLivingWall {
     private var picture:Bitmap?=null
+    val bytes get()=picture?.allocationByteCount?.toLong() ?: 0L
     private val points=FloatArray((wallColumns+1)*(wallRows+1)*2)
     private val paint=Paint(Paint.FILTER_BITMAP_FLAG)
     fun draw(canvas:Canvas,still:Drawable,width:Int,height:Int,lean:Float=0f) {
