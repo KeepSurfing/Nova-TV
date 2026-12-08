@@ -69,6 +69,9 @@ private val replacing=Regex("""Replacing (\d+) out of (\d+) node\(s\) with deleg
 internal fun parseDelegation(lines:List<String>,delegate:String):Delegated? = lines.mapNotNull {replacing.find(it)}
     .lastOrNull {it.groupValues[3]==delegate}?.let {Delegated(it.groupValues[1].toInt(),it.groupValues[2].toInt(),it.groupValues[4].toInt())}
 
+/** The line by which NNAPI says that a driver failed while it was asked about the model. */
+internal fun driverFailure(lines:List<String>):String? = lines.firstOrNull {it.contains("failed with code")}?.trim()?.take(200)
+
 /** Runs [block] and gives the lines the runtime logged meanwhile. */
 internal fun interface RuntimeLog {
     fun during(block:()->Unit):List<String>
@@ -80,7 +83,7 @@ internal val processLog=RuntimeLog {block->
     Log.i("novalab",marker)
     block()
     runCatching {
-        val reader=Runtime.getRuntime().exec(arrayOf("logcat","-d","-v","raw","--pid="+android.os.Process.myPid(),"-s","tflite:V","novalab:V"))
+        val reader=Runtime.getRuntime().exec(arrayOf("logcat","-d","-v","raw","--pid="+android.os.Process.myPid(),"-s","tflite:V","novalab:V","Manager:E"))
         val lines=reader.inputStream.bufferedReader().readLines()
         reader.destroy()
         val from=lines.indexOfLast {it.contains(marker)}
@@ -223,6 +226,11 @@ internal class DepthBench(
                 val report=when {
                     accelerator!=null->{
                         val taken=parseDelegation(lines,"TfLiteNnapiDelegate")
+                        val failed=driverFailure(lines)
+                        if(taken==null && failed!=null) {
+                            opened.close()
+                            throw BackendFailure(Status.COMPILATION_FAILED,say("Le pilote a échoué : ","The driver failed: ")+failed)
+                        }
                         if(taken!=null && taken.replaced==0) {
                             opened.close()
                             throw BackendFailure(Status.UNSUPPORTED,say("Le pilote ne prend aucune opération du modèle.","The driver takes no operation of the model."))

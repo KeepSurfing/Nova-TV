@@ -93,7 +93,8 @@ class AccelDepthTest {
 
     @Test fun theStatusOfAnNnapiRunFollowsWhatWasDelegated() {
         for((line,status) in listOf(replaced(138) to Status.EXECUTION_VERIFIED,replaced(120,3) to Status.PARTIAL_DELEGATION,
-            "nothing about it" to Status.DELEGATION_UNKNOWN,replaced(0) to Status.UNSUPPORTED)) {
+            "nothing about it" to Status.DELEGATION_UNKNOWN,replaced(0) to Status.UNSUPPORTED,
+            "getSupportedOperations failed with code GENERAL_FAILURE: Device.cpp:210" to Status.COMPILATION_FAILED)) {
             val runtime=Runtime()
             val record=bench(folder(),runtime,log(line)).measure(job(BackendId.NNAPI_MDLA))
             assertEquals(line,status,record.status)
