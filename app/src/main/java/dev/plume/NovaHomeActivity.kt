@@ -19,9 +19,6 @@ import android.widget.*
 import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
-import dev.plume.accel.AccelStore
-import dev.plume.accel.NovaAccel
-import dev.plume.accel.SystemAccelLink
 
 class NovaHomeActivity : Activity() {
     internal val prefs by lazy { getSharedPreferences("nova.v1", MODE_PRIVATE) }
@@ -35,14 +32,6 @@ class NovaHomeActivity : Activity() {
     private val labSurfaceController=lazy {NovaLabSurface(this)}
     /** The patterns and the diagnostic player of the Quality Lab. */
     internal val labSurface by labSurfaceController
-    private val accelController=lazy {
-        NovaAccel(AccelStore(java.io.File(noBackupFilesDir,"nova-accel.json")),SystemAccelLink(applicationContext),{window}) {
-            if(page=="diag:lab-accel" && active && !isDestroyed) draw()
-        }
-    }
-    /** The acceleration lab. Nothing of it exists until its screen is opened. */
-    internal val accel by accelController
-    internal fun releaseAccel() {if(accelController.isInitialized()) accel.release()}
     internal val livingBytes get()=pages.values.sumOf {(it.page as? NovaHomePage)?.livingBytes ?: 0L}
     internal val logoBytes get()=(if(nbaController.isInitialized()) nba.imageBytes else 0L)+(if(overnightController.isInitialized()) night.imageBytes else 0L)
     internal fun restBackdrop() {if(::ui.isInitialized) (ui.page as? NovaHomePage)?.rest()}
@@ -483,7 +472,7 @@ class NovaHomeActivity : Activity() {
     }
     override fun onPause() {
         zapping.pause();NovaNumberKey.left(this);cancelSectionEntry(null)
-        extra.pause();retirePage?.invoke();hardware.stop();if(fxController.isInitialized()) fx.pause();if(labSurfaceController.isInitialized()) labSurface.close();lab.stop(false);releaseAccel();remote.reset(); live.recording=false;live.events.clear()
+        extra.pause();retirePage?.invoke();hardware.stop();if(fxController.isInitialized()) fx.pause();if(labSurfaceController.isInitialized()) labSurface.close();lab.stop(false);remote.reset(); live.recording=false;live.events.clear()
         main.removeCallbacks(assistCheck);main.removeCallbacks(prepareData);if(warmController.isInitialized()) warm.stop()
         if(tmdbController.isInitialized()) tmdb.stop()
         discover.stop()
@@ -522,7 +511,7 @@ class NovaHomeActivity : Activity() {
         super.onLowMemory()
         NovaMemory.low(this)
     }
-    override fun onDestroy() { releasePadBackground();forgetPages();dialog?.dismiss(); releaseAccel(); main.removeCallbacksAndMessages(null); if(tmdbController.isInitialized()) tmdb.close(); discover.close(); extra.close();nba.close(); if(warmController.isInitialized()) warm.close(); if(weatherController.isInitialized()) weather.close(); if(overnightController.isInitialized()) night.close(); live.close(); art.close(); io.shutdownNow(); super.onDestroy() }
+    override fun onDestroy() { releasePadBackground();forgetPages();dialog?.dismiss(); main.removeCallbacksAndMessages(null); if(tmdbController.isInitialized()) tmdb.close(); discover.close(); extra.close();nba.close(); if(warmController.isInitialized()) warm.close(); if(weatherController.isInitialized()) weather.close(); if(overnightController.isInitialized()) night.close(); live.close(); art.close(); io.shutdownNow(); super.onDestroy() }
     override fun onSaveInstanceState(out: Bundle) {
         out.putString("pad_return",keypadReturn);out.putString("pad_focus",keypadFocus)
         out.putInt("carousel_first",carouselFirst)
@@ -565,8 +554,6 @@ class NovaHomeActivity : Activity() {
         } else if(next!="tv:pad") releasePadBackground()
         if(page!=next) remote.reset()
         if(page=="diag:hardware" && page!=next) hardware.stop()
-        // Leaving the acceleration lab ends its process, its drivers and their buffers.
-        if(page=="diag:lab-accel" && page!=next) releaseAccel()
         if(!next.startsWith("tv")) hasCatalogueReturn=false
         if(page=="tv" && next.startsWith("tv:")) {
             hasCatalogueReturn=true

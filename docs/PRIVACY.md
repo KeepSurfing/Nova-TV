@@ -1,9 +1,5 @@
 # Privacy
 
-## Hardware acceleration lab
-
-A normal build computes synthetic data only: it reads no picture, title or viewing history and uses no network. The separate lab build (`-Pnova.tflite=true`) can also run a depth model on one photo that the owner copies into NOVA's `nova-depth` folder; it reads no other picture, uses no network, and writes the resized photo and its depth map in that folder, where they stay until the owner deletes them. Its results stay on the TV, outside backups and settings transfer. The JSON and CSV export, written on request, carries the firmware build fingerprint, which is the same on every TV with that firmware. It carries no serial number, Android ID, address or account.
-
 ## NOVA 0.12.0 : étagère, Quality Lab, Discover
 
 **Contenu contextuel des applications favorites.** Désactivé par défaut. Il n’utilise que les reprises que les applications ont publiées ou que l’historique local a observées, déjà présentes sur l’accueil. Rien n’est demandé à un service, rien n’est inventé, aucun nouveau consentement réseau n’est nécessaire ; les images suivent le consentement existant aux illustrations.

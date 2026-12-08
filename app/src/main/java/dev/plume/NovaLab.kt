@@ -40,7 +40,6 @@ internal enum class LabSection(val key:String,val fr:String,val en:String) {
     NETWORK("lab-network","Réseau","Network"),
     ART("lab-art","Images","Images"),
     TESTS("lab-tests","Tests","Tests"),
-    ACCEL("lab-accel","Accélération","Acceleration"),
     EXPORT("lab-export","Export","Export");
     companion object {fun of(key:String)=entries.firstOrNull {it.key==key}}
 }
@@ -94,7 +93,6 @@ internal object NovaLab {
             LabSection.NETWORK->network(a,::t)
             LabSection.ART->art(a,::t)
             LabSection.TESTS->tests(a,::t)
-            LabSection.ACCEL->accel(a,fr,::t)
             LabSection.EXPORT->note.ifEmpty {listOf(LabRow(t("Rapport","Report"),t("Rien d’enregistré : « Enregistrer le rapport » le copie et l’écrit dans les fichiers de NOVA","Nothing saved: \"Save the report\" copies it and writes it in NOVA's files"),Provenance.NOVA))}
         }
     }
@@ -232,19 +230,6 @@ internal object NovaLab {
         LabRow(t("Lecteur de diagnostic","Diagnostic player"),a.labSurface.playerLast ?: "—",Provenance.NOVA),
         LabRow(t("Mode d’affichage","Display mode"),t("les tests ne changent ni la résolution, ni la fréquence, ni la densité de la TV","the tests change neither the TV's resolution, refresh rate nor density"),Provenance.NOVA),
     )
-
-    /** What the acceleration lab holds: the report carries the verdicts, its own export the full records. */
-    private fun accel(a:NovaHomeActivity,french:Boolean,t:(String,String)->String):List<LabRow> {
-        val records=a.accel.store.all()
-        val rows=mutableListOf(
-            LabRow(t("Laboratoire","Laboratory"),t("inactif tant qu’aucun essai n’est demandé ; processus à part, arrêté en quittant l’écran","idle until a test is asked for; separate process, stopped when the screen is left"),Provenance.NOVA),
-            LabRow(t("Résultats conservés","Stored results"),records.size.toString(),Provenance.NOVA),
-        )
-        for(r in records.sortedBy {it.key}) rows+=LabRow(
-            (if(french) r.backend.fr else r.backend.en)+" · "+workloadLabel(r.workload,french)+" ${r.size} · ${r.precision.name} · ${r.threads}",
-            statusLabel(r.status,french)+(r.medianMs?.let {t(" · médiane "," · median ")+millis(it)} ?: ""),Provenance.NOVA)
-        return rows
-    }
 
     /** Every section, for the export. */
     fun all(a:NovaHomeActivity)=LabSection.entries.filter {it!=LabSection.EXPORT}.map {it to rows(a,it)}

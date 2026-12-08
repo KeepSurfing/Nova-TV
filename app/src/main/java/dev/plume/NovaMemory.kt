@@ -22,13 +22,11 @@ internal object NovaMemory {
         a.art.trim(level>=ComponentCallbacks2.TRIM_MEMORY_BACKGROUND)
         a.restBackdrop()
         a.trimLogos()
-        a.releaseAccel()
     }
 
     /** Android is short of memory while NOVA is in front: what is not on screen goes, the picture on screen stays. */
     fun low(a:NovaHomeActivity) {
         a.art.trim(false)
         a.trimLogos()
-        a.releaseAccel()
     }
 }

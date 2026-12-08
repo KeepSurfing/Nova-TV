@@ -4,23 +4,6 @@ plugins {
     id("com.android.application")
 }
 
-// The acceleration lab's native code builds with this NDK. Without it the app still builds and runs: the lab then
-// says that its native library is missing, and nothing else of NOVA uses native code.
-val novaNdk = "28.2.13676358"
-val sdkDir = rootProject.file("local.properties").takeIf { it.exists() }
-    ?.let { f -> Properties().apply { f.inputStream().use { load(it) } }.getProperty("sdk.dir") }
-    ?: System.getenv("ANDROID_HOME")
-val hasNdk = sdkDir != null && file("$sdkDir/ndk/$novaNdk/source.properties").exists()
-// The commit named in a benchmark record.
-val novaCommit = providers.exec {
-    commandLine("git", "rev-parse", "--short", "HEAD")
-    isIgnoreExitValue = true
-}.standardOutput.asText.map { it.trim().ifEmpty { "unknown" } }
-
-// A lab build that also carries TensorFlow Lite, to try a real model in the acceleration lab: -Pnova.tflite=true.
-// The model itself is never packaged. A normal NOVA has no runtime in it.
-val novaTflite = providers.gradleProperty("nova.tflite").orNull == "true"
-
 // No dependencies on purpose: framework Views only, to keep RAM and APK size minimal.
 android {
     namespace = "dev.plume"
@@ -44,19 +27,6 @@ android {
             .map { if (it.startsWith("### ")) "#" + it.removePrefix("### ") else it.removePrefix("- ") }
         require(notes.isNotEmpty()) { "CHANGELOG.md has no entries under \"## $versionName\"" }
         resValue("string", "whats_new", notes.joinToString("\\n") { it.replace("'", "\\'").replace("\"", "\\\"") })
-        buildConfigField("String", "GIT_COMMIT", "\"${novaCommit.getOrElse("unknown")}\"")
-        if (hasNdk) ndk {
-            // Every ABI by default; -Pnova.abi=armeabi-v7a builds for the TCL alone.
-            abiFilters += providers.gradleProperty("nova.abi").orNull?.split(',')
-                ?: listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
-        }
-    }
-
-    sourceSets["main"].kotlin.directories += if (novaTflite) "src/tflite/java" else "src/notflite/java"
-
-    if (hasNdk) {
-        ndkVersion = novaNdk
-        externalNativeBuild { ndkBuild { path = file("src/main/jni/Android.mk") } }
     }
 
     buildFeatures {
@@ -105,15 +75,12 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            if (novaTflite) proguardFiles("proguard-tflite.pro")
             signingConfig = signingConfigs.findByName("release")
         }
     }
 }
 
 dependencies {
-    // Apache-2.0, the lab build only: see docs/third-party/TENSORFLOW_LITE_LAB.md.
-    if (novaTflite) implementation("org.tensorflow:tensorflow-lite:2.16.1")
     testImplementation("junit:junit:4.13.2")
     testDebugImplementation("org.robolectric:robolectric:4.16.1")
 }

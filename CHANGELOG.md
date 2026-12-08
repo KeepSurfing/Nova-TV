@@ -19,8 +19,6 @@ Put changes that are not released under `## Unreleased`. Rename that heading to 
 - NOVA has a **Discover** tab. It shows Netflix and Prime Video series for each household member and for both.
 - The series come from TMDB. NOVA asks only after your agreement and with your key.
 - Select **My tastes** to like or avoid genres. On a series, mark it as seen, to watch or not interested.
-- NOVA has a hardware acceleration lab. Open **NOVA Quality Lab**, **Acceleration**. It runs nothing until you press a button.
-- The lab compares the CPU, the GPU and the MediaTek drivers on a synthetic network. It shows each failure as a failure.
 - NOVA gives back the picture of the moving wall when you leave it from Home.
 
 ## 0.13.1

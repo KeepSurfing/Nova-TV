@@ -206,18 +206,15 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
         }
     }
     fun show() {
-        if(section!=LabSection.ACCEL.key) collect()
+        collect()
         u.setBackgroundColor(NovaDesign.obsidian);val rows=mutableListOf<List<View>>();rows+=novaHeader(a)
         u.place(u,u.label(if(lab) "NOVA Quality Lab" else if(section=="hardware") t("Téléviseur et compatibilité","TV and compatibility") else "Diagnostics",62,NovaDesign.pearl,"sans-serif-light"),76,139,1680,78)
         val device="NOVA $novaVersion  ·  Android ${Build.VERSION.RELEASE}"+(if(NovaDemo.available) "  ·  "+Build.MODEL else "")+if(a.demo) "  ·  "+t("Démo","Demo") else ""
         u.place(u,u.label(device,23,NovaDesign.muted),77,222,1750,40)
         val tabs=labels.mapIndexed { i,(key,label)->u.button(label,"diag:"+key,primary=key==section,lift=false) { a.go("diag:"+key) }.also {
             val step=if(labels.size>7) 226 else 254
-            // The lab's tabs share the width of the page.
-            val wide=1768/labels.size
-            if(lab) u.place(u,it,76+i*wide,285,wide-10,60) else u.place(u,it,76+i*step,285,step-10,60)
+            if(lab) u.place(u,it,76+i*221,285,211,60) else u.place(u,it,76+i*step,285,step-10,60)
         } }; rows+=tabs
-        if(section==LabSection.ACCEL.key) {NovaAccelPage(a).show(tabs,rows);return}
         val actions=mutableListOf<Pair<String,()->Unit>>()
         actions+=t("Actualiser","Refresh") to { if(section=="nba") a.go("nba") else a.read() }
         if(section=="watch" && !a.demo && a.checkSelfPermission("android.permission.READ_TV_LISTINGS")!=PackageManager.PERMISSION_GRANTED)

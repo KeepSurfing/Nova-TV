@@ -4,9 +4,9 @@
 
 Voir [architecture/NOVA_DISCOVER.md](architecture/NOVA_DISCOVER.md). Section `discover` de l’en-tête (`NovaDiscoverScreen`), listes calculées par `DiscoverShelves`, catalogue cherché par `NovaDiscover.refresh` (page au premier plan seulement) et lu par `DiscoverFeed`. Le formulaire du foyer et l’attribution restent sur `settings:discover`.
 
-## Laboratoire d’accélération et gouverneur mémoire (non publié)
+## Gouverneur mémoire (non publié)
 
-Voir [architecture/NOVA_NEURAL_ACCELERATION.md](architecture/NOVA_NEURAL_ACCELERATION.md) et [architecture/NOVA_ARM32_OPTIMIZATION.md](architecture/NOVA_ARM32_OPTIMIZATION.md). Entrée `diag:lab-accel` (`NovaAccelPage`), processus `:accel` à la demande (`NovaAccelService`), natif dans `app/src/main/jni` (compilé seulement avec le NDK). `NovaMemory` réunit ce que NOVA rend quand Android le demande.
+`NovaMemory` réunit ce que NOVA peut reconstruire et ce qu’il rend quand Android le demande : hors écran, le cache d’images (vidé à partir de `TRIM_MEMORY_BACKGROUND`, réduit au quart avant), l’image du fond animé et les logos NBA ; au premier plan avec `onLowMemory`, le cache réduit et les logos, jamais l’image à l’écran.
 
 ## 0.13.1 : effet lent et transition cumulables
 
