@@ -143,15 +143,52 @@ environ 1 700 vues, 196 Mio de tas natif alloué), le nouveau quelques minutes (
 | Meilleure latence de bout en bout ? | 64 : CPU FP32 (0,74 ms) ; 128 et 256 : MDLA INT8 (2,53 et 5,26 ms), Neuron au même niveau |
 | Moindre mémoire ajoutée ? | CPU optimisé (de l’ordre du Mio à 64) ; crêtes NOT TESTED |
 | Segmentation entièrement sur la TV ? | NOT TESTED (aucun modèle) |
-| Profondeur entièrement sur la TV ? | NOT TESTED (aucun modèle) |
+| Profondeur entièrement sur la TV ? | PASS : 0,4 s par image avec Neuron (partiel), 0,84 s au CPU |
 | Cohabitation sûre avec l’interface ? | Isolation, mémoire et température : PASS ; navigation pendant un essai : NOT TESTED |
-| Living Scene sans TrueNAS ? | NOT TESTED ([étude](../architecture/NOVA_LIVING_SCENE_FEASIBILITY.md)) |
+| Living Scene sans TrueNAS ? | Calcul de la profondeur : PASS ; effet non construit ([étude](../architecture/NOVA_LIVING_SCENE_FEASIBILITY.md)) |
 
-## Modèle de profondeur : en attente de la TV
+## Modèle de profondeur (MiDaS small INT8)
 
-NOT TESTED. La variante labo (`-Pnova.tflite=true`, armeabi-v7a) est construite ; rien n’a encore tourné. Après
-l’avoir installée, ouvrir une fois l’onglet Accélération (il crée le dossier), puis copier le modèle et une photo
-choisie par le propriétaire :
+**Mesuré le 8 décembre 2026**, variante labo du commit `f033169` (armeabi-v7a, TensorFlow Lite 2.16.1), entrée
+256 × 256, 30 passages, une campagne puis un passage Neuron sur une image. Exports et journaux hors dépôt, dans
+`diagnostics/TCL-65C89L/profondeur-20261208/`.
+
+| | CPU référence | CPU optimisé (XNNPACK, 1, 2, 4 fils) | GPU | MDLA | Neuron |
+| --- | --- | --- | --- | --- | --- |
+| État | PASS | PASS | non pris en charge | délégation inconnue | **partielle** |
+| Délégation annoncée | noyaux de base | 131 / 138 | — | aucune ligne | **121 / 138**, 7 morceaux |
+| Compilation | 92 ms | 232 à 236 ms | — | 104 ms | 3,1 s |
+| Premier passage | 1,04 s | 0,89 à 0,90 s | — | 1,03 s | 458 ms |
+| Médiane / P95 | 957 / 971 ms | 839 / 850 ms | — | 958 / 972 ms | **397 / 405 ms** |
+| Cœurs occupés | 0,98 | 0,99 | — | 0,98 | 0,95 |
+| Écart quadratique relatif | 0 (référence) | 2,3 % | — | 0 | 2,5 % (1,6 % sur l’image) |
+| PSS de `:accel` après | 75 Mio | 63 à 78 Mio | — | 98 Mio | 102 Mio |
+
+- **Neuron est environ deux fois plus rapide que le meilleur CPU.** Il occupe encore un cœur à 95 % : une bonne part
+  des 397 ms reste vraisemblablement au CPU.
+- **MDLA seul ne prend rien** : le journal du pilote refuse les entrées et sorties FP32 du modèle. Son temps est celui
+  du CPU, et le labo ne l’a pas présenté comme accéléré.
+- Le pilote Neuron nomme les opérations qu’il laisse : la quantification d’entrée et les cinq agrandissements
+  bilinéaires (`HalfPixelCenters is unsupported`). TensorFlow Lite en laisse 17 au CPU sans toutes les nommer.
+- Le nombre de fils ne change rien : TensorFlow Lite n’a occupé qu’un cœur. Cause non établie.
+- `MemAvailable` entre 570 et 594 Mio, thermique `NONE`, une image lente de NOVA sur 17 à 19 par essai, aucun plantage.
+
+**Défaut trouvé sur la TV, corrigé dans `f033169`.** Le modèle était projeté en mémoire depuis le dossier partagé de
+NOVA. SELinux interdit au pilote MediaTek de lire ce fichier : `getSupportedOperations` échouait et tout restait sur le
+CPU (958 ms pour les deux appareils, état « délégation inconnue »). Le modèle est maintenant lu dans la mémoire du
+processus, et un échec annoncé du pilote donne `COMPILATION_FAILED` sans chronométrage. Ce second point n’est vérifié
+que par un test sur PC.
+
+**Qualité, un seul essai** sur une illustration fictive du projet (`nova_glasshouse`, ni photo ni contenu de
+l’utilisateur), calculée par Neuron : la silhouette est nettement détachée, le fond de la verrière recule, la paroi de
+droite reste proche ; les détails fins (chaises, plantes, ferronnerie) sont lissés. Cela ne dit rien de la qualité sur
+des affiches variées.
+
+Après l’essai : build précédent réinstallé (`46b47c37…`), dossier `nova-depth` effacé. Les installations ont coupé les
+assistances d’accessibilité, à réactiver par le propriétaire.
+
+Pour refaire l’essai : installer la variante labo, ouvrir une fois l’onglet Accélération (il crée le dossier), copier
+le modèle et éventuellement une image (`photo.jpg`, `.png` ou `.webp`) :
 
 ```powershell
 adb -s 192.168.1.243:PORT push artifacts\models\midas-v2.1-small\midas_v2_1_small_quant.tflite /sdcard/Android/data/dev.novatv.launcher/files/nova-depth/
@@ -160,9 +197,6 @@ adb -s 192.168.1.243:PORT push artifacts\models\midas-v2.1-small\midas_v2_1_smal
 ```powershell
 adb -s 192.168.1.243:PORT push CHEMIN_PHOTO.jpg /sdcard/Android/data/dev.novatv.launcher/files/nova-depth/photo.jpg
 ```
-
-Choisir « Test : Profondeur (MiDaS) », « Comparer les moteurs », « Exporter », « Libérer ». Relever la ligne
-« Délégation » avant de lire un temps MDLA ou Neuron. Réinstaller ensuite le build normal et effacer le dossier.
 
 ## Procédure
 

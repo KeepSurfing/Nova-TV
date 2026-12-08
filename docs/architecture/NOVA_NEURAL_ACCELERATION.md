@@ -151,12 +151,12 @@ Vérifié sur le TCL 65C89L le 7 décembre 2026 ([mesures](../benchmarks/TCL_65C
 nuanceurs GPU, NNAPI sur MDLA et Neuron, frontière JNI et démarrage du processus `:accel`, avec des réponses dans la
 tolérance. La TV a révélé une entrée manquante dans le modèle NNAPI, corrigée.
 
-Vérifié sur le PC pour le modèle de profondeur : le chemin complet avec un moteur factice (états, délégation lue,
-cartes écrites), l’écran, et la construction des deux variantes. **TensorFlow Lite et le modèle n’ont jamais tourné** :
-ni sur le PC, ni sur la TV.
+Pour le modèle de profondeur : le chemin complet avec un moteur factice sur le PC, puis TensorFlow Lite et MiDaS sur
+la TV le 8 décembre 2026 ([mesures](../benchmarks/TCL_65C89L_NEURAL_BENCHMARK.md)). Neuron prend 121 opérations sur
+138 ; MDLA seul n’en prend aucune.
 
-**Non vérifié :** la navigation pendant un essai, les crêtes de mémoire, la preuve physique d’un accélérateur, et tout
-modèle réel sur la TV.
+**Non vérifié :** la navigation pendant un essai, les crêtes de mémoire, la preuve physique d’un accélérateur, et la
+qualité des cartes sur des images variées.
 
 Reproduire la vérification PC :
 
