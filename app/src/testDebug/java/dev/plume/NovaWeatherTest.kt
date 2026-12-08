@@ -260,7 +260,7 @@ class NovaWeatherTest {
         a.go("nba",true,"nav:nba");settle();view("nav:nba").requestFocus();settle()
         key(KeyEvent.KEYCODE_DPAD_RIGHT)
         assertEquals("today",a.page);assertEquals("nav:today",focused())
-        assertEquals(listOf("home","tv","nba","today","apps","settings"),novaSections)
+        assertEquals(listOf("home","tv","nba","today","discover","apps","settings"),novaSections)
         until("demo weather") {a.ui.findViewWithTag<View>("today:now")!=null}
         snap("v90-today")
         key(KeyEvent.KEYCODE_DPAD_DOWN);assertEquals("today:now",focused())
@@ -276,8 +276,8 @@ class NovaWeatherTest {
         assertTrue("hours scrolled away stay out of sight",(scroller.parent as android.view.ViewGroup).clipChildren)
         move(View.FOCUS_DOWN);assertTrue(focused(),focused()!!.startsWith("today:day:"))
         move(View.FOCUS_UP);move(View.FOCUS_UP);assertEquals("nav:today",focused())
-        // Applications follows, then back.
-        key(KeyEvent.KEYCODE_DPAD_RIGHT);assertEquals("apps",a.page);key(KeyEvent.KEYCODE_DPAD_LEFT);assertEquals("today",a.page)
+        // Discover follows, then back.
+        key(KeyEvent.KEYCODE_DPAD_RIGHT);assertEquals("discover",a.page);key(KeyEvent.KEYCODE_DPAD_LEFT);assertEquals("today",a.page)
         a.onBackPressed();settle();assertEquals("home",a.page)
     }
 

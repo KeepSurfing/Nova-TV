@@ -54,7 +54,7 @@ internal class NovaDiscoverPage(private val a:NovaHomeActivity) {
         val block=lines.joinToString("\n\n")
         u.place(u,u.label(block,size,color,lines=14).apply {gravity=Gravity.TOP},76,y,1500,if(height>0) height else 520)
     }
-    private fun leave() {a.go("settings",restore="discover")}
+    private fun leave() {if(d.returnToTab) {d.returnToTab=false;a.go("discover")} else a.go("settings",restore="discover")}
 
     // Not switched on.
     private fun intro() {
@@ -98,9 +98,12 @@ internal class NovaDiscoverPage(private val a:NovaHomeActivity) {
             if(problem!=null) Toast.makeText(a,when(problem) {
                 "blank"->t("Les deux prénoms sont nécessaires.","Both names are needed.");"long"->t("Un prénom est trop long.","A name is too long.")
                 "same"->t("Les deux prénoms doivent différer.","The two names must differ.");else->t("Deux membres sont nécessaires.","Two members are needed.")},Toast.LENGTH_LONG).show()
-            else {d.saveHousehold(dr.names.toList(),dr.profiles.map {it.toMap()});a.draw()}
+            else {
+                d.saveHousehold(dr.names.toList(),dr.profiles.map {it.toMap()})
+                if(d.returnToTab) leave() else a.draw()
+            }
         }
-        val cancel=u.button(t("Annuler","Cancel"),"discover:cancel",lift=false) {d.draft=null;if(d.household==null) leave() else a.draw()}
+        val cancel=u.button(t("Annuler","Cancel"),"discover:cancel",lift=false) {d.draft=null;if(d.household==null || d.returnToTab) leave() else a.draw()}
         u.place(u,save,76,720,560,64);u.place(u,cancel,660,720,320,64)
         rows+=listOf(columns[0][0],columns[1][0]);rows+=listOf(columns[0][1],columns[1][1]);rows+=listOf(columns[0][2],columns[1][2]);rows+=listOf(save,cancel)
     }
@@ -150,7 +153,7 @@ internal class NovaDiscoverPage(private val a:NovaHomeActivity) {
             }
         }
         caption("")
-        caption(t("Recommandations : aucune pour l’instant. Il faut d’abord des métadonnées d’une source que vous aurez autorisée et assez de titres attribués. NOVA ne propose rien qu’il ne sache expliquer.","Recommendations: none yet. They need metadata from a source you allow and enough assigned titles. NOVA proposes nothing it cannot explain."),NovaDesign.muted,22,70)
+        caption(t("Les séries à découvrir sont dans l’onglet « Découvrir », en haut de l’écran. Les titres attribués ici les affinent.","Series to discover are in the “Discover” tab at the top of the screen. Titles assigned here refine them."),NovaDesign.muted,22,70)
         val actionRow=LinearLayout(a).apply {orientation=LinearLayout.HORIZONTAL;clipChildren=false}
         val edit=u.button(t("Modifier le foyer","Edit household"),"discover:edit",lift=false) {d.draft=draftOf(h);a.draw()}
         val erase=u.button(if(member!=null) t("Effacer les données de ","Erase the data of ")+member.displayName else t("Effacer les titres à attribuer","Erase titles to assign"),"discover:erase",lift=false) {

@@ -9,7 +9,7 @@ import android.widget.ImageView
 import android.widget.TextClock
 import android.widget.TextView
 
-private val headerEntries=listOf(Triple("home",R.string.n_home,142),Triple("tv",R.string.n_tv,83),Triple("nba",R.string.n_nba,113),Triple("today",R.string.n_today,190),Triple("apps",R.string.n_apps,198),Triple("settings",R.string.n_settings,83))
+private val headerEntries=listOf(Triple("home",R.string.n_home,126),Triple("tv",R.string.n_tv,72),Triple("nba",R.string.n_nba,90),Triple("today",R.string.n_today,172),Triple("discover",R.string.n_discover,158),Triple("apps",R.string.n_apps,178),Triple("settings",R.string.n_settings,74))
 internal const val pillMs=150L
 private fun headerOffset(index:Int)=headerEntries.take(index).sumOf {it.third+8}
 
@@ -59,7 +59,7 @@ internal class NovaHeader(private val a:NovaHomeActivity,val signature:String,un
         }
         val clock=a.prefs.getBoolean("clock",true)
         badge=u.label("",21,NovaDesign.muted).apply { gravity=Gravity.END or Gravity.CENTER_VERTICAL }
-        slot(badge,1196,42,if(clock) 206 else 648,48)
+        slot(badge,1262,42,if(clock) 170 else 582,48)
         if(clock) {
             val device=a.applicationContext
             val loc=device.resources.configuration.locales[0]

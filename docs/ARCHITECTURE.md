@@ -1,5 +1,9 @@
 # Architecture
 
+## Onglet « Découvrir » (non publié)
+
+Voir [architecture/NOVA_DISCOVER.md](architecture/NOVA_DISCOVER.md). Section `discover` de l’en-tête (`NovaDiscoverScreen`), listes calculées par `DiscoverShelves`, catalogue cherché par `NovaDiscover.refresh` (page au premier plan seulement) et lu par `DiscoverFeed`. Le formulaire du foyer et l’attribution restent sur `settings:discover`.
+
 ## Laboratoire d’accélération et gouverneur mémoire (non publié)
 
 Voir [architecture/NOVA_NEURAL_ACCELERATION.md](architecture/NOVA_NEURAL_ACCELERATION.md) et [architecture/NOVA_ARM32_OPTIMIZATION.md](architecture/NOVA_ARM32_OPTIMIZATION.md). Entrée `diag:lab-accel` (`NovaAccelPage`), processus `:accel` à la demande (`NovaAccelService`), natif dans `app/src/main/jni` (compilé seulement avec le NDK). `NovaMemory` réunit ce que NOVA rend quand Android le demande.

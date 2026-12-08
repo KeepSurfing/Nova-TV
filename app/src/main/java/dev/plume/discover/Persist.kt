@@ -51,12 +51,15 @@ internal object DiscoverFile {
         val root=JSONObject().put("v",VERSION)
         d.selected?.let {root.put("selected",it)}
         d.household?.let {h->
-            root.put("members",JSONArray(h.members.map {JSONObject().put("id",it.id.value).put("name",it.displayName).put("at",it.createdAt).put("rewatch",it.preferences.allowRewatch)}))
+            root.put("members",JSONArray(h.members.map {JSONObject().put("id",it.id.value).put("name",it.displayName).put("at",it.createdAt).put("rewatch",it.preferences.allowRewatch)
+                .put("liked",JSONArray(it.preferences.likedGenres.toList())).put("avoided",JSONArray(it.preferences.avoidedGenres.toList()))}))
             root.put("accounts",JSONArray(h.accounts.map {JSONObject().put("ref",it.ref.value).put("provider",it.provider.value).put("alias",it.alias)}))
             root.put("bindings",JSONArray(h.bindings.map {b->JSONObject().put("acc",b.account.value).put("label",b.profileLabel).put("members",JSONArray(b.members.map {it.value}))
                 .put("status",b.status.name).put("ver",b.verification.name).put("c",b.createdAt).put("u",b.updatedAt).apply {b.providerProfileId?.let {put("pid",it)}}}))
         }
-        root.put("titles",JSONArray(d.catalog.titles().map {t->JSONObject().put("id",t.id.toString()).put("name",t.originalTitle).apply {t.releaseYear?.let {put("y",it)}}}))
+        root.put("titles",JSONArray(d.catalog.titles().map {t->JSONObject().put("id",t.id.toString()).put("name",t.originalTitle).apply {
+            t.releaseYear?.let {put("y",it)};t.localizedTitle?.let {put("local",it)};if(t.genres.isNotEmpty()) put("g",JSONArray(t.genres.toList()))
+        }}))
         val dump=d.store.dump()
         root.put("people",JSONArray(dump.members.map {(m,x)->JSONObject().put("id",m.value).put("events",JSONArray(x.events.map(::encode)))
             .put("ratings",JSONObject().apply {x.ratings.forEach {(c,s)->put(c.toString(),s)}})
@@ -71,14 +74,14 @@ internal object DiscoverFile {
         val data=DiscoverData(selected=root.optString("selected").takeIf {it.isNotEmpty()})
         if(root.has("members")) {
             val members=root.getJSONArray("members").let {a->(0 until a.length()).map {a.getJSONObject(it)}}.map {
-                HouseholdMember(MemberId(it.getString("id")),it.getString("name"),null,it.getLong("at"),MemberPreferences(allowRewatch=it.optBoolean("rewatch")))}
+                HouseholdMember(MemberId(it.getString("id")),it.getString("name"),null,it.getLong("at"),MemberPreferences(likedGenres=strings(it.optJSONArray("liked")).toSet(),avoidedGenres=strings(it.optJSONArray("avoided")).toSet(),allowRewatch=it.optBoolean("rewatch")))}
             val accounts=root.getJSONArray("accounts").let {a->(0 until a.length()).map {a.getJSONObject(it)}}.map {ProviderAccount(AccountRef(it.getString("ref")),ProviderId(it.getString("provider")),it.getString("alias"))}
             val bindings=root.getJSONArray("bindings").let {a->(0 until a.length()).map {a.getJSONObject(it)}}.map {b->
                 ProviderProfileBinding(AccountRef(b.getString("acc")),b.getString("label"),b.optString("pid").takeIf {it.isNotEmpty()},strings(b.getJSONArray("members")).map(::MemberId).toSet(),
                     BindingStatus.valueOf(b.getString("status")),Verification.valueOf(b.getString("ver")),b.getLong("c"),b.getLong("u"))}
             data.household=Household(members,accounts,bindings)
         }
-        root.optJSONArray("titles")?.let {a->for(i in 0 until a.length()) {val t=a.getJSONObject(i);data.catalog.put(Title(content(t.getString("id")),t.getString("name"),releaseYear=if(t.has("y")) t.getInt("y") else null))}}
+        root.optJSONArray("titles")?.let {a->for(i in 0 until a.length()) {val t=a.getJSONObject(i);data.catalog.put(Title(content(t.getString("id")),t.getString("name"),t.optString("local").takeIf {it.isNotEmpty()},if(t.has("y")) t.getInt("y") else null,genres=strings(t.optJSONArray("g")).toSet()))}}
         val members=linkedMapOf<MemberId,MemberDump>()
         root.optJSONArray("people")?.let {a->for(i in 0 until a.length()) {
             val p=a.getJSONObject(i);val r=p.getJSONObject("ratings")

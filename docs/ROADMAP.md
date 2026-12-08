@@ -1,5 +1,9 @@
 # Milestone record
 
+## Non publié · onglet « Découvrir » : séries à découvrir par membre
+
+Onglet dans l’en-tête, une page par membre et une pour les deux, une rangée Netflix et une rangée Prime Video. Catalogue public TMDB (disponibilité JustWatch) avec accord distinct et clé du foyer ; tri sur le téléviseur. Vérifié sur le PC avec une source factice ; **non essayé avec le vrai TMDB ni sur le téléviseur**.
+
 ## Non publié · ARM32 et laboratoire d’accélération
 
 Audit ARM32 (rien d’incompatible), gouverneur mémoire, laboratoire d’accélération inactif par défaut. Vérifié sur le PC (tests unitaires, noyaux C scalaires comparés à la référence, compilation NDK r28c des quatre architectures). **Mesuré sur le TCL le 7 décembre 2026** ([résultats](benchmarks/TCL_65C89L_NEURAL_BENCHMARK.md)) : MDLA et Neuron utilisables par NNAPI, fluidité du lanceur inchangée. Avec l’accord du 7 décembre, une variante labo séparée essaie MiDaS small INT8 par TensorFlow Lite. **Exécuté sur le TCL le 8 décembre** : 0,4 s par image avec Neuron (121 opérations sur 138), 0,84 s au CPU ; MDLA seul ne prend pas ce modèle. Reste aussi la navigation pendant un essai. Living Scene non construit.

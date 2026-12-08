@@ -358,6 +358,8 @@ class NovaHomeActivity : Activity() {
     }
     override fun onResume() {
         super.onResume(); NovaNumberKey.front(this); if(packagesChangedSinceLastCheck()) packagesDirty=true; active = true;zapping.resume();extra.start(); if (page=="nba") nba.enter(); if (page=="today") enterToday()
+        // Back on the lists after a search was cut short, or a day later: they are looked for again.
+        if(page=="discover") {val before=discover.revision;discover.refresh();if(discover.revision!=before) discoverChanged()}
         main.removeCallbacks(assistCheck); main.postDelayed(assistCheck,assistNoticeDelayMs)
         main.removeCallbacks(prepareData); main.postDelayed(prepareData,warmDelayMs)
         homePage?.refreshWelcome()
@@ -484,6 +486,7 @@ class NovaHomeActivity : Activity() {
         extra.pause();retirePage?.invoke();hardware.stop();if(fxController.isInitialized()) fx.pause();if(labSurfaceController.isInitialized()) labSurface.close();lab.stop(false);releaseAccel();remote.reset(); live.recording=false;live.events.clear()
         main.removeCallbacks(assistCheck);main.removeCallbacks(prepareData);if(warmController.isInitialized()) warm.stop()
         if(tmdbController.isInitialized()) tmdb.stop()
+        discover.stop()
         active = false; nbaView?.cancelPress();live.pause(); probeSignal?.cancel(); main.removeCallbacks(lateRefresh); nba.stop(); stopToday(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
         destinations.evictAll();keeper.stop();interruptedArtwork=art.cancelPending()
         contentResolver.unregisterContentObserver(observer); unregisterReceiver(packages)
@@ -519,7 +522,7 @@ class NovaHomeActivity : Activity() {
         super.onLowMemory()
         NovaMemory.low(this)
     }
-    override fun onDestroy() { releasePadBackground();forgetPages();dialog?.dismiss(); releaseAccel(); main.removeCallbacksAndMessages(null); if(tmdbController.isInitialized()) tmdb.close(); extra.close();nba.close(); if(warmController.isInitialized()) warm.close(); if(weatherController.isInitialized()) weather.close(); if(overnightController.isInitialized()) night.close(); live.close(); art.close(); io.shutdownNow(); super.onDestroy() }
+    override fun onDestroy() { releasePadBackground();forgetPages();dialog?.dismiss(); releaseAccel(); main.removeCallbacksAndMessages(null); if(tmdbController.isInitialized()) tmdb.close(); discover.close(); extra.close();nba.close(); if(warmController.isInitialized()) warm.close(); if(weatherController.isInitialized()) weather.close(); if(overnightController.isInitialized()) night.close(); live.close(); art.close(); io.shutdownNow(); super.onDestroy() }
     override fun onSaveInstanceState(out: Bundle) {
         out.putString("pad_return",keypadReturn);out.putString("pad_focus",keypadFocus)
         out.putInt("carousel_first",carouselFirst)
@@ -598,6 +601,8 @@ class NovaHomeActivity : Activity() {
     private var refreshAfterSwipe=false
     /** The shown page changed: build it again. The other section pages compare their stamp on their next visit. */
     internal fun draw(remember: Boolean = true) = present(remember,false)
+    /** A search for series ended: the page that waits for it is built again. */
+    internal fun discoverChanged() { if(page=="discover" && active) draw() }
     private fun present(remember:Boolean,reuse:Boolean) {
         if(zapping.holdRedraw()) return
         if(remember && retirePage!=null){refreshAfterSwipe=true;return}
@@ -643,6 +648,7 @@ class NovaHomeActivity : Activity() {
             } else host.addView(ui,FrameLayout.LayoutParams(ui.px(1920),ui.px(1080),Gravity.CENTER))
             when(page) {
                 "settings:discover" -> NovaDiscoverPage(this).show()
+                "discover" -> NovaDiscoverScreen(this).also { ui.page=it }.show()
                 "settings:walls" -> wallpaperSettings(this)
                 "settings:cinema" -> cinemaSettings(this)
                 "settings","settings:history","settings:homebutton","settings:youtube","settings:shortcuts","settings:zapping" ->
@@ -914,11 +920,12 @@ class NovaHomeActivity : Activity() {
         if(labSurfaceController.isInitialized() && labSurface.open) { labSurface.close();return }
         if(zapping.open) { zapping.close();return }
         if(page=="today" && todayView?.back()==true) return
+        if(page=="discover" && discover.tasteOf!=null) { discover.tasteOf=null;focusKey="series:taste";draw(false);return }
         if((ui.page as? NovaSettings)?.back()==true) return
         if(page=="home" && homePage?.immersive==true) homePage?.restoreMenu() else if(page=="tv:pad") closeKeypad() else if(page in setOf("settings:homebutton","settings:youtube","settings:shortcuts")) {
             // Opened from the settings panel, or from the television remote page: Back returns where it came from.
             if(settingsOpened==page) {settingsOpened=null;go("settings",restore="open:"+page.substringAfter(':'))} else go("tv:remote")
-        } else if(page in setOf("settings:history","settings:walls","settings:cinema","settings:discover")) go("settings",restore=page.substringAfter(':')) else if(page=="settings:zapping") go("home") else if(page=="tv:test") go("tv:status") else if(page in setOf("tv:guide","tv:manage")) go("tv") else if(page in setOf("tv:status","tv:remote","tv:settings")) go("settings") else if(page.startsWith("diag:")) go("settings") else if (page != "home") go("home") else if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+        } else if(page=="settings:discover" && discover.returnToTab) { discover.returnToTab=false;discover.draft=null;go("discover") } else if(page in setOf("settings:history","settings:walls","settings:cinema","settings:discover")) go("settings",restore=page.substringAfter(':')) else if(page=="settings:zapping") go("home") else if(page=="tv:test") go("tv:status") else if(page in setOf("tv:guide","tv:manage")) go("tv") else if(page in setOf("tv:status","tv:remote","tv:settings")) go("settings") else if(page.startsWith("diag:")) go("settings") else if (page != "home") go("home") else if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             ui.findViewWithTag<View>("nav:home")?.requestFocus()
         } else super.onBackPressed()
     }

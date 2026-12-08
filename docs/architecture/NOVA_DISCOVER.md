@@ -1,4 +1,6 @@
-# NOVA Discover — fondation (0.12.0)
+# NOVA Discover
+
+> Les écrans sont venus après la fondation : le formulaire du foyer en 0.13.0, puis l’onglet « Découvrir » (voir plus bas). Le texte qui suit décrit la fondation telle qu’elle a été livrée en 0.12.0.
 
 NOVA Discover est la couche de découverte personnalisée de NOVA pour un foyer de **deux personnes au plus**. Cette version livre la **fondation** : le modèle de données, les règles d’attribution, la capacité des fournisseurs, l’import de données exportées par l’utilisateur, le catalogue partagé, un moteur de recommandation déterministe et le mode « Ensemble ». Il n’y a **aucun écran de production** : l’accueil, la reprise de lecture, les favoris, la TV, la NBA et la météo restent communs et inchangés. Le code vit dans `app/src/main/java/dev/plume/discover/`, séparé du lanceur, et n’est relié à aucune page tant qu’un indicateur de fonctionnalité ne l’active pas.
 
@@ -69,6 +71,18 @@ Une future « NOVA Core » sur le serveur du foyer pourrait héberger le catalog
 
 L’écran existe : facultatif, désactivé par défaut, sous Réglages → Accueil. Le foyer saisit deux prénoms et, pour chacun, un profil Prime Video et un profil Netflix (étiquettes déclarées). Chaque personne a une page scindée par fournisseur ; Ensemble montre l’intersection et les titres partagés ; « À attribuer » reçoit les reprises publiées. Le stockage est un fichier hors sauvegarde (`noBackupFilesDir/discover.json`). Détails dans [ARCHITECTURE.md](../ARCHITECTURE.md).
 
+## Onglet « Découvrir » : séries à découvrir
+
+**Ce qui s’affiche.** Une page par membre et une page « Ensemble », avec une rangée Netflix et une rangée Prime Video de quinze séries au plus. Une série déjà sur la rangée Netflix n’est pas répétée. Le foyer règle, par membre, les genres aimés ou évités, et sur chaque série : « À voir », « Déjà vue » (aimée ou non), « Pas intéressé ». OK propose d’ouvrir l’application : NOVA n’a pas de lien vers la fiche et le dit.
+
+**Source.** `/discover/tv` de TMDB, filtré par fournisseur (8 Netflix, 119 Prime Video), pays de l’appareil, offre par abonnement : trois pages populaires et deux pages bien notées par fournisseur, dix demandes. La disponibilité vient de JustWatch et ne prouve pas que la formule du foyer l’inclut.
+
+**Consentement et envoi.** Interrupteur `discover_tmdb`, distinct de celui des fonds sans texte, absent du transfert ; même clé que ces fonds. Une demande porte le fournisseur, le pays, la langue, des filtres fixes et la clé. Elle ne porte aucun titre regardé, aucun prénom, aucun membre. Les titres attribués à un membre sont rapprochés du catalogue **par leur nom, sur le téléviseur** ; une série absente du catalogue chargé n’influence donc rien.
+
+**Moment et conservation.** Recherche seulement quand la page est à l’écran, si la liste a plus d’un jour, ou sur « Actualiser » ; jamais en mode privé ni en démonstration, aucune relance automatique après un échec. Fichier `noBackupFilesDir/discover-catalog.json`, gardé six mois au plus, effacé avec l’accord ou par « Tout effacer ». Affiches `w342` dans le cache d’images TMDB.
+
+**Classement.** `DeterministicEngine` avec un composant de popularité. Sans goûts ni titres attribués, les listes sont les mêmes pour les deux : séries populaires et bien notées.
+
 ## Aperçu de développement
 
 Aucun aperçu n’est exposé par la version de production. Le lot suivant pourra ajouter une page de laboratoire dans NOVA Quality Lab, **derrière un indicateur de fonctionnalité désactivé par défaut** et alimentée seulement de données synthétiques du jeu de sources debug.
@@ -79,4 +93,4 @@ Aucun aperçu n’est exposé par la version de production. Le lot suivant pourr
 
 ## Limites connues
 
-Aucun fournisseur n’est vérifié sur la TV. L’export Netflix n’a pas été essayé sur un vrai fichier. Aucun écran ne l’expose. Les recommandations ne sont donc pas personnalisées pour un vrai foyer tant que des données réelles n’ont pas été importées par lui.
+Aucun fournisseur n’est vérifié sur la TV. L’export Netflix n’a pas été essayé sur un vrai fichier. La recherche de séries n’a pas été essayée avec le vrai TMDB ni sur le téléviseur. La personnalisation dépend des goûts, des avis et des titres que le foyer donne.

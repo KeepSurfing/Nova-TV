@@ -153,6 +153,8 @@ internal class NovaTmdb(private val a:NovaHomeActivity) {
     val consent get()=a.prefs.getBoolean("tmdb_images",false)
     private val credential get()=secrets.getString(credentialKey,null)?.let(::tmdbCredential)
     val hasKey get()=credential!=null
+    /** For another TMDB reader of NOVA with its own consent. Never shown, never written elsewhere. */
+    fun secret():String?=credential
     /** TMDB pictures are shown, and may be asked for. */
     val ready get()=consent && hasKey && !a.demo && !a.prefs.getBoolean("private",false)
     /** What the last exchange said of the credential: "ok", "refused" or "unreachable". Not kept. */
