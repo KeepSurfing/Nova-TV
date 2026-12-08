@@ -102,4 +102,4 @@ Shipped the adaptive media row, clock/date, provider-compatible projections, pub
 
 ## Relief des cartes (non publié)
 
-Construit et vérifié sur PC le 8 décembre 2026 : image de la carte sélectionnée en trois plans, profondeur estimée sur le téléviseur. À mesurer sur la TCL : délai, mémoire, fluidité et qualité sur de vraies affiches. [Choix et limites](architecture/NOVA_CARD_DEPTH.md)
+Construit le 8 décembre 2026 et installé sur la TCL : image de la carte sélectionnée en trois plans, profondeur estimée sur le téléviseur, aucune perte de fluidité mesurée. Restent à établir : délai du premier calcul, crête mémoire, qualité dans la durée. [Choix et limites](architecture/NOVA_CARD_DEPTH.md)
