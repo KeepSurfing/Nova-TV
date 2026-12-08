@@ -1,6 +1,8 @@
 # « Living Scene » : faisabilité
 
-**Rien de cette fonction n’est construit.** Cette note dit ce qu’il faudrait savoir avant. Le 8 décembre 2026, un
+**Le fond plein écran n’a pas de relief.** À la demande du propriétaire, un premier effet a été construit le
+8 décembre 2026 sur la seule [carte sélectionnée](NOVA_CARD_DEPTH.md) ; ses portes 4, 6 et 7 restent à établir sur la
+télévision. Cette note, écrite avant, dit ce qu’il faudrait savoir. Le 8 décembre 2026, un
 modèle de profondeur réel a été [mesuré sur la télévision](../benchmarks/TCL_65C89L_NEURAL_BENCHMARK.md) : **calculer la
 carte sur la TV est faisable** (0,4 à 0,8 s par image). La qualité sur des affiches variées et l’effet dans
 l’interface restent à établir.
@@ -39,7 +41,7 @@ Les seuils sont des propositions à confirmer, pas des mesures.
 
 ## Modèles
 
-Aucun modèle n’est inclus dans NOVA. Avec l’accord du propriétaire, MiDaS v2.1 small INT8 et TensorFlow Lite ont été
+Le [relief des cartes](NOVA_CARD_DEPTH.md) embarque MiDaS small INT8. Avec l’accord du propriétaire, MiDaS v2.1 small INT8 et TensorFlow Lite ont été
 téléchargés le 7 décembre 2026 pour la [variante labo](NOVA_NEURAL_ACCELERATION.md). Tout autre téléchargement demande un accord explicite avec fichier, source, taille
 et licence. Les familles habituelles (petits modèles de profondeur monoculaire, segmentation de type MobileNet) devront
 être vérifiées au moment voulu : licence des poids, opérateurs pris par le moteur retenu, quantification disponible, et

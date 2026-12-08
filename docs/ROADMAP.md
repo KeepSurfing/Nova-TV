@@ -99,3 +99,7 @@ The next device checks are the RED Connect TV V3 update, real publisher next epi
 ## Real-world integration · 0.3.0
 
 Shipped the adaptive media row, clock/date, provider-compatible projections, publisher image retries, foreground French calendar, automatic event matching and five remote-accessible diagnostic views. The single local configuration accepts entries from every visible streaming profile. The official app handles profile choice. Future devices or publishers can be evaluated with the same diagnostics. The outstanding hardware checks are the Netflix raw counts, Prime Video images and official playback destinations on RED, followed by the TCL display and performance measurements. [Provider investigation](CONTINUE_WATCHING.md) · [French coverage](BROADCASTER_INTEGRATION.md)
+
+## Relief des cartes (non publié)
+
+Construit et vérifié sur PC le 8 décembre 2026 : image de la carte sélectionnée en trois plans, profondeur estimée sur le téléviseur. À mesurer sur la TCL : délai, mémoire, fluidité et qualité sur de vraies affiches. [Choix et limites](architecture/NOVA_CARD_DEPTH.md)

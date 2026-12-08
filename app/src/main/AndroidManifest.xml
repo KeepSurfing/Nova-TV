@@ -28,6 +28,8 @@
         </service>
         <!-- The acceleration lab's benchmarks run here, only when asked from its screen. -->
         <service android:name="dev.plume.accel.NovaAccelService" android:process=":accel" android:exported="false"/>
+        <!-- The depth planes of the focused card are computed here, only while Home is in front. -->
+        <service android:name="dev.plume.accel.NovaDepthService" android:process=":depth" android:exported="false"/>
         <activity android:name="dev.plume.NovaHomeActivity" android:exported="true" android:launchMode="singleTask"
             android:screenOrientation="landscape" android:windowSoftInputMode="adjustNothing">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/>

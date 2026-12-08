@@ -2,6 +2,7 @@ package dev.plume
 
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
@@ -115,6 +116,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         val direction=if(index>=0 && before!=null && !returning) Integer.signum(index-before) else 0
         lastCardIndex=index.takeIf {it>=0}
         moveBackground()
+        relief.focus(if(index>=0) reliefCard(index) else null,direction) {listOfNotNull(reliefCard(index+1),reliefCard(index+2))}
         val show=p!=null && behavior!="wall" && media
         val key=if(show) p?.stableKey else null
         if(requested==key) { snapshot();return }
@@ -191,9 +193,18 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
     private lateinit var nav:List<View>
     private val artworkAllowed=a.online
     private class CardViews(val box:FrameLayout,val image:ImageView,val provider:TextView,val title:TextView,
-                            val meta:TextView,val badge:TextView,val track:View,val progress:View)
+                            val meta:TextView,val badge:TextView,val track:View,val progress:View) {
+        /** The title's picture while the card shows one, not a placeholder. */
+        var picture:Bitmap?=null
+    }
     private val cardViews=mutableMapOf<String,CardViews>()
     private var first=a.carouselFirst
+    private val relief=NovaCardRelief(a,u)
+    private fun reliefCard(i:Int):NovaCardRelief.Card? {
+        val p=items.getOrNull(i)?.takeIf {it.source!=NovaProgram.Source.SHORTCUT} ?: return null
+        val v=cardViews[p.stableKey] ?: return null
+        return NovaCardRelief.Card(v.box) {v.picture}
+    }
     private val count=visibleCards(a.prefs.getString("visible_cards","auto"),a.prefs.getString("layout","cinema"))
     private val gap=if(count>4) 20 else 28
     private var width=carouselCardWidth(1920-2*left,count,gap,items.size)
@@ -287,13 +298,18 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         }
         for(i in thumbs.keys.toList()) if(i !in range) {
             thumbs.remove(i)?.cancel()
-            if(items[i].source!=NovaProgram.Source.SHORTCUT) cards[i].findViewWithTag<ImageView>("art:"+items[i].stableKey)?.setImageResource(R.drawable.nova_wall)
+            if(items[i].source!=NovaProgram.Source.SHORTCUT) {
+                cards[i].findViewWithTag<ImageView>("art:"+items[i].stableKey)?.setImageResource(R.drawable.nova_wall)
+                cardViews[items[i].stableKey]?.picture=null
+            }
         }
         for(i in range) if(i !in thumbs) {
             val p=items[i]; val img=cards[i].findViewWithTag<ImageView>("art:"+p.stableKey)
             thumbs[i]=a.art.program(p,false,a.online,u.px(width)) {
                 if(it!=null && a.ui===u) {
-                    if(p.source==NovaProgram.Source.SHORTCUT) img.setImageDrawable(NovaExtraCover(it)) else img.setImageBitmap(it)
+                    if(p.source==NovaProgram.Source.SHORTCUT) img.setImageDrawable(NovaExtraCover(it)) else {
+                        img.setImageBitmap(it);cardViews[p.stableKey]?.picture=it;relief.pictures()
+                    }
                 }
             }
         }
@@ -315,25 +331,26 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
         // A backdrop that had not arrived is asked for again on the next focus.
         if(backgroundState=="loading") { requested=null;hero.tag=null;backgroundState="neutral" }
     }
-    override fun leave() { snapshot();hero.still();cancelRequests();timer.removeCallbacks(shelfTask);timer.removeCallbacks(greetingTick);hero.breathe(null) }
+    override fun leave() { relief.stop();snapshot();hero.still();cancelRequests();timer.removeCallbacks(shelfTask);timer.removeCallbacks(greetingTick);hero.breathe(null) }
     private fun wake() {
         hero.breathe(if(u.motion && a.prefs.getBoolean("wall_motion",true))
             ({a.active && !a.zapping.covering && android.os.SystemClock.uptimeMillis()-a.keyAt>=wallAfterKeyMs}) else null)
     }
     override fun release() {
-        dropped=true;cancelRequests();timer.removeCallbacks(shelfTask);shelfRequest?.cancel();timer.removeCallbacks(greetingTick);glide?.cancel();fades.forEach { it.cancel() }
+        dropped=true;relief.stop();cancelRequests();timer.removeCallbacks(shelfTask);shelfRequest?.cancel();timer.removeCallbacks(greetingTick);glide?.cancel();fades.forEach { it.cancel() }
         slides.values.forEach { it.cancel() };slides.clear();hero.release()
     }
     /** The greeting may be hours old when NOVA comes back. */
     fun refreshWelcome() { if(heroMedia==false) fillWelcome() }
     val livingBytes get()=hero.livingBytes
     /** NOVA is off screen from this page: the picture of the moving wall is given back, and drawn again on return. */
-    fun rest() {hero.still();hero.rest()}
+    fun rest() {relief.rest();hero.still();hero.rest()}
+    fun wakeRelief()=relief.wake()
     /** NOVA is off screen: the cards outside the visible window give their picture back. */
     override fun trim() {
-        hero.still();hero.rest()
+        relief.rest();hero.still();hero.rest()
         for(i in cards.indices) if(i !in first until first+count && items[i].source!=NovaProgram.Source.SHORTCUT)
-            cardViews[items[i].stableKey]?.image?.setImageResource(R.drawable.nova_wall)
+            cardViews[items[i].stableKey]?.let {it.image.setImageResource(R.drawable.nova_wall);it.picture=null}
     }
     override fun enter(tabs:List<View>) {
         nav=tabs
@@ -512,7 +529,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
                 v.layoutParams=(v.layoutParams as FrameLayout.LayoutParams).apply {topMargin+=u.px(h)-u.px(oldHeight)}
                 if(immersive) slide(v,u.px((h*.18f).toInt()-64).toFloat(),false)
             }
-            cards.clear();cardViews.clear();strip.removeAllViews()
+            relief.stop();cards.clear();cardViews.clear();strip.removeAllViews()
             for((i,p) in next.withIndex()) {
                 val v=card(p,width,i)
                 u.place(strip,v,20+i*(width+gap),18,width,h);cards+=v
@@ -522,7 +539,7 @@ internal class NovaHomePage(private val a: NovaHomeActivity):NovaSectionPage {
                 bindCard(p)
                 if(old[i].images(false)!=p.images(false)) {
                     thumbs.remove(i)?.cancel()
-                    placeholder(cardViews.getValue(p.stableKey).image,p)
+                    cardViews.getValue(p.stableKey).let {placeholder(it.image,p);it.picture=null;relief.pictures()}
                 }
                 if(old[i].images(true)!=p.images(true)) warm.remove(i)?.cancel()
             }

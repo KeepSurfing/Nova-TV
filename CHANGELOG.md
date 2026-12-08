@@ -16,6 +16,9 @@ Put changes that are not released under `## Unreleased`. Rename that heading to 
 
 ## Unreleased
 
+- The selected card on Home has depth. Its picture moves in three planes.
+- NOVA estimates the depth on the TV. It sends nothing.
+- To stop the effect, open **Settings**, **Home and resume**. Turn off **Depth of the selected card**.
 - NOVA has a hardware acceleration lab. Open **NOVA Quality Lab**, **Acceleration**. It runs nothing until you press a button.
 - The lab compares the CPU, the GPU and the MediaTek drivers on a synthetic network. It shows each failure as a failure.
 - NOVA gives back the picture of the moving wall when you leave it from Home.
