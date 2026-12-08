@@ -128,6 +128,8 @@ internal class MemoryCatalog:CatalogStore {
 }
 
 /** Lower case, without accents or punctuation, single spaces: what two spellings of a title share. */
+private val accents=Regex("\\p{M}+")
+private val separators=Regex("[^\\p{L}\\p{N}]+")
 internal fun normalizedTitle(value:String):String =
-    Normalizer.normalize(value,Normalizer.Form.NFD).replace(Regex("\\p{M}+"),"").lowercase()
-        .replace(Regex("[^\\p{L}\\p{N}]+")," ").trim()
+    Normalizer.normalize(value,Normalizer.Form.NFD).replace(accents,"").lowercase()
+        .replace(separators," ").trim()

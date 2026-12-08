@@ -16,8 +16,9 @@ internal class DiscoverDraft(val names:Array<String>,val profiles:Array<MutableM
 /**
  * NOVA Discover on the TV. Optional and off by default. What it keeps of the household is in one file that no backup
  * and no settings transfer carries. It reads what providers published in the foreground (the same rows Home shows),
- * keeps them apart as unattributed, and moves one to a member only when the household says so. The series it offers
- * come from TMDB only with a second agreement and the household's own key; see [DiscoverFeed] for what is asked.
+ * keeps them apart as unattributed, and moves one to a member only when the household says so. The Discover tab does
+ * not depend on those members: its series come from TMDB only with its own agreement and the household's own key (see
+ * [DiscoverFeed]), and are sorted on the TV by the genres of what was watched.
  */
 internal class NovaDiscover(private val a:NovaHomeActivity) {
     private val file by lazy {File(a.noBackupFilesDir,"discover.json")}
@@ -33,13 +34,13 @@ internal class NovaDiscover(private val a:NovaHomeActivity) {
 
     fun enable(on:Boolean) {a.prefs.edit().putBoolean("discover",on).apply()}
     /** Removes the files and everything in memory. */
-    fun eraseAll() {DiscoverFile.erase(file);held=DiscoverData();draft=null;tasteOf=null;allowSeries(false);revision++}
+    fun eraseAll() {DiscoverFile.erase(file);held=DiscoverData();draft=null;allowSeries(false);revision++}
 
     // The series offered.
     var source:TmdbSource=HttpsTmdb
     var connected:()->Boolean={!a.offline}
     /** TMDB pictures: allowed by the same agreement as the lists, kept in the TMDB picture cache. */
-    var posters:(String,Int,(Bitmap?)->Unit)->Unit={url,target,apply->a.art.load(url,"nova.discover",true,target,apply)}
+    var pictures:(String,Int,(Bitmap?)->Unit)->Unit={url,target,apply->a.art.load(url,"nova.discover",true,target,apply)}
     var clock:()->Long={System.currentTimeMillis()}
     private val poolFile get()=AtomicFile(File(a.noBackupFilesDir,"discover-catalog.json"))
     private val main=Handler(Looper.getMainLooper())
@@ -50,9 +51,8 @@ internal class NovaDiscover(private val a:NovaHomeActivity) {
     private var kept:DiscoverPool?=null
     /** Set by the header tab, so that Back from the household form returns to it. */
     var returnToTab=false
-    /** The member whose liked and avoided genres are being chosen on the page. */
-    var tasteOf:MemberId?=null
-        set(value) {field=value;revision++}
+    /** The row and card of the tab the focus was last on, for a rebuild that lost the card. */
+    var place:Pair<String,Int>?=null
     /** "refused" or "unreachable" after a search that failed. Not kept. */
     var problem:String?=null
         private set
@@ -76,12 +76,21 @@ internal class NovaDiscover(private val a:NovaHomeActivity) {
         }
         return kept?.takeIf {clock()-it.at in 0 until DiscoverFeed.LIMIT_MS}
     }
+    /** Reads the kept lists off the screen's thread while Home is idle, so that opening the tab does not wait for it. */
+    fun prepare() {
+        if(poolRead || !seriesAllowed || private) return
+        val file=poolFile
+        worker.execute {
+            val found=runCatching {DiscoverFeed.read(JSONObject(String(file.readFully(),Charsets.UTF_8))).also {p->p.items.forEach {it.names}}}.getOrNull()
+            main.post {if(!poolRead) {kept=found;poolRead=true}}
+        }
+    }
     private val region get()=a.resources.configuration.locales[0].country.takeIf {it.matches(Regex("[A-Z]{2}"))} ?: "FR"
     private val language get()=if(a.resources.configuration.locales[0].language=="en") "en-US" else "fr-FR"
 
     /** Called while the page is on screen: searches again when the lists are a day old, once per visit after a failure. */
     fun refresh(force:Boolean=false) {
-        if(!enabled || !seriesAllowed || private || offlineOnly || searching || !connected()) return
+        if(!seriesAllowed || private || offlineOnly || searching || !connected()) return
         val key=a.tmdb.secret() ?: return
         if(!force) {
             if(problem!=null) return
@@ -123,30 +132,56 @@ internal class NovaDiscover(private val a:NovaHomeActivity) {
     }
     fun close() {stop();worker.shutdownNow()}
 
-    // What a member says about a series offered to them.
-    private fun keep(t:PoolTitle,member:MemberId):MemberData {data.catalog.put(t.title);return data.store.open(member)}
-    fun want(t:PoolTitle,member:MemberId,on:Boolean) {keep(t,member).watchlist(t.title.id,on);save()}
-    /** Already seen: liked or not, it feeds the taste and leaves the lists. */
-    fun judge(t:PoolTitle,member:MemberId,liked:Boolean) {
-        val own=keep(t,member);own.rate(t.title.id,if(liked) 5 else 1);own.watchlist(t.title.id,false);save()
+    // What the tab builds its rows from. It is read here and sent nowhere.
+    /** What the local history kept and what Home holds now. */
+    var programs:()->List<NovaProgram> = {a.history.all()+a.feed.items}
+    private val hiddenMark="series:"
+    /** The genres of each series of the lists, by name; made once for each set of lists. */
+    private var named:Pair<DiscoverPool,Map<String,Set<String>>>?=null
+    private fun genresByName():Map<String,Set<String>> {
+        val found=pool() ?: return emptyMap()
+        named?.takeIf {it.first===found}?.let {return it.second}
+        val map=HashMap<String,Set<String>>()
+        for(p in found.items) for(n in p.names) map.putIfAbsent(n,p.title.genres)
+        named=found to map
+        return map
     }
-    fun setAside(t:PoolTitle,member:MemberId) {val own=keep(t,member);own.exclude(t.title.id,true);own.watchlist(t.title.id,false);save()}
-    /** Neither liked nor avoided, then liked, then avoided. */
-    fun cycleGenre(member:MemberId,genre:String) {
-        val h=household ?: return
-        data.household=h.copy(members=h.members.map {m->
-            if(m.id!=member) m else {
-                val p=m.preferences
-                val next=when(genre) {
-                    in p.likedGenres->p.copy(likedGenres=p.likedGenres-genre,avoidedGenres=p.avoidedGenres+genre)
-                    in p.avoidedGenres->p.copy(avoidedGenres=p.avoidedGenres-genre)
-                    else->p.copy(likedGenres=p.likedGenres+genre)
-                }
-                m.copy(preferences=next)
+    /** Series the household watched or marked as seen, most recent first. The genres of a publication come from the
+     *  catalogue, or from the answer TMDB already gave for the textless backdrop of that title. */
+    fun watched():List<WatchedSeries> {
+        if(private) return emptyList()
+        val byName=genresByName()
+        val published=programs().filter {it.source!=NovaProgram.Source.DEMO && it.source!=NovaProgram.Source.SHORTCUT && !it.live && it.mediaType!=0}
+            .map {p->
+                // A title with no sign of being a series is only taken when TMDB says it is one.
+                val series=p.episode!=null || p.season!=null || p.seriesId!=null || p.mediaType in 1..3
+                val genres=a.tmdb.genres(p).ifEmpty {if(series) byName[normalizedTitle(p.title)].orEmpty() else emptySet()}
+                (p.observedAt ?: p.engaged ?: 0L) to WatchedSeries(p.title,genres)
             }
-        })
+        return (published+data.seen.map {it.at to WatchedSeries(it.name,it.genres)})
+            .sortedByDescending {it.first}.map {it.second}
+            .groupBy {normalizedTitle(it.name)}.values
+            .map {same->same.firstOrNull {it.genres.isNotEmpty()} ?: same.first()}
+    }
+    fun rows():List<DiscoverRow> {
+        val found=pool() ?: return emptyList()
+        val watched=watched()
+        val hidden=data.ignored.filter {it.startsWith(hiddenMark)}.map {it.removePrefix(hiddenMark)}.toSet()+data.seen.map {it.id}
+        return DiscoverRows.build(found,watched,watched.map {normalizedTitle(it.name)}.toSet(),hidden)
+    }
+    fun hide(t:PoolTitle) {data.ignored+=hiddenMark+t.title.id.key;save()}
+    val hiddenCount get()=data.ignored.count {it.startsWith(hiddenMark)}
+    fun showHidden() {data.ignored.removeAll {it.startsWith(hiddenMark)};save()}
+    fun markSeen(t:PoolTitle) {
+        val id=t.title.id.key
+        data.seen.removeAll {it.id==id}
+        data.seen+=SeenSeries(id,t.title.display,t.title.genres,clock())
+        while(data.seen.size>MAX_SEEN) data.seen.removeAt(0)
         save()
     }
+    val seenCount get()=data.seen.size
+    fun forgetSeen() {data.seen.clear();save()}
+
     fun eraseMember(member:MemberId) {data.store.deleteMember(member);save()}
 
     fun providerOf(pkg:String):ProviderId? = when(pkg) {
@@ -195,10 +230,9 @@ internal class NovaDiscover(private val a:NovaHomeActivity) {
 
     fun saveHousehold(names:List<String>,profiles:List<Map<ProviderId,String>>) {
         data.household=HouseholdSetup.build(names,profiles,data.household,System.currentTimeMillis())
-        tasteOf=null
         data.selected=data.household!!.members.first().id.value
         draft=null;save()
     }
 
-    companion object {const val MAX_APART=200}
+    companion object {const val MAX_APART=200;const val MAX_SEEN=500}
 }

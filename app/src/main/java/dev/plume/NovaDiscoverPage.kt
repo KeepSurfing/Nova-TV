@@ -153,7 +153,7 @@ internal class NovaDiscoverPage(private val a:NovaHomeActivity) {
             }
         }
         caption("")
-        caption(t("Les séries à découvrir sont dans l’onglet « Découvrir », en haut de l’écran. Les titres attribués ici les affinent.","Series to discover are in the “Discover” tab at the top of the screen. Titles assigned here refine them."),NovaDesign.muted,22,70)
+        caption(t("L’onglet « Découvrir » propose des séries d’après les reprises de tout le foyer : cette page ne les modifie pas.","The “Discover” tab offers series from the whole household’s resumes: this page does not change them."),NovaDesign.muted,22,70)
         val actionRow=LinearLayout(a).apply {orientation=LinearLayout.HORIZONTAL;clipChildren=false}
         val edit=u.button(t("Modifier le foyer","Edit household"),"discover:edit",lift=false) {d.draft=draftOf(h);a.draw()}
         val erase=u.button(if(member!=null) t("Effacer les données de ","Erase the data of ")+member.displayName else t("Effacer les titres à attribuer","Erase titles to assign"),"discover:erase",lift=false) {

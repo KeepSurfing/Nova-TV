@@ -98,7 +98,15 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
                 add(t("Version de Netflix","Netflix version"),runCatching { a.packageManager.getPackageInfo(netflix,0).versionName }.getOrNull() ?: "—")
                 add(t("Chaînes Netflix / programmes de reprise","Netflix channels / resume programs"),
                     if(count("channel_access")==1) "${count("channels:"+netflix)} / "+(if(count("preview_error:"+netflix)==0) count("preview:"+netflix).toString() else "?") else "? / ?")
-                add(t("Tous les aperçus Netflix (inspection)","All Netflix previews (inspection)"),reason(a.netflixPreviewResult))
+                val inspected=a.previewCounts
+                val previews=t("Chaînes / aperçus par application (inspection)","Channels / previews by app (inspection)")
+                if(inspected==null) add(previews,"—") else if(inspected.state!="ok") add(previews,reason(inspected.state)) else {
+                    add(previews,inspected.apps.values.sumOf {it.first}.toString()+" / "+inspected.apps.values.sumOf {it.second})
+                    (preferredPackages.take(2)+inspected.apps.keys).distinct().filter { it.matches(Regex("[a-zA-Z0-9_.]{1,180}")) }.forEach { pkg->
+                        val (channels,rows)=inspected.apps[pkg] ?: (0 to 0)
+                        add("    "+pkg,"$channels / $rows")
+                    }
+                }
                 add(t("Colonnes facultatives refusées","Unsupported optional columns"),counts.keys.filter { it.startsWith("unsupported:") }.joinToString { it.substringAfter(':') }.ifEmpty { "—" })
                 counts.filterKeys { it.startsWith("reject:") }.forEach { (k,v)->add(reason(k.substringAfter(':')),v) }
             }
@@ -220,7 +228,7 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
         if(section=="watch" && !a.demo && a.checkSelfPermission("android.permission.READ_TV_LISTINGS")!=PackageManager.PERMISSION_GRANTED)
             actions+=t("Autoriser l’accès TV","Grant TV permission") to { a.requestPermissions(arrayOf("android.permission.READ_TV_LISTINGS"),1) }
         if(section=="watch" && !a.demo && !a.prefs.getBoolean("private",false))
-            actions+=t("Inspecter Netflix","Inspect Netflix") to { a.inspectNetflix() }
+            actions+=t("Inspecter les aperçus","Inspect previews") to { a.inspectPreviews() }
         if(section=="display" && NovaDemo.available) actions+=
             (if(a.rawBackdrop) t("Rétablir les dégradés","Restore overlays") else t("Inspecter le fond brut","Inspect raw backdrop")) to {
                 a.rawBackdrop=!a.rawBackdrop;a.go("home");a.ui.findViewWithTag<View>("card:"+a.selected?.stableKey)?.requestFocus()
@@ -262,7 +270,8 @@ internal class NovaDiagnostics(private val a:NovaHomeActivity) {
         rows+=actions.mapIndexed { i,(label,fn)->u.button(label,"diag-action:$i",lift=false,click=fn).also { u.place(u,it,76+i*(1768/actions.size).coerceAtMost(350),366,(1768/actions.size).coerceAtMost(350)-16,53) } }
         val panel=LinearLayout(a).apply { orientation=LinearLayout.VERTICAL }
         val scroll=ScrollView(a).apply { isFocusable=false; addView(panel) }
-        u.place(u,scroll,76,450,1768,578)
+        // A plain frame clips its child, here to the bounds of the list: NOVA frames do not.
+        u.place(u,FrameLayout(a).apply { addView(scroll,-1,-1) },76,450,1768,578)
         lines.forEachIndexed { i,(name,value)->
             val box=u.frame().apply { background=u.shape(if(i%2==0) NovaDesign.slate else 0xff18212c.toInt(),9) }
             u.place(box,u.label(name,23,NovaDesign.muted,lines=2),18,0,750,63)

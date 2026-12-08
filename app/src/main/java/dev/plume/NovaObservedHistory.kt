@@ -154,6 +154,8 @@ internal class ObservedHistory(private val prefs:SharedPreferences,private val s
         save(entries().filterNot {it.pkg==pkg});saveRemovals(removals().filterNot {it.pkg==pkg})
     }}
     fun counts()=entries().groupingBy {it.pkg}.eachCount()
+    /** Every title kept, for the genres of what was watched. Nothing leaves the TV from here. */
+    fun all():List<NovaProgram> = if(enabled) entries().map {it.card()} else emptyList()
     fun packages():Set<String> = if(enabled) counts().keys+removals().map {it.pkg} else emptySet()
 
     private fun seriesKey(p:NovaProgram)=p.seriesId?.takeIf(String::isNotBlank)?.let {mediaDigest(p.pkg+"/"+it)}

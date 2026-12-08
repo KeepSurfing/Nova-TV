@@ -587,9 +587,20 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
         section(t("Fonds sans texte (TMDB)","Textless backdrops (TMDB)"))
         switch("tmdb",t("Fonds sans texte pour les films et séries","Textless backdrops for movies and series"),tmdb.consent,
             t("NOVA envoie à The Movie Database (TMDB) le titre des films et séries proposés sur l’accueil, pour trouver une grande image sans titre dessiné. TMDB reçoit votre adresse IP et ces titres : ni épisode, ni progression, ni compte de vos applications. Votre clé TMDB relie ces demandes à votre compte TMDB.",
-                "NOVA sends The Movie Database (TMDB) the names of the movies and series offered on Home, to find a large picture without a title painted on it. TMDB receives your IP address and these names: no episode, progress or app account. Your TMDB key ties the requests to your TMDB account.")) {on->
+                "NOVA sends The Movie Database (TMDB) the names of the movies and series offered on Home, to find a large picture without a title painted on it. TMDB receives your IP address and these names: no episode, progress or app account. Your TMDB key ties the requests to your TMDB account.")+t(" L’onglet Découvrir se sert du genre trouvé."," The Discover tab uses the genre found.")) {on->
             tmdb.enable(on);a.tmdbChanged();a.draw()
             if(on) a.read()
+        }
+        switch("tmdb:discover",t("Listes de l’onglet Découvrir","Lists of the Discover tab"),a.discover.seriesAllowed,
+            t("NOVA demande à TMDB les séries de Netflix et Prime Video dans votre pays. Ces demandes ne contiennent aucun titre regardé.",
+                "NOVA asks TMDB which series Netflix and Prime Video offer in your country. These requests hold no title you watched.")) {on->
+            a.discover.allowSeries(on);a.draw()
+        }
+        if(a.discover.hiddenCount>0) action("tmdb:hidden",t("Reproposer les séries écartées","Offer set aside series again"),a.discover.hiddenCount.toString()) {a.discover.showHidden();a.draw()}
+        val seen=t("Oublier les séries marquées « Déjà vue »","Forget series marked “Already seen”")
+        if(a.discover.seenCount>0) action("tmdb:seen",seen,a.discover.seenCount.toString()) {
+            a.menu(seen,t("Elles pourront être proposées de nouveau et ne compteront plus dans vos genres.","They can be offered again and no longer count in your genres."),
+                listOf(s(R.string.n_close) to {},t("Oublier","Forget") to {a.discover.forgetSeen();a.draw()}))
         }
         val state=if(!tmdb.hasKey) t("Aucune","None") else when(tmdb.status) {
             "ok"->t("Acceptée","Accepted");"refused"->t("Refusée","Refused");"unreachable"->t("TMDB injoignable","TMDB unreachable")
@@ -606,7 +617,8 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
             t("Titres avec un fond trouvé : ","Titles with a backdrop found: ")+tmdb.found+". ")+
             t("Un appui long sur une carte permet de revenir à l’image de l’éditeur.","Hold a card to go back to the publisher's picture."))
         val notice="This product uses the TMDB API but is not endorsed or certified by TMDB."
-        text(t("Ce produit utilise l’API TMDB sans être approuvé ni certifié par TMDB.\n$notice",notice))
+        text(t("Ce produit utilise l’API TMDB sans être approuvé ni certifié par TMDB.\n$notice\nDisponibilité sur Netflix et Prime Video : JustWatch.",
+            "$notice\nAvailability on Netflix and Prime Video: JustWatch."))
     }
 
     /** The viewer types or pastes the credential, for instance with the keyboard of a phone remote. */

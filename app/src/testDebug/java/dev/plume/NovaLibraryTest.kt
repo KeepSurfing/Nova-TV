@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.ColorDrawable
 import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
@@ -151,6 +152,44 @@ class NovaLibraryTest {
         assertEquals(0,tilePixels(bitmap,bounds(view("library:all")).bottom))
         assertWholeFocus(bitmap,"after a rebuild")
         bitmap.recycle()
+    }
+
+    @Test fun scrolledDiagnosticsStayInTheirList()=withPage("diag:watch") {
+        // Magenta rows, so that a row painted outside the list is found wherever it lands.
+        fun paintRows() {
+            val panel=scroller().getChildAt(0) as ViewGroup
+            for(i in 0 until panel.childCount) panel.getChildAt(i).background=ColorDrawable(Color.MAGENTA)
+        }
+        fun assertCut(where:String) {
+            val zone=bounds(scroller());val row=bounds(focused());val bitmap=render()
+            assertEquals("rows painted over the header, the title or the buttons $where",0,tilePixels(bitmap,zone.top))
+            assertEquals("rows painted below the list $where",tilePixels(bitmap,zone.bottom),tilePixels(bitmap,bitmap.height))
+            assertTrue("focused row inside the list $where: $row in $zone",row.top>=zone.top && row.bottom<=zone.bottom)
+            for(y in listOf(row.top+1,row.bottom-2)) {
+                val c=bitmap.getPixel(row.centerX(),y)
+                assertTrue("focus line $where: #"+Integer.toHexString(c),Color.red(c)>225 && Color.green(c)>225 && Color.blue(c)>220)
+            }
+            bitmap.recycle()
+        }
+        paintRows()
+        val tab=bounds(view("diag:watch"));val action=bounds(view("diag-action:0"))
+        var last=0;while(a.ui.findViewWithTag<View>("diag-line:${last+1}")!=null) last++
+        view("diag-line:0").requestFocus();settle()
+        for(line in 1..last) {
+            down()
+            assertEquals("diag-line:$line",focused().tag)
+            assertCut("on line $line")
+        }
+        assertTrue("the list scrolled",scroller().scrollY>0)
+        assertEquals("the tabs stay in place",tab,bounds(view("diag:watch")))
+        assertEquals("the buttons stay in place",action,bounds(view("diag-action:0")))
+        a.draw();repeat(12) { settle(50);render().recycle() }
+        paintRows()
+        assertEquals("diag-line:$last",focused().tag)
+        assertCut("after a rebuild")
+        // The render kept for inspection shows the real row colours.
+        a.draw();repeat(12) { settle(50);render().recycle() }
+        write("diagnostics-last-line")
     }
 
     @Test fun scrolledSettingsLeaveTheTitleUntouched()=withPage("settings") {

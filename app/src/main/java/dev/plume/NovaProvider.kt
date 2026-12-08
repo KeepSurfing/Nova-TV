@@ -28,6 +28,9 @@ internal fun plumeChannels(resolver: ContentResolver, self: String, signal: Canc
     return items
 }
 
+/** Per publisher: how many channels it published, and how many preview rows they hold. */
+internal data class PreviewCounts(val state:String,val apps:Map<String,Pair<Int,Int>> = emptyMap())
+
 internal class NovaProvider(private val context: Context) {
     private val supported=mutableMapOf<Boolean, Array<String>>()
     fun read(hidden: Set<String>, signal: CancellationSignal, retained: Int): NovaFeed {
@@ -76,22 +79,21 @@ internal class NovaProvider(private val context: Context) {
     private fun optionalColumns(uri:Uri)=(plumeProgramColumns(uri).toList()+listOf("_id","content_id","internal_provider_id","series_id","short_description",
         "episode_title","live","logo_uri","thumbnail_aspect_ratio","backdrop_uri")).distinct().filterNot { it=="package_name" || it=="title" }
 
-    /** Count-only, opened explicitly from diagnostics. Ordinary preview channels never enter the home feed. */
-    fun netflixPreviews(signal:CancellationSignal):String {
-        val netflix=preferredPackages.first()
-        return try {
-            val channels=plumeChannels(context.contentResolver,context.packageName,signal).filter { it.second==netflix }
-            var total=0
-            for((id,_,_) in channels) {
-                val uri=TvContract.buildPreviewProgramsUriForChannel(id)
-                context.contentResolver.query(uri,arrayOf("package_name"),null,null,null,signal)?.use { cursor->
-                    while(cursor.moveToNext()) {signal.throwIfCanceled();if(cursor.getString(0)==netflix) total++ }
-                } ?: return "unavailable"
-            }
-            total.toString()
-        } catch(e:OperationCanceledException) { throw e }
-        catch(_:SecurityException) { "permission" } catch(_:RuntimeException) { "unavailable" }
-    }
+    /** Counts only, opened explicitly from diagnostics: no title is read, and ordinary previews never enter the home feed. */
+    fun previewCounts(signal:CancellationSignal):PreviewCounts = try {
+        val apps=sortedMapOf<String,Pair<Int,Int>>()
+        var state="ok"
+        for((id,pkg,_) in plumeChannels(context.contentResolver,context.packageName,signal)) {
+            var rows=0
+            val cursor=context.contentResolver.query(TvContract.buildPreviewProgramsUriForChannel(id),arrayOf("package_name"),null,null,null,signal)
+            if(cursor==null) {state="unavailable";break}
+            cursor.use { while(it.moveToNext()) {signal.throwIfCanceled();if(it.getString(0)==pkg) rows++ } }
+            val (channels,total)=apps[pkg] ?: (0 to 0)
+            apps[pkg]=channels+1 to total+rows
+        }
+        if(state=="ok") PreviewCounts(state,apps) else PreviewCounts(state)
+    } catch(e:OperationCanceledException) { throw e }
+    catch(_:SecurityException) { PreviewCounts("permission") } catch(_:RuntimeException) { PreviewCounts("unavailable") }
 
     private fun readRows(uri: Uri, channelPackage: String?, signal: CancellationSignal, out: MutableList<NovaProgram>, counts: MutableMap<String,Int>, dismissed:MutableSet<String>) {
         val watch=channelPackage==null

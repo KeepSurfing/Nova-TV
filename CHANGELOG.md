@@ -16,10 +16,16 @@ Put changes that are not released under `## Unreleased`. Rename that heading to 
 
 ## Unreleased
 
-- NOVA has a **Discover** tab. It shows Netflix and Prime Video series for each household member and for both.
+- NOVA has a **Discover** tab. It shows Netflix and Prime Video series, in one row for each genre that you watch.
+- The tab looks like Home. Press **Down** to see the next row. Press **Up** to see the previous row.
 - The series come from TMDB. NOVA asks only after your agreement and with your key.
-- Select **My tastes** to like or avoid genres. On a series, mark it as seen, to watch or not interested.
+- To get genre rows, turn on **Textless backdrops**.
+- Hold **OK** on a series to select **Already seen** or **Not interested**.
+- A series that you mark as seen leaves the lists. Its genres count in your tastes.
+- The TMDB and JustWatch credits are in **Settings**, under the TMDB choices.
 - NOVA gives back the picture of the moving wall when you leave it from Home.
+- In Diagnostics, **Inspect previews** counts the channels and previews of each app. It reads no title.
+- The lines of Diagnostics stay below the buttons when you scroll the list.
 
 ## 0.13.1
 

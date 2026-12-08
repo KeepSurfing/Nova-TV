@@ -1,8 +1,12 @@
 # Milestone record
 
-## Non publié · onglet « Découvrir » : séries à découvrir par membre
+## Non publié · onglet « Découvrir » : séries d’après les genres regardés
 
-Onglet dans l’en-tête, une page par membre et une pour les deux, une rangée Netflix et une rangée Prime Video. Catalogue public TMDB (disponibilité JustWatch) avec accord distinct et clé du foyer ; tri sur le téléviseur. Vérifié sur le PC avec une source factice ; **non essayé avec le vrai TMDB ni sur le téléviseur**.
+Onglet composé comme l’accueil, une rangée par genre regardé, séries de Netflix et Prime Video prises dans TMDB, rangée au focus toujours à la même place. Remplace les pages par membre : aucune liste de recommandations par profil n’est publiée. Comptes constatés sur le TCL 65C89L le 8 décembre 2026 : Netflix publie deux reprises, aucune chaîne ni aperçu ; Prime Video publie deux reprises, une chaîne et 21 aperçus, dont NOVA n’a lu ni les titres ni la nature.
+
+Retours du foyer traités le 8 décembre : ouverture de l’onglet accélérée, rangées abaissées (seul le haut de la suivante dépasse), « Déjà vue » dans le menu d’une série, mentions TMDB et JustWatch déplacées dans les réglages.
+
+Construction : 59 suites et 414 tests réussis, lint sans erreur ; après un dernier élargissement de la ligne des genres, seuls les tests de Découvrir ont été relancés. Sur le TCL, avec TMDB réel et des touches ADB : cinq rangées, translation dans les deux sens, menu des séries affiché sans rien choisir. Durée de traitement de la touche qui ouvre l’onglet : 350 à 414 ms avant, 176 ms à la première ouverture après un démarrage normal puis 71 à 83 ms (55 à 135 ms pour les autres onglets). L’appui long, « Déjà vue » sur de vraies données et l’ouverture de Netflix ou de Prime Video restent à essayer à la télécommande.
 
 ## Non publié · ARM32 et laboratoire d’accélération : abandonné et retiré
 

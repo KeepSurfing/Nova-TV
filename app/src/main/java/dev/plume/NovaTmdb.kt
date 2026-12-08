@@ -91,7 +91,7 @@ internal fun tmdbQuery(p:NovaProgram):TmdbQuery? {
     return TmdbQuery(kind,p.title.trim(),year)
 }
 
-internal data class TmdbHit(val kind:String,val id:Long)
+internal data class TmdbHit(val kind:String,val id:Long,val genres:Set<String> = emptySet())
 private class Candidate(val hit:TmdbHit,val year:Int?,val votes:Int)
 
 /**
@@ -107,7 +107,9 @@ internal fun tmdbMatch(bytes:ByteArray,query:TmdbQuery):TmdbHit? {
         if(kind!="tv" && kind!="movie") return@mapNotNull null
         if(listOf("title","original_title","name","original_name").none {r.has(it) && tmdbName(r.optString(it))==wanted}) return@mapNotNull null
         val date=r.optString(if(kind=="tv") "first_air_date" else "release_date")
-        r.optLong("id").takeIf {it>0}?.let {Candidate(TmdbHit(kind,it),date.take(4).toIntOrNull(),r.optInt("vote_count"))}
+        val ids=r.optJSONArray("genre_ids") ?: JSONArray()
+        val genres=(0 until minOf(ids.length(),8)).map {ids.optInt(it)}.filter {it>0}.map {it.toString()}.toSet()
+        r.optLong("id").takeIf {it>0}?.let {Candidate(TmdbHit(kind,it,genres),date.take(4).toIntOrNull(),r.optInt("vote_count"))}
     }
     query.year?.let {year->found=found.filter {it.year==null || kotlin.math.abs(it.year-year)<=1}}
     val ordered=found.sortedByDescending {it.votes}
@@ -135,7 +137,8 @@ private fun tmdbPath(path:String)=Regex("/[A-Za-z0-9]{1,64}[.](jpg|png)").matche
  * settings transfer; on disk a title is only a digest. Requests are made one at a time while NOVA is on screen.
  */
 internal class NovaTmdb(private val a:NovaHomeActivity) {
-    private class Entry(val path:String,val saved:Long,val refused:Boolean=false)
+    /** [genres] are those of a series, empty for anything else; null on an answer kept before they were. */
+    private class Entry(val path:String,val saved:Long,val refused:Boolean=false,val genres:Set<String>?=null)
     var source:TmdbSource=HttpsTmdb
     var connected:()->Boolean={!a.offline}
     var clock:()->Long={System.currentTimeMillis()}
@@ -181,7 +184,13 @@ internal class NovaTmdb(private val a:NovaHomeActivity) {
     /** The viewer prefers the publisher's picture for this title. */
     fun refuse(p:NovaProgram) {
         val query=tmdbQuery(p) ?: return
-        entries[query.mark]=Entry("",clock(),true);save()
+        entries[query.mark]=Entry("",clock(),true,entries[query.mark]?.genres);save()
+    }
+
+    /** The genres of a series already looked up: nothing is asked here. */
+    fun genres(p:NovaProgram):Set<String> {
+        if(!consent || a.prefs.getBoolean("private",false)) return emptySet()
+        return tmdbQuery(p)?.let {entries[it.mark]}?.takeIf {clock()-it.saved<tmdbLimitMs}?.genres.orEmpty()
     }
 
     fun enrich(p:NovaProgram):NovaProgram {
@@ -195,7 +204,7 @@ internal class NovaTmdb(private val a:NovaHomeActivity) {
     private fun due(query:TmdbQuery):Boolean {
         val old=entries[query.mark] ?: return true
         val age=clock()-old.saved
-        return if(old.refused) age>=tmdbLimitMs else age !in 0 until if(old.path.isEmpty()) tmdbMissMs else tmdbKeepMs
+        return if(old.refused) age>=tmdbLimitMs else old.genres==null || age !in 0 until if(old.path.isEmpty()) tmdbMissMs else tmdbKeepMs
     }
 
     private val start=Runnable {run()}
@@ -222,7 +231,8 @@ internal class NovaTmdb(private val a:NovaHomeActivity) {
                 try {
                     val hit=tmdbMatch(transport.fetch("/search/"+query.kind,listOf("query" to query.title,"language" to language,"include_adult" to "false"),key),query)
                     val path=hit?.let {tmdbBackdrop(transport.fetch("/"+it.kind+"/"+it.id+"/images",listOf("include_image_language" to "null"),key))}
-                    main.post {if(token==generation) {entries.remove(query.mark);entries[query.mark]=Entry(path.orEmpty(),clock())}}
+                    val genres=hit?.takeIf {it.kind=="tv"}?.genres.orEmpty()
+                    main.post {if(token==generation) {entries.remove(query.mark);entries[query.mark]=Entry(path.orEmpty(),clock(),genres=genres)}}
                 } catch(e:Exception) {failure=e;break}
             }
             val problem=failure
@@ -265,7 +275,10 @@ internal class NovaTmdb(private val a:NovaHomeActivity) {
             val root=JSONObject(String(file.readFully(),Charsets.UTF_8))
             for(mark in root.keys()) {
                 val o=root.getJSONObject(mark);val path=o.optString("p")
-                if(mark.matches(Regex("[0-9a-f]{64}")) && (path.isEmpty() || tmdbPath(path))) map[mark]=Entry(path,o.getLong("t"),o.optBoolean("r"))
+                if(mark.matches(Regex("[0-9a-f]{64}")) && (path.isEmpty() || tmdbPath(path))) {
+                    val kept=o.optJSONArray("g")?.let {g->(0 until minOf(g.length(),8)).map {g.optString(it)}.filter {it.matches(Regex("[0-9]{1,6}"))}.toSet()}
+                    map[mark]=Entry(path,o.getLong("t"),o.optBoolean("r"),kept)
+                }
             }
         }
         return map
@@ -274,7 +287,7 @@ internal class NovaTmdb(private val a:NovaHomeActivity) {
         val map=entries
         while(map.size>tmdbEntries) map.remove(map.entries.minBy {it.value.saved}.key)
         val root=JSONObject()
-        for((mark,e) in map) root.put(mark,JSONObject().put("p",e.path).put("t",e.saved).apply {if(e.refused) put("r",true)})
+        for((mark,e) in map) root.put(mark,JSONObject().put("p",e.path).put("t",e.saved).apply {if(e.refused) put("r",true);e.genres?.let {put("g",JSONArray(it.toList()))}})
         runCatching {
             val out=file.startWrite()
             try {out.write(root.toString().toByteArray(Charsets.UTF_8));file.finishWrite(out)} catch(e:Exception) {file.failWrite(out);throw e}

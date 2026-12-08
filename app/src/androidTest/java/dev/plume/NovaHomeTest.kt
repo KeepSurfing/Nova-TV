@@ -42,7 +42,7 @@ class NovaHomeTest : Instrumentation() {
                 val signal=android.os.CancellationSignal()
                 val netflix="com.netflix.ninja"
                 metrics.putString("netflix_channels",runCatching {plumeChannels(a.contentResolver,a.packageName,signal).count {it.second==netflix}.toString()}.getOrDefault("unavailable"))
-                metrics.putString("netflix_previews",a.tvProvider.netflixPreviews(signal))
+                metrics.putString("previews",a.tvProvider.previewCounts(signal).let {c->c.state+" "+c.apps})
                 val watch=runCatching {
                     a.contentResolver.query(android.media.tv.TvContract.WatchNextPrograms.CONTENT_URI,arrayOf("package_name","watch_next_type"),null,null,null,signal)?.use {cursor->
                         var rows=0;var resumes=0

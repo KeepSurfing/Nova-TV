@@ -2,7 +2,7 @@
 
 ## Onglet « Découvrir » (non publié)
 
-Voir [architecture/NOVA_DISCOVER.md](architecture/NOVA_DISCOVER.md). Section `discover` de l’en-tête (`NovaDiscoverScreen`), listes calculées par `DiscoverShelves`, catalogue cherché par `NovaDiscover.refresh` (page au premier plan seulement) et lu par `DiscoverFeed`. Le formulaire du foyer et l’attribution restent sur `settings:discover`.
+Voir [architecture/NOVA_DISCOVER.md](architecture/NOVA_DISCOVER.md). Section `discover` de l’en-tête (`NovaDiscoverScreen`, composée comme l’accueil : fond, texte et une rangée par genre, déplacées par `NovaMotion`). Les rangées viennent de `DiscoverRows` à partir de `NovaDiscover.watched()` (historique local, reprises et séries marquées « Déjà vue », genres du catalogue ou du cache `NovaTmdb`). Les cartes sont des cadres focalisables remplis à l’approche du focus ; `NovaDiscover.prepare` lit le catalogue à l’avance. Catalogue cherché par `NovaDiscover.refresh` (page au premier plan seulement) et lu par `DiscoverFeed`. Le formulaire du foyer et l’attribution restent sur `settings:discover`, sans effet sur l’onglet.
 
 ## Gouverneur mémoire (non publié)
 

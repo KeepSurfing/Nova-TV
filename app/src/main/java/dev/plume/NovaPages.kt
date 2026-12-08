@@ -45,7 +45,7 @@ internal fun NovaHomeActivity.pageStamp(section:String,unit:Float,motion:Boolean
         "tv" -> listOf(installed,live.group,live.filter,live.dataStamp)
         "nba" -> listOf(installed,nba.day,nba.nowDay,nba.filter,offline)
         "today" -> emptyList()
-        "discover" -> listOf(discover.revision,tmdb.hasKey,offline)
+        "discover" -> listOf(discover.revision,tmdb.hasKey,offline,discover.watched())
         "apps" -> listOf(installed,libraryFilter,libraryQuery)
         else -> listOf(history.enabled,checkSelfPermission("android.permission.READ_TV_LISTINGS"),tmdb.hasKey)
     }

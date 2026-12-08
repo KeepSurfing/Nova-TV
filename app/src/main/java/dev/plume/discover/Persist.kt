@@ -5,6 +5,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Everything Discover keeps. It is written to one file that no backup and no settings transfer carries. */
+/** A series the household says it has already seen: no longer offered, and its genres count as watched. */
+internal class SeenSeries(val id:String,val name:String,val genres:Set<String>,val at:Long)
+
 internal class DiscoverData(
     var household:Household? = null,
     val store:MemoryDiscoverStore = MemoryDiscoverStore(),
@@ -13,6 +16,8 @@ internal class DiscoverData(
     var selected:String? = null,
     /** Contents the household chose to ignore: they are not offered again for attribution. */
     val ignored:LinkedHashSet<String> = linkedSetOf(),
+    /** Oldest first. */
+    val seen:MutableList<SeenSeries> = mutableListOf(),
 )
 
 internal object DiscoverFile {
@@ -66,6 +71,7 @@ internal object DiscoverFile {
             .put("watch",JSONArray(x.watchlist.map {it.toString()})).put("excluded",JSONArray(x.excluded.map {it.toString()}))}))
         root.put("apart",JSONArray(dump.apart.map(::encode)))
         root.put("ignored",JSONArray(d.ignored.toList()))
+        root.put("seen",JSONArray(d.seen.map {JSONObject().put("id",it.id).put("name",it.name).put("g",JSONArray(it.genres.toList())).put("t",it.at)}))
         return root
     }
 
@@ -91,6 +97,8 @@ internal object DiscoverFile {
         val apart=root.optJSONArray("apart")?.let {e->(0 until e.length()).map {event(e.getJSONObject(it))}}.orEmpty()
         data.store.restore(StoreDump(members,apart))
         data.ignored+=strings(root.optJSONArray("ignored"))
+        root.optJSONArray("seen")?.let {a->for(i in 0 until a.length()) {val s=a.getJSONObject(i)
+            data.seen+=SeenSeries(s.getString("id"),s.getString("name"),strings(s.optJSONArray("g")).toSet(),s.getLong("t"))}}
         return data
     }
 }

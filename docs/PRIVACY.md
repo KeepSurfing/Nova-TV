@@ -1,5 +1,9 @@
 # Privacy
 
+## Non publié : onglet « Découvrir »
+
+Avec son propre accord et la clé TMDB du foyer, NOVA demande à TMDB les séries de Netflix et Prime Video du pays : fournisseur, pays, langue, filtres fixes, clé. Ces demandes ne dépendent pas de ce qui a été regardé. Le genre des reprises est reconnu sur le téléviseur, à partir de ces listes et de la réponse que les « fonds sans texte » (accord séparé, qui envoie les titres) avaient déjà reçue ; ce cache garde désormais le genre à côté de l’empreinte du titre. Une série marquée « Déjà vue » est gardée sur le téléviseur (identifiant TMDB, nom, genres, date), jamais envoyée, et s’efface depuis les réglages. Rien dans la sauvegarde ni dans le transfert.
+
 ## NOVA 0.12.0 : étagère, Quality Lab, Discover
 
 **Contenu contextuel des applications favorites.** Désactivé par défaut. Il n’utilise que les reprises que les applications ont publiées ou que l’historique local a observées, déjà présentes sur l’accueil. Rien n’est demandé à un service, rien n’est inventé, aucun nouveau consentement réseau n’est nécessaire ; les images suivent le consentement existant aux illustrations.

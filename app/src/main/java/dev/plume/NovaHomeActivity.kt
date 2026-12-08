@@ -54,6 +54,7 @@ class NovaHomeActivity : Activity() {
     /** Only while NOVA is the focused window, and not for the page being shown, which asks for itself. */
     private val prepareData=Runnable {
         if(!active || demo || !hasWindowFocus() || page=="nba" || page=="today") return@Runnable
+        discover.prepare()
         if(prefs.getBoolean("nba_network",false)) warm.run()
         if(prefs.getBoolean("weather_network",false)) weather.prefetch()
     }
@@ -182,6 +183,13 @@ class NovaHomeActivity : Activity() {
             if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0) homePage?.restoreMenu()
             return true
         }
+        if(tag.startsWith("series:card:") && page=="discover" && event.keyCode==KeyEvent.KEYCODE_DPAD_UP){
+            val lists=ui.page as? NovaDiscoverScreen
+            if(lists?.onFirstRow==true) {
+                if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0) lists.restoreMenu()
+                return true
+            }
+        }
         if(!tag.startsWith("nav:"))return false
         val current=tag.removePrefix("nav:")
         val index=novaSections.indexOf(current)
@@ -229,7 +237,7 @@ class NovaHomeActivity : Activity() {
         if(isDestroyed || !active) return
         feed=feed.copy(items=feed.items.map(tmdb::enrich))
         selected=selected?.let {old->feed.items.firstOrNull {it.stableKey==old.stableKey} ?: old}
-        if(page=="home") {if(!updateHome(homeItems())) draw()} else if(page=="settings" && settingsCategory=="privacy") draw()
+        if(page=="home") {if(!updateHome(homeItems())) draw()} else if(page=="discover" || page=="settings" && settingsCategory=="privacy") draw()
     }
     internal fun homeItems(items:List<NovaProgram> = feed.items):List<NovaProgram> =
         if(extra.enabled) listOf(extra.card())+items.filterNot {it.pkg=="com.canal.android.canal" && it.title.equals("NBA Extra",true)} else items
@@ -386,13 +394,13 @@ class NovaHomeActivity : Activity() {
     private fun schedule() { if (active) { main.removeCallbacks(refresh); main.postDelayed(refresh,180) } }
     internal val tvProvider by lazy { NovaProvider(this) }
     private val lateRefresh=Runnable { if(active && !demo) read() }
-    internal var netflixPreviewResult="—"
+    internal var previewCounts:PreviewCounts?=null
     private var probeSignal:CancellationSignal?=null
-    internal fun inspectNetflix() {
+    internal fun inspectPreviews() {
         probeSignal?.cancel();val c=CancellationSignal();probeSignal=c
         io.execute {
-            try { val value=tvProvider.netflixPreviews(c)
-                main.post { if(active && page=="diag:watch" && probeSignal===c && !c.isCanceled) {netflixPreviewResult=value;draw()} }
+            try { val value=tvProvider.previewCounts(c)
+                main.post { if(active && page=="diag:watch" && probeSignal===c && !c.isCanceled) {previewCounts=value;draw()} }
             } catch(_:OperationCanceledException) {}
         }
     }
@@ -629,7 +637,7 @@ class NovaHomeActivity : Activity() {
             showKept(kept)
         } else {
             ui = NovaStage(this,unit,motionAllowed()).also {it.fxLevel={fx.level}}
-            if(page=="home") {
+            if(page=="home" || page=="discover") {
                 ui.insetX=(host.width-ui.px(1920))/2; ui.insetY=(host.height-ui.px(1080))/2
                 host.addView(ui,FrameLayout.LayoutParams(-1,-1))
             } else host.addView(ui,FrameLayout.LayoutParams(ui.px(1920),ui.px(1080),Gravity.CENTER))
@@ -875,7 +883,7 @@ class NovaHomeActivity : Activity() {
     internal fun privacyChanged() {
         previewArt=null;forgetPages()
         if(prefs.getBoolean("private",false)) { history.clear();tmdb.forget();comparison.clear();lastProviderSuccess=0 }
-        destinations.evictAll();art.clear();if(!online) art.clearPersistent(); netflixPreviewResult="—";lastPlayback=null;backdropInfo=null;lastMediaGeometry=null;lastMediaOriginal=null;lastBackdropKey=null;observe(); loaded=false; selected=null; selectedKey=null; selectedSeries=null; feed=NovaFeed(emptyList()); draw(); read()
+        destinations.evictAll();art.clear();if(!online) art.clearPersistent(); previewCounts=null;lastPlayback=null;backdropInfo=null;lastMediaGeometry=null;lastMediaOriginal=null;lastBackdropKey=null;observe(); loaded=false; selected=null; selectedKey=null; selectedSeries=null; feed=NovaFeed(emptyList()); draw(); read()
     }
     override fun onRequestPermissionsResult(code: Int,permissions: Array<out String>,results: IntArray) {
         super.onRequestPermissionsResult(code,permissions,results); read()
@@ -907,7 +915,7 @@ class NovaHomeActivity : Activity() {
         if(labSurfaceController.isInitialized() && labSurface.open) { labSurface.close();return }
         if(zapping.open) { zapping.close();return }
         if(page=="today" && todayView?.back()==true) return
-        if(page=="discover" && discover.tasteOf!=null) { discover.tasteOf=null;focusKey="series:taste";draw(false);return }
+        if(page=="discover" && (ui.page as? NovaDiscoverScreen)?.immersive==true) { (ui.page as NovaDiscoverScreen).restoreMenu();return }
         if((ui.page as? NovaSettings)?.back()==true) return
         if(page=="home" && homePage?.immersive==true) homePage?.restoreMenu() else if(page=="tv:pad") closeKeypad() else if(page in setOf("settings:homebutton","settings:youtube","settings:shortcuts")) {
             // Opened from the settings panel, or from the television remote page: Back returns where it came from.

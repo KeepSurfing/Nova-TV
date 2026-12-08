@@ -87,8 +87,42 @@ class NovaProviderTest {
         assertEquals(0,data.counts["watch:com.netflix.ninja"] ?: 0)
         assertEquals(1,data.counts["channels:com.netflix.ninja"])
         assertFalse(fake.queries.any { it.pathSegments.first()=="preview_program" })
-        assertEquals("1",p.netflixPreviews(CancellationSignal()))
-        fake.deny=true;assertEquals("permission",p.netflixPreviews(CancellationSignal()))
+        assertEquals(PreviewCounts("ok",mapOf("com.netflix.ninja" to (1 to 1))),p.previewCounts(CancellationSignal()))
+        fake.deny=true;assertEquals(PreviewCounts("permission"),p.previewCounts(CancellationSignal()))
+    }
+
+    @Test @Config(qualifiers="fr-w960dp-h540dp-land-television-xhdpi") @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun diagnosticsCountPreviewsByAppOnRequest() {
+        ShadowContentResolver.registerProviderInternal("android.media.tv",Listings().apply {red=true})
+        org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions("android.permission.READ_TV_LISTINGS")
+        val ctrl=org.robolectric.Robolectric.buildActivity(NovaHomeActivity::class.java,Intent().putExtra("nova_scenario","real")).setup()
+        try {
+            val a=ctrl.get();val looper=org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+            fun waitFor(condition:()->Boolean) {
+                val end=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(8)
+                while(System.nanoTime()<end && !condition()) {looper.idle();Thread.sleep(10)}
+                assertTrue(condition())
+            }
+            waitFor {a.loaded}
+            a.go("diag:watch");looper.idle()
+            assertTrue(a.ui.findViewWithTag<android.view.View>("diag-action:1").performClick())
+            waitFor {a.previewCounts!=null}
+            assertEquals(PreviewCounts("ok",mapOf("com.netflix.ninja" to (1 to 1))),a.previewCounts)
+            fun texts(v:android.view.View):List<String> = when(v) {
+                is android.widget.TextView->listOf(v.text.toString())
+                is android.view.ViewGroup->(0 until v.childCount).flatMap {texts(v.getChildAt(it))}
+                else->emptyList()
+            }
+            val shown=texts(a.ui)
+            assertTrue(shown.any {it.trim()=="com.amazon.amazonvideo.livingroom"})
+            assertTrue("0 / 0" in shown);assertTrue("1 / 1" in shown)
+            var last=0;while(a.ui.findViewWithTag<android.view.View>("diag-line:${last+1}")!=null) last++
+            a.ui.findViewWithTag<android.view.View>("diag-line:$last").requestFocus();looper.idleFor(java.time.Duration.ofSeconds(1))
+            val root=a.window.decorView
+            val bitmap=android.graphics.Bitmap.createBitmap(root.width,root.height,android.graphics.Bitmap.Config.ARGB_8888);root.draw(android.graphics.Canvas(bitmap))
+            val file=java.io.File("build/reports/nova-views/diagnostics-previews.png");file.parentFile!!.mkdirs()
+            file.outputStream().use {bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)}
+        } finally {ctrl.pause().stop().destroy()}
     }
 
     @Test @Config(qualifiers="fr-w960dp-h540dp-land-television-xhdpi")
