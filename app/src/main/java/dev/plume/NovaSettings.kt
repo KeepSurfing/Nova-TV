@@ -392,13 +392,6 @@ internal class NovaSettings(private val a:NovaHomeActivity):NovaSectionPage {
             prefs.getString("visible_cards","auto")) {store("visible_cards",it)}
         slider("history_limit",t("Éléments proposés","Offered entries"),listOf("6" to "6","12" to "12","24" to "24"),
             prefs.getString("history_limit","12")) {store("history_limit",it);a.read()}
-        // Only in a build that carries the model.
-        if(a.depth.offered) toggle(RELIEF_PREF,t("Relief de la carte sélectionnée","Depth of the selected card"),true,
-            t("L’image de la carte est découpée en trois plans qui glissent l’un devant l’autre. La profondeur est estimée sur le téléviseur, rien n’est envoyé. Immobile si les animations sont réduites ou les effets en mode Économique.",
-                "The card's picture is cut into three planes that slide before one another. Depth is estimated on the TV and nothing is sent. Still when animations are reduced or effects are set to Economy.")) {
-            if(!prefs.getBoolean(RELIEF_PREF,true)) a.depth.clear()
-            a.draw()
-        }
         toggle("topshelf",t("Contenu contextuel des applications favorites","Contextual content of favorite applications"),false,
             t("Quand le focus reste sur une application favorite, l’accueil montre ce que cette application a publié pour vous : une reprise, l’épisode suivant ou un nouvel épisode. Rien n’est proposé qui ne vienne pas d’elle ou de ce téléviseur.",
                 "When the focus rests on a favorite application, Home shows what that application published for you: a resume, the next episode or a new episode. Nothing is offered that does not come from it or from this TV."))

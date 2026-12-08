@@ -56,8 +56,6 @@ internal interface DepthSession:AutoCloseable {
 internal interface DepthRuntime {
     val name:String
     fun open(model:File,setup:DepthSetup):DepthSession
-    /** The same from the model's bytes, in a direct buffer: the model a build carries is not a file. */
-    fun open(model:ByteBuffer,setup:DepthSetup):DepthSession=throw UnsupportedOperationException()
 }
 
 /** What TensorFlow Lite said it gave to a delegate, out of the whole graph. */

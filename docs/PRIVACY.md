@@ -2,7 +2,7 @@
 
 ## Hardware acceleration lab
 
-A normal build computes synthetic data only: it reads no picture, title or viewing history and uses no network. A build that carries the depth model can also run a depth model on one photo that the owner copies into NOVA's `nova-depth` folder; it reads no other picture, uses no network, and writes the resized photo and its depth map in that folder, where they stay until the owner deletes them. Its results stay on the TV, outside backups and settings transfer. The JSON and CSV export, written on request, carries the firmware build fingerprint, which is the same on every TV with that firmware. It carries no serial number, Android ID, address or account.
+A normal build computes synthetic data only: it reads no picture, title or viewing history and uses no network. The separate lab build (`-Pnova.tflite=true`) can also run a depth model on one photo that the owner copies into NOVA's `nova-depth` folder; it reads no other picture, uses no network, and writes the resized photo and its depth map in that folder, where they stay until the owner deletes them. Its results stay on the TV, outside backups and settings transfer. The JSON and CSV export, written on request, carries the firmware build fingerprint, which is the same on every TV with that firmware. It carries no serial number, Android ID, address or account.
 
 ## NOVA 0.12.0 : étagère, Quality Lab, Discover
 
@@ -128,7 +128,3 @@ Default system launcher selection remains under Android control. This milestone 
 NBA network access starts from its own opt-in. ESPN receives the requested league/date and the client IP. Its image CDN receives the requested team image. Favorite teams, service selections, TV Provider history and local broadcast mappings stay on device. Freshness timestamps and public sports responses are cached in the app cache. Disable access in NBA options. Clearing NOVA’s cache through Android removes sports files. A chosen application illustration uses a persisted, read-only Android document grant. Replacing or restoring the illustration releases the unused grant.
 
 The guide request discloses the client IP and the public NBA calendar to TV Sports. It does not include the focused game, team favorites or viewing history. Its six-hour cache lives in the app cache. Publisher images use an in-memory LRU and a short failed-request cache. The diagnostics display protocol, publisher package, fields present and result categories. The user can copy the displayed report locally. The production app omits the debug package inventory and hardware model detail.
-
-## Depth of the selected card
-
-In a build that carries the depth model, NOVA parts the picture of the focused resume card into planes. It reads only the pictures its cards already show (the focused one and the next two), only while Home is in front, and computes on the TV in a separate process. Nothing is sent and nothing is downloaded. That process receives 256 × 256 pixels, with no title, address or identifier. The resulting depth maps are kept in NOVA's cache, at most 64, under names made from the pixels and the model. Turning the setting off, or withdrawing publisher artwork, erases them. They are outside backups, settings transfer and diagnostics.

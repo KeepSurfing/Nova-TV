@@ -1,4 +1,4 @@
 package dev.plume.accel
 
-/** A build without the model carries no runtime either: see app/build.gradle.kts. */
+/** A normal NOVA carries no model runtime. The lab build replaces this file: -Pnova.tflite=true. */
 internal fun depthRuntime():DepthRuntime? = null

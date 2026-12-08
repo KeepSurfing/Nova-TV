@@ -43,11 +43,6 @@ class NovaHomeActivity : Activity() {
     /** The acceleration lab. Nothing of it exists until its screen is opened. */
     internal val accel by accelController
     internal fun releaseAccel() {if(accelController.isInitialized()) accel.release()}
-    private val depthController=lazy { NovaDepth(applicationContext) }
-    /** The depth planes of the focused card. Nothing of it runs while NOVA is off screen. */
-    internal val depth by depthController
-    internal val reliefBytes get()=if(depthController.isInitialized()) depth.bytes else 0L
-    internal fun releaseDepth() {if(depthController.isInitialized()) depth.release()}
     internal val livingBytes get()=pages.values.sumOf {(it.page as? NovaHomePage)?.livingBytes ?: 0L}
     internal val logoBytes get()=(if(nbaController.isInitialized()) nba.imageBytes else 0L)+(if(overnightController.isInitialized()) night.imageBytes else 0L)
     internal fun restBackdrop() {if(::ui.isInitialized) (ui.page as? NovaHomePage)?.rest()}
@@ -365,7 +360,7 @@ class NovaHomeActivity : Activity() {
         super.onResume(); NovaNumberKey.front(this); if(packagesChangedSinceLastCheck()) packagesDirty=true; active = true;zapping.resume();extra.start(); if (page=="nba") nba.enter(); if (page=="today") enterToday()
         main.removeCallbacks(assistCheck); main.postDelayed(assistCheck,assistNoticeDelayMs)
         main.removeCallbacks(prepareData); main.postDelayed(prepareData,warmDelayMs)
-        homePage?.refreshWelcome();homePage?.wakeRelief()
+        homePage?.refreshWelcome()
         if(returnToFirstChannel) {
             returnToFirstChannel=false
             if(page=="tv") {live.firstCataloguePage();focusKey=null;draw(false)}
@@ -486,7 +481,7 @@ class NovaHomeActivity : Activity() {
     }
     override fun onPause() {
         zapping.pause();NovaNumberKey.left(this);cancelSectionEntry(null)
-        extra.pause();retirePage?.invoke();hardware.stop();if(fxController.isInitialized()) fx.pause();if(labSurfaceController.isInitialized()) labSurface.close();lab.stop(false);releaseAccel();releaseDepth();remote.reset(); live.recording=false;live.events.clear()
+        extra.pause();retirePage?.invoke();hardware.stop();if(fxController.isInitialized()) fx.pause();if(labSurfaceController.isInitialized()) labSurface.close();lab.stop(false);releaseAccel();remote.reset(); live.recording=false;live.events.clear()
         main.removeCallbacks(assistCheck);main.removeCallbacks(prepareData);if(warmController.isInitialized()) warm.stop()
         if(tmdbController.isInitialized()) tmdb.stop()
         active = false; nbaView?.cancelPress();live.pause(); probeSignal?.cancel(); main.removeCallbacks(lateRefresh); nba.stop(); stopToday(); ++ticket; signal?.cancel(); task?.cancel(true); main.removeCallbacks(refresh)
@@ -524,7 +519,7 @@ class NovaHomeActivity : Activity() {
         super.onLowMemory()
         NovaMemory.low(this)
     }
-    override fun onDestroy() { releasePadBackground();forgetPages();dialog?.dismiss(); releaseAccel(); if(depthController.isInitialized()) depth.close(); main.removeCallbacksAndMessages(null); if(tmdbController.isInitialized()) tmdb.close(); extra.close();nba.close(); if(warmController.isInitialized()) warm.close(); if(weatherController.isInitialized()) weather.close(); if(overnightController.isInitialized()) night.close(); live.close(); art.close(); io.shutdownNow(); super.onDestroy() }
+    override fun onDestroy() { releasePadBackground();forgetPages();dialog?.dismiss(); releaseAccel(); main.removeCallbacksAndMessages(null); if(tmdbController.isInitialized()) tmdb.close(); extra.close();nba.close(); if(warmController.isInitialized()) warm.close(); if(weatherController.isInitialized()) weather.close(); if(overnightController.isInitialized()) night.close(); live.close(); art.close(); io.shutdownNow(); super.onDestroy() }
     override fun onSaveInstanceState(out: Bundle) {
         out.putString("pad_return",keypadReturn);out.putString("pad_focus",keypadFocus)
         out.putInt("carousel_first",carouselFirst)
@@ -887,7 +882,7 @@ class NovaHomeActivity : Activity() {
     internal fun privacyChanged() {
         previewArt=null;forgetPages()
         if(prefs.getBoolean("private",false)) { history.clear();tmdb.forget();comparison.clear();lastProviderSuccess=0 }
-        destinations.evictAll();art.clear();if(!online) {art.clearPersistent();depth.clear()}; netflixPreviewResult="—";lastPlayback=null;backdropInfo=null;lastMediaGeometry=null;lastMediaOriginal=null;lastBackdropKey=null;observe(); loaded=false; selected=null; selectedKey=null; selectedSeries=null; feed=NovaFeed(emptyList()); draw(); read()
+        destinations.evictAll();art.clear();if(!online) art.clearPersistent(); netflixPreviewResult="—";lastPlayback=null;backdropInfo=null;lastMediaGeometry=null;lastMediaOriginal=null;lastBackdropKey=null;observe(); loaded=false; selected=null; selectedKey=null; selectedSeries=null; feed=NovaFeed(emptyList()); draw(); read()
     }
     override fun onRequestPermissionsResult(code: Int,permissions: Array<out String>,results: IntArray) {
         super.onRequestPermissionsResult(code,permissions,results); read()

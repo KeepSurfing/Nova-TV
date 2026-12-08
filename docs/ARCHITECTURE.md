@@ -1,9 +1,5 @@
 # Architecture
 
-## Relief de la carte sélectionnée (non publié)
-
-Voir [architecture/NOVA_CARD_DEPTH.md](architecture/NOVA_CARD_DEPTH.md). `NovaHomePage` suit le focus avec `NovaCardRelief` ; `NovaDepth` garde les cartes de profondeur et lie le processus `:depth` (`NovaDepthService`). Le modèle n’entre dans l’APK que si son fichier est présent à la construction.
-
 ## Laboratoire d’accélération et gouverneur mémoire (non publié)
 
 Voir [architecture/NOVA_NEURAL_ACCELERATION.md](architecture/NOVA_NEURAL_ACCELERATION.md) et [architecture/NOVA_ARM32_OPTIMIZATION.md](architecture/NOVA_ARM32_OPTIMIZATION.md). Entrée `diag:lab-accel` (`NovaAccelPage`), processus `:accel` à la demande (`NovaAccelService`), natif dans `app/src/main/jni` (compilé seulement avec le NDK). `NovaMemory` réunit ce que NOVA rend quand Android le demande.

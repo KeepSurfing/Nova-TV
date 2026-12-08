@@ -31,7 +31,7 @@ référence ; poids symétriques par opération ; biais 32 bits ; arrondi à l�
 
 ## Modèle de profondeur (variante labo seulement)
 
-Construite avec `-Pnova.tflite=true`, la variante embarque TensorFlow Lite 2.16.1 ([licences](../third-party/TENSORFLOW_LITE.md))
+Construite avec `-Pnova.tflite=true`, la variante embarque TensorFlow Lite 2.16.1 ([licences](../third-party/TENSORFLOW_LITE_LAB.md))
 et propose le test « Profondeur (MiDaS) » : entrée 256 × 256, INT8, entrée et sortie en FP32. Elle porte le même
 identifiant d’application que NOVA : elle le remplace sans toucher à ses données, et réinstaller le build normal la
 retire.

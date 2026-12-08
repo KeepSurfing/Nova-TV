@@ -14,7 +14,6 @@ internal object NovaMemory {
     fun held(a:NovaHomeActivity):List<Held> =listOf(
         Held("Images décodées","Decoded pictures",a.art.memoryBytes.toLong()),
         Held("Fond animé","Moving wall",a.livingBytes),
-        Held("Plans de relief","Depth planes",a.reliefBytes),
         Held("Logos NBA","NBA marks",a.logoBytes),
     )
 
@@ -24,7 +23,6 @@ internal object NovaMemory {
         a.restBackdrop()
         a.trimLogos()
         a.releaseAccel()
-        a.releaseDepth()
     }
 
     /** Android is short of memory while NOVA is in front: what is not on screen goes, the picture on screen stays. */
@@ -32,6 +30,5 @@ internal object NovaMemory {
         a.art.trim(false)
         a.trimLogos()
         a.releaseAccel()
-        a.releaseDepth()
     }
 }

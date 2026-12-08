@@ -1,4 +1,3 @@
-import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -18,41 +17,9 @@ val novaCommit = providers.exec {
     isIgnoreExitValue = true
 }.standardOutput.asText.map { it.trim().ifEmpty { "unknown" } }
 
-// The depth planes of the resume cards need TensorFlow Lite and the MiDaS small INT8 model. The model is not in the
-// repository: when its file is present it is checked and packaged with the runtime, otherwise NOVA builds without the
-// effect. -Pnova.tflite=false leaves both out; -Pnova.tflite=true keeps the runtime for the lab even without the file.
-// See docs/third-party/TENSORFLOW_LITE.md.
-val depthModel = rootProject.file(providers.gradleProperty("nova.depthModel").orNull
-    ?: "artifacts/models/midas-v2.1-small/midas_v2_1_small_quant.tflite")
-val tfliteAsked = providers.gradleProperty("nova.tflite").orNull
-val packDepth = tfliteAsked != "false" && depthModel.isFile
-val novaTflite = tfliteAsked == "true" || packDepth
-
-abstract class PackDepthModel : DefaultTask() {
-    @get:InputFile abstract val model: RegularFileProperty
-    @get:OutputDirectory abstract val assets: DirectoryProperty
-
-    @TaskAction
-    fun pack() {
-        val file = model.get().asFile
-        val sum = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
-        require(sum == "a8e71bf6201e5f4af9ef236282672dcb3fc3dd4e4c3d3c22f3786fb919f00a27") {
-            "$file is not the measured and licensed depth model (SHA-256 $sum)"
-        }
-        file.copyTo(assets.get().asFile.resolve("depth/midas_v2_1_small_quant.tflite"), overwrite = true)
-    }
-}
-
-androidComponents {
-    onVariants { variant ->
-        if (packDepth) {
-            val pack = tasks.register<PackDepthModel>("pack${variant.name.replaceFirstChar { it.uppercase() }}DepthModel") {
-                model.set(depthModel)
-            }
-            variant.sources.assets?.addGeneratedSourceDirectory(pack, PackDepthModel::assets)
-        }
-    }
-}
+// A lab build that also carries TensorFlow Lite, to try a real model in the acceleration lab: -Pnova.tflite=true.
+// The model itself is never packaged. A normal NOVA has no runtime in it.
+val novaTflite = providers.gradleProperty("nova.tflite").orNull == "true"
 
 // No dependencies on purpose: framework Views only, to keep RAM and APK size minimal.
 android {
@@ -145,7 +112,7 @@ android {
 }
 
 dependencies {
-    // Apache-2.0: see docs/third-party/TENSORFLOW_LITE.md.
+    // Apache-2.0, the lab build only: see docs/third-party/TENSORFLOW_LITE_LAB.md.
     if (novaTflite) implementation("org.tensorflow:tensorflow-lite:2.16.1")
     testImplementation("junit:junit:4.13.2")
     testDebugImplementation("org.robolectric:robolectric:4.16.1")
