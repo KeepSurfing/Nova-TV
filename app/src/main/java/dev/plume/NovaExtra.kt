@@ -18,6 +18,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal const val EXTRA_PAGE="https://www.canalplus.com/sport/nba-extra/h/5763519_50009"
+/**
+ * The page of CANAL+ that lists the beIN SPORTS channels on air. It is the nearest page to the live programme:
+ * the programme page only lists past editions. Seen on CANAL+ 5.74.0, where it opens a grid and not the player.
+ */
+internal const val EXTRA_LIVE="https://www.canalplus.com/live/bein-sports-1/"
+/** While the programme is on air, the grid of live channels; otherwise the latest edition, then the programme page. */
+internal fun extraTarget(live:Boolean,replayPage:String?)=if(live) EXTRA_LIVE else replayPage ?: EXTRA_PAGE
 internal val extraGuideChannel=LiveChannel("nba-extra-guide",0,"beIN SPORTS 1",listOf("canal"),guideId="beIN.SPORTS.1.fr")
 internal val extraZone:ZoneId=ZoneId.of("Europe/Paris")
 internal data class ExtraReplay(val date:LocalDate,val page:String?)
@@ -88,11 +95,11 @@ internal class NovaExtra(private val a:NovaHomeActivity) {
         return NovaProgram("com.canal.android.canal","nba-extra","NBA Extra",NovaProgram.Source.SHORTCUT,
             live=current!=null,episodeTitle=text,genre="Basketball",thumbnail=EXTRA_COVER,backdrop=EXTRA_STUDIO)
     }
-    fun actionLabel(live:Boolean)=if(live) t("Fiche de l’émission","Programme page") else if(replay()?.page!=null)
+    fun actionLabel(live:Boolean)=if(live) t("Grille des directs","Live channels") else if(replay()?.page!=null)
         t("Ouvrir l’édition","Open episode") else t("Consulter les replays","Browse replays")
     fun open(){
         val item=card()
-        val uri=if(item.live) EXTRA_PAGE else replay()?.page ?: EXTRA_PAGE
+        val uri=extraTarget(item.live,replay()?.page)
         val request=Intent(Intent.ACTION_VIEW,Uri.parse(uri)).setPackage(item.pkg)
         if(request.resolveActivity(a.packageManager)?.packageName==item.pkg && a.launch(request)) return
         a.message(R.string.n_fallback);a.launchApp(item.pkg)

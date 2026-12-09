@@ -43,6 +43,12 @@ class NovaSevenTest {
         assertEquals(ExtraReplay(today,null),extraReplays(html+"<h3>Emission du 02 déc. 2026</h3>",today))
         assertNull(extraReplays("<h1>NBA Extra</h1>",today))
     }
+    @Test fun theLiveProgrammeOpensTheGridOfLiveChannelsAndOtherwiseTheLatestEdition(){
+        val edition="https://www.canalplus.com/sport/nba-extra/h/123_50009"
+        assertEquals(EXTRA_LIVE,extraTarget(true,edition));assertEquals(EXTRA_LIVE,extraTarget(true,null))
+        assertEquals(edition,extraTarget(false,edition));assertEquals(EXTRA_PAGE,extraTarget(false,null))
+        assertTrue("CANAL+ pins the host the same way as the other links",official(EXTRA_LIVE,NbaService.BEIN.hosts))
+    }
     @Test fun explicitPadEntrySurvivesNavigationAndStillUsesTheCentralResolver(){
         val ctrl=Robolectric.buildActivity(NovaHomeActivity::class.java).setup()
         try {
