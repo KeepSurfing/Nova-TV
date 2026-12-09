@@ -18,7 +18,7 @@ internal class DiscoverPool(val items:List<PoolTitle>,val at:Long,val region:Str
 internal class FeedRequest(val provider:ProviderId,val popular:Boolean,val path:String,val query:List<Pair<String,String>>)
 
 internal object DiscoverFeed {
-    const val VERSION=2
+    const val VERSION=3
     const val FRESH_MS=24L*3600_000
     /** TMDB does not allow an answer to be kept longer than six months. */
     const val LIMIT_MS=180L*24*3600_000
@@ -30,9 +30,12 @@ internal object DiscoverFeed {
     /** The genres whose own most popular series are asked for, so that each has enough to fill a row. The same for everyone. */
     private val deepGenres=listOf("10759","16","35","80","99","18","10751","9648","10765")
 
+    /** TMDB's genre of every animated series, wherever it comes from. It has a row of its own. */
+    const val ANIMATION="16"
+
     /** TMDB's television genres that a member can say they like or avoid: identifier, French, English. */
     val genres=listOf(
-        Triple("10759","Action et aventure","Action & Adventure"),Triple("16","Animation","Animation"),
+        Triple("10759","Action et aventure","Action & Adventure"),Triple(ANIMATION,"Animation et mangas","Animation & anime"),
         Triple("35","Comédie","Comedy"),Triple("80","Policier","Crime"),Triple("99","Documentaire","Documentary"),
         Triple("18","Drame","Drama"),Triple("10751","Famille","Family"),Triple("9648","Mystère","Mystery"),
         Triple("10764","Téléréalité","Reality"),Triple("10765","Science-fiction et fantastique","Sci-Fi & Fantasy"),
@@ -44,7 +47,9 @@ internal object DiscoverFeed {
             "with_watch_monetization_types" to "flatrate","include_adult" to "false","without_genres" to skippedGenres)
         (1..2).map {FeedRequest(provider,true,"/discover/tv",base+("sort_by" to "popularity.desc")+("page" to it.toString()))}+
             FeedRequest(provider,false,"/discover/tv",base+("sort_by" to "vote_average.desc")+("vote_count.gte" to "200")+("page" to "1"))+
-            deepGenres.map {FeedRequest(provider,false,"/discover/tv",base+("with_genres" to it)+("sort_by" to "popularity.desc")+("page" to "1"))}
+            deepGenres.map {FeedRequest(provider,false,"/discover/tv",base+("with_genres" to it)+("sort_by" to "popularity.desc")+("page" to "1"))}+
+            // Japanese animation would be crowded out of the one page of animation: it is asked for as well.
+            FeedRequest(provider,false,"/discover/tv",base+("with_genres" to ANIMATION)+("with_original_language" to "ja")+("sort_by" to "popularity.desc")+("page" to "1"))
     }
 
     /** One answer of TMDB. A series without a name or a wide picture is left out. */
@@ -120,30 +125,53 @@ internal object DiscoverRows {
 
     private fun rating(t:PoolTitle)=t.title.ratings.firstOrNull()?.takeIf {(it.votes ?: 0)>=50}?.value ?: 6f
 
-    /** [watched] comes most recent first. [seen] holds normalized names, [hidden] catalogue identifiers. */
+    /**
+     * [watched] comes most recent first. [seen] holds normalized names, [hidden] catalogue identifiers. Animation has a row
+     * of its own: it appears in no other, and watching it says nothing about the others. No series shows twice.
+     */
     fun build(pool:DiscoverPool,watched:List<WatchedSeries>,seen:Set<String>,hidden:Set<String>):List<DiscoverRow> {
         val offered=pool.items.filter {p->p.title.id.key !in hidden && p.names.none {it in seen}}
-        val counts=DiscoverFeed.genres.map {it.first}.associateWith {g->watched.count {g in it.genres}}.filterValues {it>0}
+        val (animated,others)=offered.partition {DiscoverFeed.ANIMATION in it.title.genres}
+        val (animatedWatched,otherWatched)=watched.partition {DiscoverFeed.ANIMATION in it.genres}
+        fun counted(list:List<WatchedSeries>)=DiscoverFeed.genres.map {it.first}.associateWith {g->list.count {g in it.genres}}.filterValues {it>0}
+        val counts=counted(otherWatched)
         // The genre watched most comes first; between equals, the one watched last.
-        val ordered=counts.keys.sortedWith(compareByDescending<String> {counts.getValue(it)}.thenBy {g->watched.indexOfFirst {g in it.genres}})
-        val total=counts.values.sum().coerceAtLeast(1).toFloat()
-        fun taste(p:PoolTitle)=p.title.genres.sumOf {(counts[it] ?: 0).toDouble()}.toFloat()/total
-        val used=HashSet<ContentId>()
-        val rows=mutableListOf<DiscoverRow>()
-        fun add(key:String,candidates:List<PoolTitle>,because:List<String> = emptyList()):Boolean {
-            val items=candidates.filter {it.title.id !in used}.take(LENGTH)
-            if(items.size<LEAST) return false
-            used+=items.map {it.title.id};rows+=DiscoverRow(key,items,because);return true
+        val ordered=counts.keys.sortedWith(compareByDescending<String> {counts.getValue(it)}.thenBy {g->otherWatched.indexOfFirst {g in it.genres}})
+        fun best(list:List<PoolTitle>,liked:Map<String,Int>):List<PoolTitle> {
+            val total=liked.values.sum().coerceAtLeast(1).toFloat()
+            fun taste(p:PoolTitle)=p.title.genres.sumOf {(liked[it] ?: 0).toDouble()}.toFloat()/total
+            return list.sortedByDescending {taste(it)+rating(it)/10f+it.popularity*.5f}
         }
+        val used=HashSet<ContentId>()
+        /** The names already shown, so that a series listed under two identifiers still shows once. */
+        val named=HashSet<String>()
+        fun row(key:String,candidates:List<PoolTitle>,because:List<String>,taken:MutableSet<String>):DiscoverRow? {
+            val items=mutableListOf<PoolTitle>()
+            val names=HashSet<String>()
+            for(p in candidates) {
+                if(items.size==LENGTH) break
+                if(p.title.id in used || p.names.any {it in taken || it in names}) continue
+                items+=p;names+=p.names
+            }
+            if(items.size<LEAST) return null
+            used+=items.map {it.title.id};taken+=names
+            return DiscoverRow(key,items,because)
+        }
+        val rows=mutableListOf<DiscoverRow>()
         for(genre in ordered) {
             if(rows.size>=GENRE_ROWS) break
-            add(genre,offered.filter {genre in it.title.genres}.sortedByDescending {taste(it)+rating(it)/10f+it.popularity*.5f},
-                watched.filter {genre in it.genres}.map {it.name}.take(2))
+            row(genre,best(others.filter {genre in it.title.genres},counts),otherWatched.filter {genre in it.genres}.map {it.name}.take(2),named)?.let(rows::add)
         }
         // Too little is known of what was watched to fill the page: general lists complete it.
         if(rows.size<2) {
-            add("popular",offered.sortedByDescending {it.popularity})
-            add("rated",offered.sortedByDescending {rating(it)})
+            row("popular",others.sortedByDescending {it.popularity},emptyList(),named)?.let(rows::add)
+            row("rated",others.sortedByDescending {rating(it)},emptyList(),named)?.let(rows::add)
+        }
+        // Its place follows how much of it was watched; with none, it closes the page. A cartoon may share its name with
+        // the live action series drawn from it: those are two series, so its names are counted apart.
+        row(DiscoverFeed.ANIMATION,best(animated,counted(animatedWatched)),animatedWatched.map {it.name}.take(2),HashSet())?.let {own->
+            val place=if(animatedWatched.isEmpty()) -1 else rows.indexOfFirst {(counts[it.key] ?: 0)<animatedWatched.size}
+            if(place<0) rows.add(own) else rows.add(place,own)
         }
         return rows
     }

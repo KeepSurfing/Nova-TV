@@ -140,7 +140,7 @@ class NovaDiscoverScreenTest {
             assertFalse("what is being watched is not a discovery",items.any {i->resumes().any {it.title==i.title.display}})
         }
         assertTrue((view("series-row:35") as TextView).text.toString().contains(names[2]))
-        assertEquals(24,asked.size)
+        assertEquals(26,asked.size)
         val sent=asked.joinToString {(path,query)->path+query}
         for(secret in listOf(names[1],names[2],names[5],key)) assertFalse(secret,sent.contains(secret))
         assertTrue(asked.all {(path,query)->path=="/discover/tv" && query.any {it==("watch_region" to "FR")}})
@@ -247,6 +247,34 @@ class NovaDiscoverScreenTest {
         assertEquals(listOf("10765","35"),rows())
         a.discover.forgetSeen();a.draw();settle()
         assertTrue(tags("series:card:").any {it.endsWith(":$id")})
+    }
+
+    @Test fun animationHasItsOwnRowAndNoSeriesShowsTwice()=run {
+        val cartoons=(1..6).map {i->series(500+i,"Dessin $i",16,7.0).put("genre_ids",JSONArray(listOf(16,35))).put("original_language",if(i>3) "en" else "ja")}
+        // The same comedy listed under a second identifier.
+        val twin=series(900,names[8],35,9.0)
+        a.discover.source=TmdbSource {path,query,secret->
+            val answer=JSONObject(String(catalogue.fetch(path,query,secret)))
+            val list=answer.getJSONArray("results")
+            if(list.length()>0 && query.any {it==("with_watch_providers" to "8")}) {cartoons.forEach {list.put(it)};list.put(twin)}
+            answer.toString().toByteArray()
+        }
+        ready()
+        val animation=DiscoverFeed.ANIMATION
+        assertEquals("nothing of it watched: it closes the page",listOf("35","10765",animation),rows())
+        fun shown(row:String)=cards(row).map {tag->a.discover.pool()!!.items.first {it.title.id.key==tag.substringAfterLast(':')}}
+        assertEquals("Japanese or not",6,shown(animation).size);assertTrue(shown(animation).all {animation in it.title.genres})
+        assertTrue((rows()-animation).flatMap(::shown).none {animation in it.title.genres})
+        val all=rows().flatMap(::shown)
+        assertEquals("no card twice",all.size,all.map {it.title.display}.distinct().size)
+        assertEquals(1,all.count {it.title.display==names[8]})
+        // Two of them watched: the row comes up, level with comedy and ahead of science fiction.
+        a.discover.programs={resumes()+(1..2).map {NovaProgram(netflix,"d$it","Dessin $it",NovaProgram.Source.WATCH_NEXT,season="1",episode="1",engaged=4000L+it)}}
+        a.draw();settle()
+        assertEquals(listOf("35",animation,"10765"),rows())
+        assertTrue((view("series-row:$animation") as TextView).text.toString().let {it.contains("Animation et mangas") && it.contains("Dessin 2")})
+        assertFalse("animation watched says nothing about comedy",(view("series-row:35") as TextView).text.toString().contains("Dessin"))
+        snap("discover-06-animation")
     }
 
     @Test fun theListsAreKeptForADayAndErasedWithTheAgreement()=run {

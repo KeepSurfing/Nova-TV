@@ -75,6 +75,8 @@ L’écran existe : facultatif, désactivé par défaut, sous Réglages → Accu
 
 **Ce qui s’affiche.** La même composition que l’accueil : la série qui a le focus occupe le fond, avec son titre et son synopsis, et le menu s’efface dès qu’une rangée a le focus. Une rangée par genre regardé (cinq au plus, quinze séries chacune, aucune répétée), le genre le plus regardé en premier ; chaque rangée nomme jusqu’à deux séries qui l’expliquent. Chaque carte porte l’image large, le titre, deux lignes de synopsis et la plateforme. La rangée au focus reste à la même place : « Bas » la fait partir vers le haut et amène la suivante, dont seuls le titre et le bord des cartes dépassent sous elle ; « Haut » la ramène. « Haut » sur la première rangée ou « Retour » rend le menu. Sans genre connu, deux listes générales (populaires, mieux notées).
 
+**Animation et mangas.** Toute l’animation (genre « Animation » de TMDB, quel que soit le pays) a sa propre rangée, en plus des cinq autres, et n’apparaît dans aucune d’elles. Ce qui en a été regardé ne compte que pour elle et décide de sa place ; sans rien, elle ferme la page. Une série n’apparaît qu’une fois, même listée sous deux identifiants du même nom ; un dessin animé et la série en prises de vues réelles qui en est tirée restent deux séries.
+
 L’onglet ne dépend plus des membres du foyer : il part des reprises de tout le monde. La page Réglages → Accueil → NOVA Discover (deux personnes, attribution des reprises) reste, sans effet sur lui.
 
 **Ce qui a été regardé.** Les reprises publiées et l’historique local, lus sur le téléviseur. Le genre d’une série vient du catalogue chargé (rapprochement par le nom), ou de la réponse que TMDB a déjà donnée pour son fond sans texte : seul le genre est ajouté au cache de ces fonds, aucune demande nouvelle n’est faite pour Découvrir. Sans l’accord « Fonds sans texte », seules les séries présentes au catalogue sont reconnues.
@@ -85,7 +87,7 @@ L’onglet ne dépend plus des membres du foyer : il part des reprises de tout l
 
 **Crédits.** La mention de TMDB et de JustWatch est dans Réglages, avec les choix TMDB ; l’onglet ne l’affiche pas.
 
-**Source.** `/discover/tv` de TMDB, filtré par fournisseur (8 Netflix, 119 Prime Video), pays de l’appareil, offre par abonnement : pour chacun, deux pages populaires, une page bien notée et la première page de neuf genres fixes, vingt-quatre demandes. La disponibilité vient de JustWatch et ne prouve pas que la formule du foyer l’inclut.
+**Source.** `/discover/tv` de TMDB, filtré par fournisseur (8 Netflix, 119 Prime Video), pays de l’appareil, offre par abonnement : pour chacun, deux pages populaires, une page bien notée, la première page de neuf genres fixes et celle de l’animation en japonais, vingt-six demandes. La disponibilité vient de JustWatch et ne prouve pas que la formule du foyer l’inclut.
 
 **Consentement et envoi.** Interrupteur `discover_tmdb` (aussi sous Réglages → Images et confidentialité), distinct de celui des fonds sans texte, absent du transfert ; même clé. Une demande porte le fournisseur, le pays, la langue, des filtres fixes et la clé. Elle ne dépend pas de ce que le foyer a regardé.
 

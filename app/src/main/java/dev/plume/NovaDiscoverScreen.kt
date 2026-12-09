@@ -50,7 +50,7 @@ internal class NovaDiscoverScreen(private val a:NovaHomeActivity):NovaSectionPag
     private val width=carouselCardWidth(1920-2*NovaDesign.edge,3,gap,DiscoverRows.LENGTH)
     private val height=width*9/16
 
-    private class Row(val key:String,val items:List<PoolTitle>,val block:FrameLayout,val rail:HorizontalScrollView,
+    private class Row(val key:String,/** True when something watched explains it. */val watched:Boolean,val items:List<PoolTitle>,val block:FrameLayout,val rail:HorizontalScrollView,
                       val strip:FrameLayout,val span:FrameLayout) {
         /** One focusable frame for each series, empty until it comes into view. */
         val cards=mutableListOf<FrameLayout>()
@@ -185,7 +185,7 @@ internal class NovaDiscoverScreen(private val a:NovaHomeActivity):NovaSectionPag
         }.apply {isHorizontalScrollBarEnabled=false;isFocusable=false;overScrollMode=View.OVER_SCROLL_NEVER}
         val strip=u.frame().apply {pivotX=u.px(20).toFloat();pivotY=u.px(18).toFloat()}
         val span=u.frame()
-        val row=Row(model.key,model.items,block,rail,strip,span)
+        val row=Row(model.key,model.because.isNotEmpty(),model.items,block,rail,strip,span)
         strip.minimumWidth=u.px(total(row)+40)
         // Wide enough for the grown row at all times: a width that shrinks would cut the scroll short mid-way.
         span.minimumWidth=spanWidth(row)
@@ -329,7 +329,7 @@ internal class NovaDiscoverScreen(private val a:NovaHomeActivity):NovaSectionPag
         eyebrow.text=""
         heading.text=t("Découvrir","Discover")
         meta.text=t("Des séries de Netflix et de Prime Video, d’après ce que vous regardez.","Series of Netflix and Prime Video, from what you watch.")
-        val genres=lists.mapNotNull {genreName(it.key)}
+        val genres=lists.filter {it.watched}.mapNotNull {genreName(it.key)}
         synopsis.text=when {
             genres.isNotEmpty()->t("Vos genres : ","Your genres: ")+genres.joinToString(", ")
             !a.tmdb.consent->t("Pour des listes à votre goût, activez « Fonds sans texte » dans Réglages → Images et confidentialité : NOVA reconnaîtra le genre de vos reprises.",
