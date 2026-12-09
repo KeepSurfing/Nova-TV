@@ -20,12 +20,19 @@ Put changes that are not released under `## Unreleased`. Rename that heading to 
 - The tab looks like Home. Press **Down** to see the next row. Press **Up** to see the previous row.
 - The series come from TMDB. NOVA asks only after your agreement and with your key.
 - To get genre rows, turn on **Textless backdrops**.
+- All animated series are in one row, **Animation & anime**. They do not show in other rows.
+- A series shows only once on the tab.
 - Hold **OK** on a series to select **Already seen** or **Not interested**.
 - A series that you mark as seen leaves the lists. Its genres count in your tastes.
 - The TMDB and JustWatch credits are in **Settings**, under the TMDB choices.
 - NOVA gives back the picture of the moving wall when you leave it from Home.
 - In Diagnostics, **Inspect previews** counts the channels and previews of each app. It reads no title.
 - The lines of Diagnostics stay below the buttons when you scroll the list.
+- Optional: the Netflix, Prime Video and YouTube keys of the TCL remote open their app again while NOVA is your Home app.
+- Select **TV → Remote → Netflix, Prime, YouTube keys**. Then turn on **NOVA app keys** in Accessibility.
+- If **NOVA app keys** is already on in Accessibility, select **Enable**. Accessibility does not open again.
+- The menu lists the three keys and their apps. Select a key to test it, change it or give it back to the system.
+- While NBA Extra is on air, its card opens the CANAL+ grid of live channels. It no longer opens the list of past editions.
 
 ## 0.13.1
 
