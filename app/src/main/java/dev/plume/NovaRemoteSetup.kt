@@ -62,7 +62,7 @@ internal class NovaRemoteSetup(private val a:NovaHomeActivity) {
             else->a.launchApp(action)
         }
     }
-    private fun choose(id:String) {
+    internal fun choose(id:String) {
         fun save(action:String){
             val edit=a.prefs.edit().putString(prefix+id,action)
             if(mapping==id) edit.remove("youtube_key")

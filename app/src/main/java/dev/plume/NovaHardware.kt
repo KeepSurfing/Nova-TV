@@ -50,7 +50,8 @@ internal class NovaHardware(private val a:NovaHomeActivity) {
         add(t("Dernier fond / image décodée","Last backdrop / decoded image"),a.lastMediaGeometry?.let {it.size+" / "+it.source} ?: "—")
         add(t("Accueil Android","Android Home"),a.remote.defaultHome ?: "—")
         add(t("NOVA par défaut / rôle disponible","NOVA default / role available"),yes(a.remote.isHome)+" / "+yes(a.remote.roleAvailable))
-        add(t("Assistance Accueil / touche 123 (filtre dans NOVA seulement)","Home assistance / 123 key (filter inside NOVA only)"),yes(NovaHomeRedirect.connected)+" / "+yes(NovaNumberKey.connected))
+        add(t("Assistance Accueil / touche 123 / touches applications (filtre dans NOVA seulement)","Home assistance / 123 key / app keys (filter inside NOVA only)"),
+            yes(NovaHomeRedirect.connected)+" / "+yes(NovaNumberKey.connected)+" / "+yes(NovaAppKeys.connected))
         add(t("Accès fournisseur TV","TV provider access"),yes(a.checkSelfPermission("android.permission.READ_TV_LISTINGS")==PackageManager.PERMISSION_GRANTED))
         add(t("Images / guide France / ESPN / statistiques / météo / historique / TMDB","Artwork / French guide / ESPN / statistics / weather / history / TMDB"),
             listOf(a.prefs.getBoolean("publisher_art",false),a.live.french && a.prefs.getBoolean("tv_epg_network",false),a.nba.consent,a.night.boxConsent,a.weather.consent,a.history.enabled,a.tmdb.consent).joinToString(" / ",transform=::yes))

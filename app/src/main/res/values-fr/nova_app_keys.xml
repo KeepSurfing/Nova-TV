@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="n_app_keys">Touches applications NOVA</string>
+    <string name="n_app_keys_description">Quand NOVA est l’accueil, Android empêche le lanceur d’origine d’ouvrir Netflix, Prime Video et YouTube depuis la télécommande. Ce service facultatif laisse NOVA les ouvrir lui-même. Il filtre les touches uniquement quand NOVA est à l’écran et ne retient que ces trois touches de la télécommande RC933B ; les autres suivent leur chemin. Il ne lit aucun écran, n’enregistre rien et n’envoie rien.</string>
+</resources>

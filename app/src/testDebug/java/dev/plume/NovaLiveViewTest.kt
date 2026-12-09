@@ -77,7 +77,13 @@ class NovaLiveViewTest {
         click("digit:5");click("digit:OK");assertEquals("lci",live.attempt?.id);snap("number-15");close()
         click("digit:1");click("digit:1");click("digit:0");click("digit:OK");assertEquals("user-gallery",live.attempt?.id);snap("number-110");close()
         assertFalse(a.prefs.contains("tv_requested"))
-        a.go("tv:remote");snap("remote-settings");click("opt:9");snap("key-123-menu");close();live.recording=true
+        a.go("tv:remote");snap("remote-settings");click("opt:9");snap("key-123-menu");close()
+        click("opt:10");snap("app-keys-menu");close()
+        val appKeys=Robolectric.buildService(NovaAppKeys::class.java).create()
+        android.accessibilityservice.AccessibilityService::class.java.getDeclaredMethod("onServiceConnected").apply {isAccessible=true}.invoke(appKeys.get())
+        a.prefs.edit().putBoolean(NovaAppKeys.ACTIVE,true).commit();a.draw(false)
+        click("opt:10");snap("app-keys-list");close();a.prefs.edit().remove(NovaAppKeys.ACTIVE).commit();appKeys.destroy()
+        live.recording=true
         for(k in listOf(KeyEvent.KEYCODE_NUMPAD_1,KeyEvent.KEYCODE_CHANNEL_UP,KeyEvent.KEYCODE_CHANNEL_DOWN))
             for(action in listOf(KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP)) live.key(KeyEvent(action,k))
         snap("remote-test");assertEquals(6,live.events.size)

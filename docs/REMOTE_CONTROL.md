@@ -6,6 +6,12 @@ Quand NOVA est à l’écran, **123** ouvre désormais la rangée de chaînes. *
 
 Les sections qui suivent décrivent la touche avant la 0.10.0 : là où elles disent que la touche ouvre le pavé, lire « NOVA Zapping, ou le pavé si le réglage le demande ».
 
+## Touches Netflix, Prime Video et YouTube (relevé du 9 décembre 2026)
+
+Quand NOVA est l’accueil, ces trois touches de la RC933B ne lancent plus rien. Journal du TCL : la touche arrive (Netflix 4062, Prime Video 4099, YouTube `KEYCODE_BUTTON_3`, scan 240), `TclShortCutKeyManager` la passe au lanceur Google TV (`GlobalButtonLaunch`), puis `ActivityTaskManager` refuse le démarrage (« Background activity launch blocked », code 102). Le paquet `com.tcl.ttvs`, désactivé par le propriétaire, reçoit seulement un message à chaque appui : le réactiver ne change rien.
+
+**Télécommande → Touches Netflix, Prime, YouTube → Activer et ouvrir Accessibilité**, puis activer **Touches applications NOVA** dans l’écran d’Android. Ce service est distinct de **Touche 123 NOVA** et de l’assistance Accueil. Il ne demande le filtre de touches que lorsque NOVA est devant, ne retient que ces trois touches de la RC933B et ne lit aucune fenêtre. Un raccourci appris dans **Raccourcis** pour la même touche (`k4062s240`, `k4099s240`, `k190s240`) remplace l’application ; « commande native » rend la touche au système. Si le service est déjà actif dans Accessibilité, le menu propose seulement « Activer » ; il liste ensuite les trois touches et l’application de chacune. Hors de NOVA, rien n’est intercepté et les touches gardent le comportement du système. Après une installation ou un redémarrage, TCL peut couper le service : NOVA le signale ; le désactiver puis le réactiver.
+
 ## Touche 123 dans NOVA (0.9.3)
 
 La touche **123** ouvre le pavé de NOVA quand NOVA est à l’écran, sans aucune autorisation. TCL affiche en plus son message de refus au relâchement. L’assistance facultative sert à éviter ce message : **Télécommande → Message TCL sur 123 → Activer et ouvrir Accessibilité**, puis activer **Touche 123 NOVA** dans l’écran d’Android. Dans les autres applications, TCL garde son comportement (son pavé dans l’application TV, son message ailleurs). **Réglages → Télécommande → Raccourcis** permet de donner à la touche une autre action ou de la rendre au système. Après une installation ou un redémarrage, TCL peut couper l’assistance : NOVA le signale ; la désactiver puis la réactiver.

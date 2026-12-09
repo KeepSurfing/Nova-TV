@@ -354,7 +354,7 @@ class NovaHomeActivity : Activity() {
         if (active) read()
     }
     override fun onResume() {
-        super.onResume(); NovaNumberKey.front(this); if(packagesChangedSinceLastCheck()) packagesDirty=true; active = true;zapping.resume();extra.start(); if (page=="nba") nba.enter(); if (page=="today") enterToday()
+        super.onResume(); NovaNumberKey.front(this);NovaAppKeys.front(this); if(packagesChangedSinceLastCheck()) packagesDirty=true; active = true;zapping.resume();extra.start(); if (page=="nba") nba.enter(); if (page=="today") enterToday()
         // Back on the lists after a search was cut short, or a day later: they are looked for again.
         if(page=="discover") {val before=discover.revision;discover.refresh();if(discover.revision!=before) discoverChanged()}
         main.removeCallbacks(assistCheck); main.postDelayed(assistCheck,assistNoticeDelayMs)
@@ -479,7 +479,7 @@ class NovaHomeActivity : Activity() {
         }
     }
     override fun onPause() {
-        zapping.pause();NovaNumberKey.left(this);cancelSectionEntry(null)
+        zapping.pause();NovaNumberKey.left(this);NovaAppKeys.left(this);cancelSectionEntry(null)
         extra.pause();retirePage?.invoke();hardware.stop();if(fxController.isInitialized()) fx.pause();if(labSurfaceController.isInitialized()) labSurface.close();lab.stop(false);remote.reset(); live.recording=false;live.events.clear()
         main.removeCallbacks(assistCheck);main.removeCallbacks(prepareData);if(warmController.isInitialized()) warm.stop()
         if(tmdbController.isInitialized()) tmdb.stop()

@@ -301,14 +301,15 @@ internal class NovaLivePage(private val a:NovaHomeActivity):NovaSectionPage {
         items+=t("Bouton Home","Home button") to {a.go("settings:homebutton")}
         items+=t("Bouton YouTube","YouTube button") to {a.go("settings:youtube")}
         items+=(t("Message TCL sur 123","TCL message on 123")+"   ·   "+a.numberKeyState()) to {a.numberKeyMenu()}
+        items+=(t("Touches Netflix, Prime, YouTube","Netflix, Prime, YouTube keys")+"   ·   "+a.appKeysState()) to {a.appKeysMenu()}
         tileActions(items)
-        text(u,t("Dans NOVA · aucune touche filtrée hors de NOVA","Inside NOVA · no key filtered outside NOVA"),26,80,700,1700,47,accent)
+        text(u,t("Dans NOVA · aucune touche filtrée hors de NOVA","Inside NOVA · no key filtered outside NOVA"),26,80,776,1700,47,accent)
         val keys=live.capabilities
-        text(u,t("Détecté pendant le test","Observed during test")+"   ·   0–9 "+(if(keys.any {it in 7..16 || it in 144..153}) "✓" else "—")+"   ·   CH+ "+(if(166 in keys)"✓" else "—")+"   ·   CH− "+(if(167 in keys)"✓" else "—"),23,80,746,1700,42,muted)
+        text(u,t("Détecté pendant le test","Observed during test")+"   ·   0–9 "+(if(keys.any {it in 7..16 || it in 144..153}) "✓" else "—")+"   ·   CH+ "+(if(166 in keys)"✓" else "—")+"   ·   CH− "+(if(167 in keys)"✓" else "—"),23,80,822,1700,42,muted)
         val strategy=live.attempt?.strategy?.let(live::stateLabel) ?: "—"
-        text(u,t("Saisie","Input")+"   "+live.pending.ifEmpty { "—" }+"      ·      "+t("Dernière destination","Last destination")+"   "+strategy,22,80,791,1700,40,muted)
-        if(live.recording && live.events.isEmpty()) text(u,t("Aucun événement exploitable reçu","No usable event received"),22,82,843,1700,42,muted)
-        live.events.takeLast(5).forEachIndexed { i,entry->text(u,entry,23,82,843+i*40,1700,42) }
+        text(u,t("Saisie","Input")+"   "+live.pending.ifEmpty { "—" }+"      ·      "+t("Dernière destination","Last destination")+"   "+strategy,22,80,867,1700,40,muted)
+        if(live.recording && live.events.isEmpty()) text(u,t("Aucun événement exploitable reçu","No usable event received"),22,82,919,1700,42,muted)
+        live.events.takeLast(3).forEachIndexed { i,entry->text(u,entry,23,82,919+i*38,1700,42) }
     }
     private fun status(){
         head(t("Diagnostic télévision","Television diagnostics"),t("Dernière tentative et destinations disponibles sur cet appareil.","Last attempt and destinations available on this device."))

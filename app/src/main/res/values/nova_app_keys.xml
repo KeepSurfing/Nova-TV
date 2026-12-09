@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="n_app_keys">NOVA app keys</string>
+    <string name="n_app_keys_description">While NOVA is the Home app, Android stops the stock launcher from opening Netflix, Prime Video and YouTube from the remote. This optional service lets NOVA open them itself. It filters keys only while NOVA is on screen and keeps those three keys of the RC933B remote; the others continue unchanged. It reads no screen, records nothing and sends nothing.</string>
+</resources>

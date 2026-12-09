@@ -54,14 +54,21 @@ internal const val assistNoticeDelayMs=2000L
 internal fun NovaHomeActivity.warnAssistanceOff() {
     val home=prefs.getBoolean(NovaHomeRedirect.ACTIVE,false) && !NovaHomeRedirect.connected
     val number=prefs.getBoolean(NovaNumberKey.ACTIVE,false) && !NovaNumberKey.connected
-    if(NovaHomeRedirect.announced || !home && !number)return
+    val apps=prefs.getBoolean(NovaAppKeys.ACTIVE,false) && !NovaAppKeys.connected
+    if(NovaHomeRedirect.announced || !home && !number && !apps)return
     NovaHomeRedirect.announced=true
-    val title=when {
+    val title=if(apps) words(if(home || number) "Assistances NOVA coupées" else "Touches applications coupées",
+        if(home || number) "NOVA assistances are off" else "App keys service is off") else when {
         home && number->words("Assistances NOVA coupées","NOVA assistances are off")
         home->words("Assistance Accueil coupée","Home assistance is off")
         else->words("Service Touche 123 coupé","123 key service is off")
     }
-    val body=when {
+    val body=if(apps) {
+        val fr=listOfNotNull("Assistance Accueil NOVA".takeIf {home},"Touche 123 NOVA".takeIf {number},"Touches applications NOVA")
+        val en=listOfNotNull("NOVA Home assistance".takeIf {home},"NOVA 123 key".takeIf {number},"NOVA app keys")
+        words("Les touches Netflix, Prime et YouTube n’ouvrent plus rien depuis NOVA. Dans Accessibilité, ouvrez ${fr.joinToString(", ")} : désactivez puis réactivez chacune, même si elle paraît active.",
+            "The Netflix, Prime and YouTube keys no longer open anything from NOVA. In Accessibility, open ${en.joinToString(", ")}: turn each off, then on again, even if it looks on.")
+    } else when {
         home && number->words("La touche Accueil ne ramène plus à NOVA et TCL affiche de nouveau son message sur 123. Dans Accessibilité, ouvrez Assistance Accueil NOVA puis Touche 123 NOVA : désactivez puis réactivez chacune, même si elle paraît active.",
             "The Home button no longer returns to NOVA, and TCL shows its message on 123 again. In Accessibility, open NOVA Home assistance and NOVA 123 key: turn each off, then on again, even if it looks on.")
         home->words("La touche Accueil ne ramène plus à NOVA. Dans Accessibilité, ouvrez Assistance Accueil NOVA, désactivez-la puis réactivez-la, même si elle paraît active.",

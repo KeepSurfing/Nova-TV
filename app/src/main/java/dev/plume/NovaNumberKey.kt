@@ -16,8 +16,12 @@ internal var inputDevice:(KeyEvent)->InputDevice?={it.device}
 internal const val tclNumberKey=4056
 
 /** The "123" key of the TCL RC933B: Linux scan code 240, with TCL's key code or with none. */
-internal fun isNumberKey(e:KeyEvent):Boolean {
-    if(e.scanCode!=240 || e.keyCode!=tclNumberKey && e.keyCode!=KeyEvent.KEYCODE_UNKNOWN) return false
+internal fun isNumberKey(e:KeyEvent):Boolean =
+    (e.keyCode==tclNumberKey || e.keyCode==KeyEvent.KEYCODE_UNKNOWN) && fromRc933b(e)
+
+/** Linux scan code 240 from the TCL RC933B remote, whatever Android key code TCL gives it. */
+internal fun fromRc933b(e:KeyEvent):Boolean {
+    if(e.scanCode!=240) return false
     val remote=inputDevice(e) ?: return false
     return remote.vendorId==0x0417 && remote.productId==0x0304 && remote.name.contains("RC933B",true)
 }
